@@ -409,11 +409,17 @@ func starts(at: Vector2, role: Rules.Role, most := 12) -> Array:
 ## The cat always knows where the mouse is going and takes the shortest way there: a plan
 ## that works against it works against any cat. `blocked`: windows this mouse can't use.
 ## `keep`: the spot it is running to already, changed only for something really better.
+## `crowd`: [way, seconds of lead it gives up not to go that way] each (the teammates close by).
 ## Returns [seconds of lead at the end (less than 0: caught on the way), first spot, second
 ## spot, how long it waits before starting].
 func escape(mouse_starts: Array, cat_starts: Array, horizon: float, width: int, waits: Array = [0.0],
-		keep := -1) -> Array:
+		keep := -1, crowd: Array = []) -> Array:
 	var best := [-INF, -1, -1, 0.0]
+	var from_here := spots[mouse_starts[0][0]]
+	var shy := {} # first spot -> what it costs that others go that way
+	for start: Array in mouse_starts if not crowd.is_empty() else []:
+		shy[start[0]] = crowd.reduce(func(sum: float, other: Array) -> float:
+			return sum + other[1] * 0.5 * maxf(other[0].dot(from_here.direction_to(spots[start[0]])), 0.0), 0.0)
 	# With the cat right behind it already, a mouse has to make do with less.
 	var behind: float = seconds_from(nearest_start(cat_starts, mouse_starts[0][0]), mouse_starts[0][0]) - mouse_starts[0][1]
 	var caught := clampf(behind - 0.2, 0.12, CAUGHT_LEAD)
@@ -429,7 +435,7 @@ func escape(mouse_starts: Array, cat_starts: Array, horizon: float, width: int, 
 			var first: Array = nearest_start(cat_starts, start[0])
 			var lead: float = minf(seconds_from(first, start[0]) - time, FAR)
 			if lead < caught or wait > 0.0 and lead < STANDING_LEAD:
-				_keep_better(best, _when_caught(time + lead, start[0], start[0], -1, wait, keep))
+				_keep_better(best, _when_caught(time + lead, start[0], start[0], -1, wait, keep, shy))
 				continue
 			ways.append([lead, start[0], time, first[0], first[1], -1, 0.0, start[0], -1, wait, 0])
 	for step in MOST_STEPS:
@@ -491,12 +497,15 @@ func escape(mouse_starts: Array, cat_starts: Array, horizon: float, width: int, 
 					if way[FIRST] == keep:
 						worth += 0.3
 					worth -= _refuge_away(to) * TO_REFUGE
+					for other: Array in crowd:
+						worth -= other[1] * 0.5 * maxf(other[0].dot(from_here.direction_to(spots[to])), 0.0)
+					worth -= shy.get(way[FIRST], 0.0)
 					if worth > best[0]:
 						best = [worth, way[FIRST], second, way[WAIT]]
 				elif not further.has(to) or further[to][LEAD] < lead:
 					further[to] = [lead, to, time, cat, cat_at, cat_from, cat_left, way[FIRST], second, way[WAIT], used]
 			if stuck:
-				_keep_better(best, _when_caught(now + way[LEAD], from, way[FIRST], way[SECOND], way[WAIT], keep))
+				_keep_better(best, _when_caught(now + way[LEAD], from, way[FIRST], way[SECOND], way[WAIT], keep, shy))
 		if further.is_empty():
 			return best
 		ways = further.values()
@@ -510,8 +519,8 @@ func escape(mouse_starts: Array, cat_starts: Array, horizon: float, width: int, 
 
 
 ## The answer of escape() for a way on which the cat has the mouse at `time`, near spot `at`: the later the better.
-func _when_caught(time: float, at: int, first: int, second: int, wait: float, keep: int) -> Array:
-	return [time - 20.0 - _refuge_away(at) * TO_REFUGE + (0.4 if first == keep else 0.0), first, second, wait]
+func _when_caught(time: float, at: int, first: int, second: int, wait: float, keep: int, shy: Dictionary) -> Array:
+	return [time - 20.0 - _refuge_away(at) * TO_REFUGE + (0.4 if first == keep else 0.0) - shy.get(first, 0.0), first, second, wait]
 
 
 ## Where to stand behind the standing pallet `index` if a cat at `cat_starts`, on its way to

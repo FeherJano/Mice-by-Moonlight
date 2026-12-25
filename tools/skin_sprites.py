@@ -29,6 +29,12 @@ def points(x, y):
     return x > 7.4 or x < -9.4 or abs(y) > 6.0
 
 
+def calico(x, y):
+    """White with dark patches here and there: over an ear, the shoulder, the rump."""
+    return (x - 9.0) ** 2 + (y + 4.0) ** 2 < 13.0 or (x - 0.5) ** 2 + (y - 3.6) ** 2 < 11.0 or (x + 7.0) ** 2 + (y + 2.2) ** 2 < 12.0 \
+        or (x - 19.0) ** 2 + (y + 4.0) ** 2 < 11.0 # (a head by itself, see HEADS)
+
+
 # skin: (role, colours, where the "patch" colour goes or None)
 SKINS = {
     "brown": ("mouse", {"fur": ((92, 58, 36), (142, 96, 60), (188, 140, 94)), "fur_dark": ((62, 40, 26), (98, 66, 42), (128, 90, 60))}, None),
@@ -39,6 +45,8 @@ SKINS = {
                        "cat_eye": ((40, 110, 40), (90, 180, 70), (170, 230, 130))}, None),
     "siamese": ("cat", {"cat": ((160, 140, 114), (208, 188, 158), (236, 222, 198)), "cat_stripe": ((160, 140, 114), (200, 180, 150), (226, 210, 184)),
                         "patch": ((42, 30, 28), (70, 52, 46), (104, 80, 70)), "cat_eye": ((40, 90, 170), (80, 150, 230), (170, 215, 255))}, points),
+    "calico": ("cat", {"cat": ((172, 164, 156), (224, 218, 208), (246, 242, 234)), "cat_stripe": ((150, 78, 30), (208, 122, 52), (238, 168, 92)),
+                       "patch": ((34, 28, 30), (58, 48, 50), (92, 78, 78)), "cat_eye": ((120, 90, 20), (200, 160, 40), (245, 220, 110))}, calico),
 }
 
 

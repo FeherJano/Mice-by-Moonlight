@@ -25,7 +25,7 @@ TIMEOUT = 400
 SHOWN = 6  # failed lines printed for a run
 
 # Scenario -> the character it is played with.
-SCENARIOS = {name: "cat" for name in "aim aimatch attack devswitch extras falls generator hud motions poses ambience sway chase daze indicators kick wits".split()}
+SCENARIOS = {name: "cat" for name in "aim aimatch attack habits devswitch extras falls generator hud motions poses ambience sway chase daze indicators kick wits".split()}
 SCENARIOS.update({name: "mouse" for name in """auras eightways carry cheats heal news spectate cues devmenu dying edge editor free freemap hints hook items locker perks toy socks flashlight itemrow
     ledges lookdown objectives pallet reveal snap sounds stain stairs start""".split()})
 ONLY_ON = {"free": ["test"], "freemap": ["0", "1", "test"], "hud": ["test"], "itemrow": ["test"], "poses": ["test"], "sway": ["test"], "chase": ["-10", "-11"], "wits": ["-10", "-11"], "start": ["-10", "-11"], "stain": ["0", "1", "-1"]}

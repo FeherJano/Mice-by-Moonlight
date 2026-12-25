@@ -1,19 +1,26 @@
 class_name LookPicker
 extends HBoxContainer
-## The furs to choose from (Skins), in the lobby: one as a mouse and one as a cat.
+## The furs to choose from (Skins), in the lobby: those for the side the player is on. In Infection
+## Tag both, since a mouse there may become a cat.
 
 const SIDE := 48.0
 
 var _buttons := {} # role -> its buttons
+var _parts := {} # role -> its row
+var _labels := {}
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
 	for role: int in [Rules.Role.MOUSE, Rules.Role.CAT]:
+		var part := HBoxContainer.new()
+		part.add_theme_constant_override("separation", 6)
+		add_child(part)
+		_parts[role] = part
 		var label := Label.new()
-		label.text = "Your look as a mouse" if role == Rules.Role.MOUSE else "   as a cat"
 		label.theme_type_variation = &"SectionLabel"
-		add_child(label)
+		part.add_child(label)
+		_labels[role] = label
 		_buttons[role] = []
 		var group := ButtonGroup.new()
 		for look: int in Skins.LOOKS[role].size():
@@ -26,7 +33,7 @@ func _ready() -> void:
 			picture.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 			button.add_child(picture)
 			button.pressed.connect(func() -> void: Network.send_look(role as Rules.Role, look))
-			add_child(button)
+			part.add_child(button)
 			_buttons[role].append(button)
 	refresh()
 
@@ -35,7 +42,10 @@ func refresh() -> void:
 	var mine: Dictionary = Network.players.get(multiplayer.get_unique_id(), {})
 	if mine.is_empty() or _buttons.is_empty():
 		return
+	var both := Network.is_infection()
 	for role: int in _buttons:
+		_parts[role].visible = both or role == mine["role"]
+		_labels[role].text = ("Your look as a mouse" if role == Rules.Role.MOUSE else "   as a cat") if both else "Your look"
 		for look: int in _buttons[role].size(): # (the others are paler)
 			var button: Button = _buttons[role][look]
 			button.set_pressed_no_signal(look == mine["looks"][role])

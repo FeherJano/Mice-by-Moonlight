@@ -92,12 +92,27 @@ var _lockers_to_check: Array = [] # locker indices
 var _sweep := 0.0
 var _blind_way := Vector2.ZERO
 var _noise_done := {} # noise key -> true, noises already checked
+var _habit: BotHabits.Habit # what its perk changes
+var _habit_of := -1
 
 
 func _init(character: PlayerCharacter, character_input: PlayerInput, play_style: Style) -> void:
 	me = character
 	input = character_input
 	style = play_style
+
+
+## Its number `value` for `what` ("give up", "respect", "kick range", "locker check"), as its perk
+## has it (BotHabits).
+func _tuned(what: String, value: float) -> float:
+	return _perk_habit().tune(what, value)
+
+
+func _perk_habit() -> BotHabits.Habit:
+	if _habit_of != me.perk:
+		_habit_of = me.perk
+		_habit = BotHabits.for_perk(me.perk)
+	return _habit
 
 
 func think(delta: float) -> void:
@@ -176,6 +191,8 @@ func _decide(delta: float) -> void:
 	if _kick(delta, world, objects):
 		return
 	if _heard_repair(delta, world, objects):
+		return
+	if _perk_habit().idle(self, delta, world, objects):
 		return
 	if objects.hatch_state == MatchObjects.HatchState.OPEN and objects.hatch_cell.x >= 0:
 		_close_hatch(delta, world, objects)
@@ -273,7 +290,7 @@ func _chase(target: PlayerCharacter, delta: float, world: WorldMap, objects: Mat
 	_target_seen = _clock
 	_lockers_to_check.clear()
 	var hits_left := 1 if target.health == Rules.Health.INJURED else 2
-	if _clock - _chase_start > GIVE_UP[style] * (0.7 if hits_left == 2 else 1.0) and target != _tunnel:
+	if _clock - _chase_start > _tuned("give up", GIVE_UP[style]) * (0.7 if hits_left == 2 else 1.0) and target != _tunnel:
 		reason = "give up the chase"
 		_end_chase()
 		_patrol_until = -INF
@@ -430,13 +447,13 @@ func _waiting_at_pallet(target: PlayerCharacter, objects: MatchObjects, distance
 		if index < 0 or index == _baited_pallet or not _reader.is_still() or distance > 7.5 or distance < 4.0:
 			return false
 		_baited_pallet = index
-		if randf() < skill["cunning"]:
+		if randf() < _tuned("respect", skill["cunning"]):
 			_respect_until = _clock + randf_range(0.35, 0.55)
 			return true
 		return false
 	if index < 0 or distance > 5.0 or distance < 2.6:
 		return false
-	if randf() < PALLET_RESPECT[style] * 0.05: # decided over a few frames, not every one
+	if randf() < _tuned("respect", PALLET_RESPECT[style]) * 0.05: # decided over a few frames, not every one
 		_respect_until = _clock + randf_range(0.6, 1.2)
 		return true
 	return false
@@ -474,7 +491,7 @@ func _search(delta: float, world: WorldMap, objects: MatchObjects) -> void:
 		_search_stood = 0.0
 		var track := _freshest_mark_near(_search_point, 7.0, TRACK_AGE)
 		if track == Vector2.INF:
-			if randf() < LOCKER_CHECK[style]:
+			if randf() < _tuned("locker check", LOCKER_CHECK[style]):
 				_lockers_to_check = _lockers_near(objects, _search_point, 5.0)
 			_search_point = Vector2.INF
 			_search_until = -INF
@@ -656,7 +673,7 @@ func _kick(delta: float, world: WorldMap, objects: MatchObjects) -> bool:
 	if objects.powered:
 		return false # (no more are needed)
 	var best := -1
-	var best_distance: float = KICK_RANGE[style] * Rules.CELL_SIZE
+	var best_distance: float = _tuned("kick range", KICK_RANGE[style]) * Rules.CELL_SIZE
 	for i in objects.generators.size():
 		var generator: Dictionary = objects.generators[i]
 		var distance := me.position.distance_to(generator["center"])
@@ -741,6 +758,23 @@ func _next_patrol_spot(world: WorldMap, objects: MatchObjects) -> Vector2:
 		return _some_spot_around(NavGrid.of(world))
 	places.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	return places[0][1]
+
+
+## A place 5 to 9 cells from `at` to lie in wait for whoever comes there, round a corner if there
+## is one; Vector2.INF if there is no room.
+func hidden_spot_near(at: Vector2, world: WorldMap) -> Vector2:
+	var nav := NavGrid.of(world)
+	var best := Vector2.INF
+	var best_score := -INF
+	for k in 16:
+		var spot := at + Vector2.from_angle(TAU * k / 16.0) * randf_range(5.0, 9.0) * Rules.CELL_SIZE
+		if not nav.is_open(NavGrid.cell_of(spot)):
+			continue
+		var score := (0.0 if nav.clear_line(at, spot) else 8.0) - me.position.distance_to(spot) / Rules.CELL_SIZE * 0.3 + randf() * 2.0
+		if score > best_score and nav.way_length(spot, at, true) < 20.0:
+			best_score = score
+			best = spot
+	return best
 
 
 ## Nothing to look after (a chase map): somewhere else on this level, not too near.

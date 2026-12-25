@@ -86,6 +86,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 |---|---|
 | `ai_overlay.gd` | dev nézet: a botok útvonala és szándéka |
 | `bot_skill.gd` | a botok nehézségi szintjei (egy sor = egy szint) |
+| `bot_habits.gd` | hogyan használják a botok a perkeket és a tárgyakat (egy osztály = egy perk vagy tárgy) |
 | `cat_brain.gd` | a macska bot: járőrözés, üldözés, nyomkeresés, akasztás, stílusok |
 | `chase_map.gd` | az üldözés térképe: sarkok, ablakok, raklapok, és ki hová ér oda előbb |
 | `chase_reader.gd` | mit csinál a másik: merre tart, áll-e, körbe-körbe fut-e |

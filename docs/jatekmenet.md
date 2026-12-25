@@ -39,7 +39,7 @@ egyelőre nincs gombja a főmenüben (2026. december 25-én lekerült, később 
 
 ### Kinézetek
 
-a lobby alján mindenki választ egy bundát egérnek (Grey, Brown, Cream, Hooded) és egyet macskának (Shadow, Ginger, Siamese); a játék megjegyzi. A botok azt kapják, amit a legkevesebben viselnek. Csak külső, minden bunda egyforma méretű (`Skins`, `LookPicker`; a képeket a `tools/skin_sprites.py` festi át az alap rajzokból).
+a lobby alján mindenki annak az oldalnak a bundái közül választ, amelyiken van: egérnek Grey, Brown, Cream, Hooded, macskának Shadow, Ginger, Siamese, Calico. Infection Tagben mindkettő látszik, mert ott az egérből macska lehet. A játék megjegyzi. A botok azt kapják, amit a legkevesebben viselnek. Csak külső, minden bunda egyforma méretű (`Skins`, `LookPicker`; a képeket a `tools/skin_sprites.py` festi át az alap rajzokból).
 
 ### Infection Tag
 

@@ -33,7 +33,7 @@ func _fill() -> void:
 		old.queue_free()
 	_perks.clear()
 	_items.clear()
-	_label("Your perk as the cat" if _role == Rules.Role.CAT else "Your perk")
+	_label("Your perk")
 	var group := ButtonGroup.new()
 	for perk: Perks.Perk in Perks.LISTS[_role]:
 		_perks[perk] = _button(Perks.icon(perk), perk_tip(perk), group, {"cat" if _role == Rules.Role.CAT else "mouse": perk})

@@ -1079,7 +1079,7 @@ func _bursts() -> bool:
 
 
 ## Server. A sprint burst begins with the first step of a run, and gets ready again only while the
-## mouse does not run. (A bot always runs: it keeps it for when it flees.)
+## mouse does not run.
 func _tick_perk(delta: float) -> void:
 	match perk:
 		Perks.Perk.SPRINT:
@@ -1088,8 +1088,7 @@ func _tick_perk(delta: float) -> void:
 				_perk_left = maxf(_perk_left - delta, 0.0)
 			elif not runs:
 				_perk_rest_left = maxf(_perk_rest_left - delta, 0.0)
-			elif _perk_rest_left <= 0.0 and posture == Rules.Posture.STAND and not wants_light() \
-					and not (_input.is_ai() and _input.mouse_brain and not _input.mouse_brain.is_fleeing()):
+			elif _perk_rest_left <= 0.0 and posture == Rules.Posture.STAND and not wants_light():
 				_perk_left = Rules.PERK_SPRINT_TIME
 				_perk_rest_left = Rules.PERK_SPRINT_REST
 			perk_active = _perk_left > 0.0

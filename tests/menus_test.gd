@@ -127,6 +127,12 @@ func _looks() -> void:
 	for entry: Dictionary in Network.players.values():
 		worn[entry["looks"][Rules.Role.MOUSE]] = true
 	_check("the bots wear all sorts (%d)" % worn.size(), worn.size() == 4)
+	_check("as many furs for a cat as for a mouse", Skins.LOOKS[Rules.Role.CAT].size() == Skins.LOOKS[Rules.Role.MOUSE].size())
+	for role: Rules.Role in [Rules.Role.CAT, Rules.Role.MOUSE]:
+		Network.send_role(role)
+		await get_tree().create_timer(0.2).timeout
+		_check("only the furs of its side", lobby._looks._parts[role].visible and not lobby._looks._parts[1 - role].visible)
+		await _shot("looks_%d" % role)
 	lobby._looks._buttons[Rules.Role.MOUSE][3].pressed.emit()
 	lobby._looks._buttons[Rules.Role.CAT][1].pressed.emit()
 	_check("chosen, and remembered", Network.players[1]["looks"] == {Rules.Role.MOUSE: 3, Rules.Role.CAT: 1} and Settings.looks[Rules.Role.CAT] == 1)

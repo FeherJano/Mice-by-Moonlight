@@ -42,7 +42,7 @@ Csak a hibákat írja ki, a teljes naplók helyét a végén.
 | látás, köd | `sight soft_walls hill locker lookdown` |
 | tutorial, gombok | `tutorial_mouse tutorial_cat menus hints` |
 | lobby, módok | `lobby infection map_options` |
-| botok | `eightways wits`, és mérésre a `python tools/duel.py` |
+| botok | `eightways wits habits`, és mérésre a `python tools/duel.py` |
 
 ## Dev teszt
 

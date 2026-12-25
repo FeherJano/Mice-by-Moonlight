@@ -142,6 +142,8 @@ func _play_scenario() -> void:
 			await _chase()
 		"duel":
 			await _duel()
+		"habits":
+			await _habits()
 		"wits":
 			await _wits()
 		"start":
@@ -2161,6 +2163,247 @@ func _wits() -> void:
 	# The levels.
 	cat_input.bot_level = BotSkill.Level.EASY
 	_check("an easy bot does not think ahead", not cat_input.cat_brain.skill["thinks_ahead"])
+
+
+## What the bots make of their perks, their items, the things on the map and each other.
+func _habits() -> void:
+	var nav := NavGrid.of(_game._world_map)
+	while not nav.mesh_ready():
+		await get_tree().physics_frame
+	_check("a habit for every perk and item", Perks.Perk.values().all(func(perk: int) -> bool: return BotHabits.PERKS.has(perk))
+		and Rules.Item.values().all(func(item: int) -> bool: return BotHabits.ITEMS.has(item)))
+	_game.control(_cat.peer_id)
+	var corner := _far_corner(_mouse.position)
+	await _saves_its_sprint()
+	_cat.position = corner
+	_cat.get_node("Input").direction = Vector2.ZERO
+	await _gathers()
+	await _opens_and_hides()
+	await _scatters()
+	await _lies_in_wait()
+
+
+## `mouse` from now on by a new mind of its own.
+func _wake(mouse: PlayerCharacter, style := MouseBrain.Style.BALANCED) -> MouseBrain:
+	var input: PlayerInput = mouse.get_node("Input")
+	input.mouse_brain = MouseBrain.new(mouse, input, style)
+	input.mouse_brain._nature["whims"] = 1
+	input.bot = true
+	input.set_process(true)
+	return input.mouse_brain
+
+
+func _put_to_sleep(mouse: PlayerCharacter) -> void:
+	var input: PlayerInput = mouse.get_node("Input")
+	input.bot = false
+	input.set_process(false)
+	input.direction = Vector2.ZERO
+	input.interact = false
+	input.use_item = false
+	mouse.dev_reset(Rules.Health.HEALTHY, true)
+
+
+## Walks away from a cat, and bursts off right before it is within reach.
+func _saves_its_sprint() -> void:
+	var cat_input: PlayerInput = _cat.get_node("Input")
+	_cat._hit_cooldown = 0.0
+	for level: int in [BotSkill.Level.HARD, BotSkill.Level.NORMAL]:
+		_mouse.dev_reset(Rules.Health.HEALTHY, true)
+		_mouse.position = _open_strip(-12, 14)
+		_cat.position = _mouse.position + Vector2.LEFT * 11.0 * Rules.CELL_SIZE
+		_mouse.perk = Perks.Perk.SPRINT
+		var brain := _wake(_mouse)
+		brain.skill = BotSkill.TRAITS[level]
+		var walked := 0
+		var at := -1.0
+		for frame in 240:
+			cat_input.direction = _cat.position.direction_to(_mouse.position)
+			cat_input.aim = cat_input.direction
+			await get_tree().physics_frame
+			if _mouse.perk_active:
+				at = _cat.position.distance_to(_mouse.position) / Rules.CELL_SIZE
+				break
+			walked += 1 if _mouse.velocity.length() > Rules.CELL_SIZE and _mouse.velocity.length() <= Rules.MOUSE_WALK_SPEED * 1.05 * Rules.CELL_SIZE else 0
+		_check("%s: walks for %d frames, bursts off with the cat %.1f cells behind" % [BotSkill.NAMES[level], walked, at], walked > 10 and at > 2.6 and at < 8.0)
+		_put_to_sleep(_mouse)
+	# With no cat about: a few steps are walked, a long way to a long job is run.
+	cat_input.direction = Vector2.ZERO
+	_cat.position = _far_corner(_mouse.position)
+	var brain := _wake(_mouse)
+	await _seconds(0.3)
+	brain._goal = {"kind": "chest", "key": "x", "spot": _mouse.position + Vector2(8, 0) * Rules.CELL_SIZE}
+	_check("a few steps: %s" % _runs(brain), not _runs(brain))
+	brain._goal = {"kind": "repair", "key": "x", "left": 60.0, "spot": _mouse.position + Vector2(30, 0) * Rules.CELL_SIZE}
+	_mouse.terror = 0.0
+	brain._cat_time = -INF
+	_check("a long way to a long job", _runs(brain))
+	_mouse.terror = 0.4
+	_check("but not with the cat about", not _runs(brain))
+	brain._goal["kind"] = "unhook"
+	_check("unless it is urgent", _runs(brain))
+	_put_to_sleep(_mouse)
+	_mouse.perk = Perks.Perk.NONE
+
+
+func _runs(brain: MouseBrain) -> bool:
+	brain._threat_since = -INF
+	brain.me.perk_active = false
+	brain.me.perk_rest = 0
+	brain.input.run = true
+	brain.input.direction = Vector2.RIGHT
+	for habit in brain._habits():
+		habit.finish(brain)
+	return brain.input.run
+
+
+## With Teamwork in the team they go to one generator, without it each to its own.
+func _gathers() -> void:
+	var helper := _spawn_helper_mouse()
+	var firsts := {}
+	for perk: Perks.Perk in [Perks.Perk.NONE, Perks.Perk.TEAMWORK]:
+		MouseBrain.claims.clear()
+		_objects.dev_reset("generators")
+		var spots: Array = []
+		for i in 2:
+			spots.append(_objects.generator_spot(0, _objects.generators[0]["sides"][0]) + Vector2(0.0, 6.0 * i))
+		for mouse: PlayerCharacter in [_mouse, helper]:
+			mouse.dev_reset(Rules.Health.HEALTHY, true)
+			mouse.perk = perk
+			mouse.position = spots[0]
+			_wake(mouse, MouseBrain.Style.OBJECTIVE)
+		await _seconds(2.0)
+		firsts[perk] = [_mouse, helper].map(func(mouse: PlayerCharacter) -> String: return mouse.get_node("Input").mouse_brain._goal.get("key", ""))
+		for mouse: PlayerCharacter in [_mouse, helper]:
+			_put_to_sleep(mouse)
+			mouse.perk = Perks.Perk.NONE
+	var next := INF # (where the next one is far, two go to one as well)
+	for i in range(1, _objects.generators.size()):
+		next = minf(next, _objects.generators[i]["center"].distance_to(_objects.generators[0]["center"]) / Rules.CELL_SIZE)
+	_check("without Teamwork each its own: %s, the next %.0f cells away" % [firsts[Perks.Perk.NONE], next], firsts[Perks.Perk.NONE][0] != firsts[Perks.Perk.NONE][1] or next > 40.0)
+	_check("with it the same: %s" % [firsts[Perks.Perk.TEAMWORK]], firsts[Perks.Perk.TEAMWORK][0] == firsts[Perks.Perk.TEAMWORK][1])
+	helper.position = Vector2.ONE * 3.0 * Rules.CELL_SIZE
+
+
+## A chest close by is opened and what is in it taken; a locker hides it from a cat that has lost it.
+func _opens_and_hides() -> void:
+	MouseBrain.claims.clear()
+	_mouse.dev_reset(Rules.Health.HEALTHY, true)
+	var chest: Dictionary = _objects.chests[0] # the one furthest from a generator (which would come first)
+	var far := -1.0
+	for one: Dictionary in _objects.chests:
+		var away: float = _objects.generators.map(func(gen: Dictionary) -> float: return gen["center"].distance_to(one["center"])).min()
+		if away > far:
+			far = away
+			chest = one
+	_mouse.position = MatchObjects.front_spot(chest)
+	_give(Rules.Item.NONE)
+	var brain := _wake(_mouse)
+	for k in 40:
+		await _seconds(0.5)
+		if _mouse.item != Rules.Item.NONE:
+			break
+	_check("opened a chest and took a %s (%s)" % [Rules.item_name(_mouse.item), brain.reason], chest["opened"]
+		and (_mouse.item != Rules.Item.NONE or brain._goal.get("kind", "") != "chest"))
+	var hurt := BotHabits.for_item(Rules.Item.MEDKIT).worth(brain)
+	_mouse.health = Rules.Health.INJURED
+	_check("a medkit is worth more to the hurt", BotHabits.for_item(Rules.Item.MEDKIT).worth(brain) > hurt)
+	_put_to_sleep(_mouse)
+	var locker: Dictionary = _objects.lockers[0]
+	_mouse.position = MatchObjects.front_spot(locker)
+	brain = _wake(_mouse)
+	for k in 90:
+		brain._cat = _cat
+		brain._cat_at = _mouse.position + Vector2(15, 0) * Rules.CELL_SIZE
+		brain._cat_time = brain._clock - 1.0
+		brain._hide_roll = 0.0
+		await _frames(1)
+		if _mouse.locker_index >= 0:
+			break
+	_check("into a locker while the cat does not see it", _mouse.locker_index >= 0)
+	await _seconds(3.0)
+	_put_to_sleep(_mouse)
+
+
+## In the open with a cat coming: where a teammate runs already, the mouse does not. (How much a
+## heap of them scatters in a whole match differs too much from one to the next to check.)
+func _scatters() -> void:
+	var chase_map := ChaseMap.of(_game._world_map, _objects)
+	var room := _widest_place()
+	var turned := 0
+	var tried := 0
+	for k in 48: # (in many a place there is only one good way)
+		var here := _some_place(k)
+		var mine := chase_map.starts(here, Rules.Role.MOUSE)
+		var theirs := chase_map.starts(here + Vector2.from_angle(TAU * k / 8.0) * 12.0 * Rules.CELL_SIZE, Rules.Role.CAT)
+		if mine.is_empty() or theirs.is_empty():
+			continue
+		var alone := chase_map.escape(mine, theirs, 3.5, 12)
+		tried += 1
+		var way := here.direction_to(chase_map.spots[alone[1]])
+		var together := chase_map.escape(mine, theirs, 3.5, 12, [0.0], -1, [[way, 1.5], [way, 1.5]])
+		turned += 1 if way.dot(here.direction_to(chase_map.spots[together[1]])) < 0.8 else 0
+	_check("another way than the others: %d of %d times" % [turned, tried], tried > 20 and turned >= tried * 0.2)
+	var helper: PlayerCharacter = _characters.get_node("3")
+	_mouse.dev_reset(Rules.Health.HEALTHY, true)
+	_mouse.position = room
+	helper.position = room + Vector2(3, 0) * Rules.CELL_SIZE
+	var brain := _wake(_mouse)
+	_check("it heeds who is close by", brain._crowd().size() == 1)
+	_put_to_sleep(_mouse)
+
+
+## An open cell of the ground floor, always the same for `k`.
+func _some_place(k: int) -> Vector2:
+	var nav := NavGrid.of(_game._world_map)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = k + 1
+	for attempt in 50:
+		var cell := Vector2i(rng.randi_range(10, MapGenerator.ground_size.x - 11), rng.randi_range(10, MapGenerator.ground_size.y - 11))
+		if nav.is_open(cell):
+			return NavGrid.center_of(cell)
+	return _mouse.position
+
+
+## The spot with the most room around it on the ground floor.
+func _widest_place() -> Vector2:
+	var nav := NavGrid.of(_game._world_map)
+	var best := Vector2.ZERO
+	var most := -1.0
+	for y in range(12, MapGenerator.ground_size.y - 12, 3):
+		for x in range(12, MapGenerator.ground_size.x - 12, 3):
+			var at := NavGrid.center_of(Vector2i(x, y))
+			var open := 0.0
+			for k in 16:
+				for far: float in [4.0, 8.0, 12.0]:
+					open += 1.0 if nav.clear_line(at, at + Vector2.from_angle(TAU * k / 16.0) * far * Rules.CELL_SIZE) else 0.0
+			if open > most:
+				most = open
+				best = at
+	return best
+
+
+## A cat with Insidious stands still near a generator that somebody has begun.
+func _lies_in_wait() -> void:
+	var input: PlayerInput = _cat.get_node("Input")
+	_objects.dev_reset("generators")
+	_game.control(_mouse.peer_id)
+	for mouse: PlayerCharacter in [_mouse, _characters.get_node("3")]:
+		mouse.position = _far_corner(_objects.generators[0]["center"])
+	_cat.perk = Perks.Perk.INSIDIOUS
+	_cat.position = _objects.generator_spot(0, _objects.generators[0]["sides"][0])
+	input.cat_brain = CatBrain.new(_cat, input, CatBrain.Style.BALANCED)
+	input.cat_brain._progress[0] = 0.4
+	input.bot = true
+	input.set_process(true)
+	_objects.generators[0]["progress"] = 0.4
+	_objects.generators[0]["regressing"] = true # (kicked already)
+	var hidden := false
+	var did := {}
+	for k in 90:
+		await _seconds(0.2)
+		did[input.cat_brain.reason] = true
+		hidden = hidden or _cat.is_undetectable() and input.cat_brain.reason == "lie in wait"
+	_check("the cat lies in wait by a generator, unnoticed (%s)" % [did.keys()], hidden)
 
 
 ## An open spot far from `point`.

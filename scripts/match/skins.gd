@@ -7,7 +7,7 @@ extends RefCounted
 ## role -> [what it is called, its folder in assets/sprites/characters ("": right there)]
 const LOOKS := {
 	Rules.Role.MOUSE: [["Grey", ""], ["Brown", "brown"], ["Cream", "cream"], ["Hooded", "hooded"]],
-	Rules.Role.CAT: [["Shadow", ""], ["Ginger", "ginger"], ["Siamese", "siamese"]],
+	Rules.Role.CAT: [["Shadow", ""], ["Ginger", "ginger"], ["Siamese", "siamese"], ["Calico", "calico"]],
 }
 
 

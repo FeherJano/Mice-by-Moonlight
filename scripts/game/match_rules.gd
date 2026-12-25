@@ -646,9 +646,14 @@ func _together(c: PlayerCharacter, index: int) -> float:
 	var crew := _mice().filter(func(mouse: PlayerCharacter) -> bool:
 		var job: Dictionary = _jobs.get(mouse.peer_id, {})
 		return mouse == c or not job.is_empty() and job["kind"] == "repair" and job["target"] == index and job["frame"] >= _frame - 1)
+	return crew_speed(crew) / crew.size()
+
+
+## How fast these mice repair one generator together, a single one being 1. (The bots reckon with it.)
+static func crew_speed(crew: Array) -> float:
 	if crew.any(func(mouse: PlayerCharacter) -> bool: return mouse.perk == Perks.Perk.TEAMWORK):
-		return 1.0 + Rules.PERK_TEAMWORK * (crew.size() - 1)
-	return Rules.REPAIR_TOGETHER[mini(crew.size(), Rules.REPAIR_TOGETHER.size()) - 1]
+		return crew.size() * (1.0 + Rules.PERK_TEAMWORK * (crew.size() - 1))
+	return crew.size() * Rules.REPAIR_TOGETHER[mini(crew.size(), Rules.REPAIR_TOGETHER.size()) - 1]
 
 
 ## How much faster a job goes (in the tutorial).
