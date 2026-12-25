@@ -280,6 +280,119 @@ def mouse_pulled(c, frame):
                      (-6.4 - kick * 1.6, -4.8, 1.8), (-6.4 + kick * 1.6, 4.8, 1.8)], [(-11.0, kick * 2.0), (-14.5, -kick * 1.6)])
 
 
+# On the hook, seen from above: ahead (x) is the post. The mouse hangs upright with its back to
+# it, so on top are the shoulders with the hook between them and the head, sunk forward (away
+# from the post). The rest is below: smaller, darker, and mostly hidden until it swings out.
+HOOK_AT = (4.6, 0.0)
+
+
+def hung(c, hips, head, paws, blood, kick=0.0, tail=0.0, feet=0.0):
+    """`hips`: how far (x, y) the lower body has swung out from under the shoulders. `head`:
+    (how far it is turned to a side, radians, and how much it is lifted, 0 to 1). `paws`: the
+    fore paws, [(x, y)] left and right. `blood`: 0 to 3. `kick`: one hind leg ahead, the other
+    back. `tail`: how far its end swings. `feet`: how far the hind legs are spread."""
+    hx, hy = hips
+    # Lowest first: the tail, the hind legs, the hips.
+    c.capsule([(3.4 + hx, 2.0 + hy), (4.4 + hx * 1.3, 6.6 + hy * 1.4), (1.6 + hx * 1.5, 9.8 + hy * 1.5 + tail * 0.5), (-1.8 + hx * 1.6 + tail, 11.0 + hy * 1.6)], 0.9, "pink", 1.2)
+    for side in (-1, 1):
+        foot = (3.4 + hx * 1.5 + side * kick, side * (5.6 + feet) + hy * 1.5)
+        c.capsule([(2.0 + hx, side * 2.6 + hy), foot], 1.4, "fur_dark", 1.8)
+        c.ellipse(foot[0] - 0.8, foot[1] + side * 0.4, 1.4, 1.2, "pink", 2.0)
+    c.ellipse(2.0 + hx, hy, 4.9, 5.0, "fur_dark", 3.2)
+    c.ellipse(1.8 + hx * 0.55, hy * 0.55, 4.6, 4.8, "fur_dark", 4.2)
+    # The fore legs, hanging from the shoulders. (A dark rim tells what is above from what is below.)
+    for side, paw in zip((-1, 1), paws):
+        c.capsule([(1.4, side * 3.4), paw], 1.2, "fur_dark", 4.8)
+        c.ellipse(*paw, 1.5, 1.3, "pink", 5.0)
+    c.ellipse(1.8, 0.0, 4.4, 4.7, "fur", 6.4)
+    # The head: the nape and the ears, and the face only as far as it is lifted.
+    turn, lift = head
+    neck = (-2.6, 0.0)
+
+    def at(ahead, aside):
+        way = math.pi + turn
+        return (neck[0] + ahead * math.cos(way) - aside * math.sin(way), neck[1] + ahead * math.sin(way) + aside * math.cos(way))
+    body = c.height > 0.0
+    c.ellipse(*at(2.2, 0.0), 4.4, 4.3, "void", 6.9, False)
+    for side in (-1, 1):
+        c.ellipse(*at(1.2, side * 4.2), 3.3, 3.1, "void", 7.0, False)
+    c.height[~body] = 0.0  # (the rim only where the head is over the body)
+    c.ellipse(*at(2.6, 0.0), 3.7, 3.5, "fur", 8.6)
+    c.ellipse(*at(4.6 + lift * 1.6, 0.0), 2.2, 2.2, "fur", 8.0)
+    c.ellipse(*at(6.4 + lift * 2.0, 0.0), 1.2, 1.1, "pink", 6.8)
+    for side in (-1, 1):
+        c.ellipse(*at(1.2, side * 4.2), 2.6, 2.5, "fur", 9.0)
+        c.ellipse(*at(1.4, side * 4.3), 1.7, 1.7, "pink", 9.4, False)
+        if lift > 0.3:
+            c.ellipse(*at(4.6, side * 1.7), 1.0, 1.0, "eye", 9.6)
+    if blood:
+        c.ellipse(3.4, 0.0, 1.6 + blood * 0.3, 1.8 + blood * 0.35, "blood", 7.0)
+        c.capsule([(3.4, 1.0), (1.6, 3.0), (0.4, 4.6)], 0.5 + blood * 0.2, "blood", 6.9)
+    if blood > 1:
+        c.capsule([(3.0, -1.2), (0.6, -2.4), (-0.6, -4.0)], 0.9, "blood", 6.9)
+        c.ellipse(4.6 + hx, -3.0 + hy, 1.7, 1.5, "blood", 4.6)
+        c.ellipse(*paws[1], 1.2, 1.1, "blood", 5.4)
+    if blood > 2:
+        c.ellipse(*at(2.4, 1.2), 1.4, 1.2, "blood", 9.8)
+        c.ellipse(4.0 + hx, 3.6 + hy, 1.7, 1.4, "blood", 4.6)
+    # The hook: over from the post, into the back, and its tip out again.
+    c.capsule([(11.0, 0.0), (7.6, 0.0), HOOK_AT], 1.1, "metal", 12.0)
+    c.capsule([HOOK_AT, (2.8, -1.1), (1.2, -0.2), (1.8, 1.5)], 0.9, "red", 11.0)
+
+
+def mouse_hang(c, frame):
+    """The first hook: quite still, only breathing and turning a little on the hook."""
+    sway = math.sin(frame / 8.0 * math.tau)
+    hung(c, (0.0, sway * 0.6), (0.12 + sway * 0.08, 0.0), [(1.0, -6.6), (1.0, 6.6)], 1, 0.0, sway * 0.8)
+
+
+def mouse_struggle(c, frame):
+    """Swinging on purpose: it throws its hind legs from side to side."""
+    sway = math.sin(frame / 8.0 * math.tau)
+    pull = math.cos(frame / 8.0 * math.tau)
+    hung(c, (0.4, sway * 2.4), (-sway * 0.3, 0.6), [(1.6 + pull * 0.8, -6.4), (1.6 - pull * 0.8, 6.4)], 1, pull * 1.4, -sway * 1.6, 0.6)
+
+
+def mouse_hang_bad(c, frame):
+    """The second hook, bloody: 0 to 5 it struggles, its paws after the hook, 6 to 11 it has no
+    strength left and hangs there, a leg twitching once."""
+    if frame < 6:
+        sway = [0.6, 1.3, 0.4, -0.6, -1.3, -0.4][frame]
+        reach = [0.4, 1.0, 1.8, 1.2, 1.8, 0.6][frame]
+        hung(c, (0.2, sway), (-sway * 0.22, 0.6), [(reach, -6.2), (2.0 - reach, 6.2)], 3, sway, -sway, 0.4)
+    else:
+        rest = [-0.3, 0.1, 0.4, 0.4, 0.2, -0.1][frame - 6]
+        hung(c, (0.0, rest), (0.25, 0.0), [(0.6, -6.6), (0.6, 6.6)], 3, 1.2 if frame == 9 else 0.0, rest)
+
+
+def mouse_impaled(c, frame):
+    """Hung up: 0 heaved over the hook, 1 it goes in, 2 every limb flies out, 3 to 5 the body
+    drops below the shoulders and comes to rest."""
+    hips, head, paws, blood, kick, tail, feet = [
+        ((3.6, 0.0), (0.0, 0.9), [(-1.0, -6.4), (-1.0, 6.4)], 0, 0.0, 0.0, 0.0),
+        ((3.0, 0.8), (0.3, 1.0), [(0.0, -7.4), (0.0, 7.4)], 1, 1.4, -1.0, 1.0),
+        ((1.6, 0.0), (-0.2, 1.0), [(0.4, -9.0), (0.4, 9.0)], 2, 0.0, 1.0, 3.2),
+        ((0.6, 2.0), (0.35, 0.6), [(-0.6, -7.6), (0.2, 7.2)], 2, 1.4, 2.0, 1.4),
+        ((0.2, -1.4), (-0.2, 0.3), [(-1.0, -6.4), (-1.0, 6.6)], 2, -0.8, -1.0, 0.4),
+        ((0.0, 0.5), (0.15, 0.0), [(1.0, -6.6), (1.0, 6.6)], 2, 0.0, 0.4, 0.0)][frame]
+    hung(c, hips, head, paws, blood, kick, tail, feet)
+
+
+def mouse_hook_death(c, frame):
+    """The third hook: 0 to 4 spasms, 5 to 7 one paw reaches out for somebody, 8 to 11 it
+    falls and the head sinks for good."""
+    if frame < 5:
+        way = 1 if frame % 2 else -1
+        wide = 1.0 - frame * 0.14
+        hung(c, (0.6 * wide, way * 1.7 * wide), (way * 0.35, 1.0 - frame * 0.08), [(0.2, -6.0 - 2.8 * wide), (0.2, 6.0 + 2.8 * wide)],
+             3, way * 1.6 * wide, way * -1.6, 2.4 * wide)
+        return
+    reach = [0.5, 1.0, 1.1, 0.7, 0.3, 0.0, 0.0][frame - 5]
+    sink = [0.0, 0.0, 0.2, 0.5, 0.9, 1.0, 1.0][frame - 5]
+    hung(c, (0.0, [0.5, 0.3, 0.3, 0.1, -0.3, -0.1, 0.0][frame - 5]), (-0.2 + sink * 0.75, 0.8 - sink * 0.8),
+         [(0.6, -6.6), (0.6 - reach * 6.0, 6.6 + reach * 4.0)], 3, 0.0, 0.0, 0.0)
+
+
 def _cat_arms(c, points, high):
     for side in (-1, 1):
         x, y = points[side]
@@ -405,6 +518,11 @@ POSES = {  # name: (drawing(canvas, frame), frames, side)
     "mouse_dive": (mouse_dive, 2, 44),
     "mouse_lever": (mouse_lever, 4, 32),
     "mouse_pulled": (mouse_pulled, 4, 32),
+    "mouse_hang": (mouse_hang, 8, 44),
+    "mouse_struggle": (mouse_struggle, 8, 44),
+    "mouse_hang_bad": (mouse_hang_bad, 12, 44),
+    "mouse_impaled": (mouse_impaled, 6, 44),
+    "mouse_hook_death": (mouse_hook_death, 12, 44),
     "cat_door": (cat_door, 8, 48),
     "cat_grab": (cat_grab, 8, 48),
     "cat_over": (cat_over, 8, 48),

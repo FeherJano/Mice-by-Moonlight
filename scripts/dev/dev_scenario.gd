@@ -1,6 +1,6 @@
 extends Node
 ## Scripted dev runs for checking the match rules in the real game scene:
-##   godot --headless --path . -- --test=mouse --scenario=pallet|objectives|kick|hook|cues|aim|attack|extras|locker|items|sounds|indicators|reveal|stairs|falls
+##   godot --headless --path . -- --test=mouse --scenario=pallet|objectives|kick|hook|cues|aim|attack|extras|hooked|locker|items|sounds|indicators|reveal|stairs|falls
 ## and, to look at (without --headless): --scenario=skillchecks shows each minigame.
 ## The scenario takes over both characters' input (and teleports them), plays the
 ## situation through MatchRules, prints ok/FAIL lines and quits.
@@ -84,6 +84,8 @@ func _play_scenario() -> void:
 			await _ledges()
 		"extras":
 			await _extras()
+		"hooked":
+			await _hooked()
 		"locker":
 			await _locker()
 		"items":
@@ -2532,7 +2534,7 @@ func _poses() -> void:
 		_cat.action_name = cat_action
 		var sheet := _cat._animation()
 		_check("cat, %s: %s" % [cat_action, sheet], SpriteBank.character("cat", sheet) != null)
-	for sheet: String in ["hang", "struggle", "carried", "vault_slow", "stagger"]:
+	for sheet: String in ["hang", "struggle", "hang_bad", "hook_death", "impaled", "carried", "vault_slow", "stagger"]:
 		_check("mouse sheet %s" % sheet, SpriteBank.character("mouse", sheet) != null)
 	_mouse.action_name = ""
 	_cat.action_name = ""
@@ -2678,7 +2680,9 @@ func _motions() -> void:
 	await _frames(3)
 	_press(_cat)
 	await _film("hook", _cat, hook, Rules.HOOK_TIME + 0.2, func() -> float: return 0.0)
-	_check("hooked: it hangs on the arm", _mouse.health == Rules.Health.HOOKED and _mouse._shift.length() > 7.0)
+	var in_its_back := _mouse.position + _mouse._shift + _mouse.facing * 4.6 # (HOOK_AT in motion_sprites.py)
+	var from_post := in_its_back.distance_to(_objects.hooks[0]["center"])
+	_check("hooked: the arm ends in its back (%.1f pixels from the post)" % from_post, _mouse.health == Rules.Health.HOOKED and from_post > 4.0 and from_post < 9.0)
 	_mouse.unhook(_mouse.position)
 	_objects.set_hook(0, 0)
 	_mouse.dev_reset(Rules.Health.DYING, true)
@@ -3308,7 +3312,7 @@ func _self_unhook_tries() -> void:
 	_rules.self_unhook_chance = 0.0
 	held.interact = true
 	await _seconds(0.3)
-	_check("it struggles on the hook", _mouse.action_name == "free itself" and _mouse._animation() == "struggle")
+	_check("it struggles on the hook (%s)" % _mouse.action_name, _mouse.action_name == "free itself" and _mouse._animation() == "struggle")
 	await _seconds(Rules.SELF_UNHOOK_TIME * 3.0)
 	_check("one try a press, %d made" % _mouse.unhook_tries, _mouse.unhook_tries == 1 and _mouse.health == Rules.Health.HOOKED)
 	_mouse._hook_left = 1000.0
@@ -4127,6 +4131,69 @@ func _see_out_of_lockers(locker: Dictionary) -> void:
 	_cat.position = kept
 	await _frames(1)
 	_check("looks out all around: sees %d of 48 spots, %d beside or behind its door, %d missed" % [seen, behind, wrong], wrong == 0 and seen > 4 and (behind > 0 or open_behind == 0))
+
+
+## What one sees of a mouse on a hook, how it swings there, and the hook it dies on.
+func _hooked() -> void:
+	var input: PlayerInput = _mouse.get_node("Input")
+	var tracks: ScratchMarks = _game.get_node("ScratchMarks")
+	var used := {} # hooks somebody died on, by where they stand
+	for time in [1, 2, 3]:
+		var index: int = range(_objects.hooks.size()).filter(func(i: int) -> bool: return _objects.hooks[i]["occupant"] == 0)[0]
+		var hook: Dictionary = _objects.hooks[index]
+		_mouse.health = Rules.Health.DYING
+		_cat.position = _objects.hook_spot(index)
+		_cat.pick_up(_mouse)
+		_cat.get_node("Input").aim = _cat.position.direction_to(hook["center"])
+		await _seconds(0.3)
+		_press(_cat)
+		await _seconds(Rules.HOOK_TIME * 0.3)
+		_check("%d: still on the shoulder" % time, _mouse._animation() == "carried")
+		await _seconds(Rules.HOOK_TIME * 0.45)
+		_check("%d: hung up (%s)" % [time, _mouse._animation()], _mouse._animation() == "impaled")
+		await _hud_shot("%d_up" % time, 0.0)
+		await _seconds(Rules.HOOK_TIME * 0.35)
+		_cat.position += _cat.position.direction_to(hook["center"]) * -3.0 * Rules.CELL_SIZE
+		if time == 3:
+			_check("3: it dies there", _mouse.health == Rules.Health.DEAD and _mouse._animation() == "hook_death")
+			await _hud_shot("3_spasm", 0.1)
+			await _hud_shot("3_reach", 0.9)
+			_check("the hook is used up at once", _objects.hooks.all(func(h: Dictionary) -> bool:
+				return h["center"] != hook["center"] or h["occupant"] == MatchObjects.USED_UP))
+			await _seconds(Rules.HOOK_DEATH_TIME)
+			_check("then it lies below, and the hook is broken (%s)" % hook["piece"]["sprite"],
+				_mouse._animation() == "crawl" and (hook["piece"]["sprite"] as String).ends_with("_used"))
+			await _hud_shot("3_end", 0.1)
+			_check("no use to a cat", _objects.hook_near(_objects.hook_spot(index), true) != index)
+			used[index] = true
+			break
+		_check("%d: on the hook (%s)" % [time, _mouse._animation()], _mouse.health == Rules.Health.HOOKED
+			and _mouse._animation() == ("hang" if time == 1 else "hang_bad"))
+		tracks.clear()
+		await _seconds(2.0)
+		_check("%d: it bleeds a lot (%d pools)" % [time, tracks.count(ScratchMarks.Kind.HOOK)], tracks.count(ScratchMarks.Kind.HOOK) >= 5)
+		await _hud_shot("%d_hangs" % time, 0.0)
+		var before := _mouse._hook_left
+		var side := 1.0
+		var spent := 0.0
+		while spent < Rules.SWING_TIME + 1.0:
+			input.direction = Vector2(side, 0.0)
+			side = -side
+			spent += await _seconds(0.2)
+		_check("%d: it swings (%.2f)" % [time, _mouse.swing], _mouse.swing > 0.9 and _mouse.action_name == "swing" and _mouse._animation() == "struggle")
+		var gone := before - _mouse._hook_left
+		_check("%d: %.1f s on the hook took %.1f s" % [time, spent, gone], gone < spent * 0.95 if time == 2 else absf(gone - spent) < 0.2)
+		await _hud_shot("%d_swings" % time, 0.0)
+		input.direction = Vector2.ZERO
+		await _seconds(Rules.SWING_TIME + 0.3)
+		_check("%d: and hangs still again" % time, _mouse.swing == 0.0 and _mouse.action_name == "")
+		_mouse.unhook(_mouse.position)
+		_objects.set_hook(index, 0)
+		await _seconds(0.2)
+	_mouse.dev_reset(Rules.Health.HEALTHY, true)
+	_objects.dev_reset("hooks")
+	_check("put back it is whole again", used.keys().all(func(i: int) -> bool:
+		return _objects.hooks[i]["occupant"] == 0 and not (_objects.hooks[i]["piece"]["sprite"] as String).ends_with("_used")))
 
 
 ## Blood on the move, however slowly, rarer than scratch marks; larger spots, and more of them, from a mouse that is down.

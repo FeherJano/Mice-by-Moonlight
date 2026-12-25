@@ -178,6 +178,13 @@ const SELF_UNHOOK_CHANCE := 0.04
 const SELF_UNHOOK_TRIES := 3
 const SELF_UNHOOK_COST := 20.0 * 0.7 ## Seconds off the hook stage.
 const PICKUP_TIME := 1.5
+## A hooked mouse that throws itself about (A and D by turns) swings: at full swing after
+## SWING_TIME. Then a try to get off is luckier by SWING_LUCK (times its chance), and in the
+## second stage its time runs slower by SWING_HOLD.
+const SWING_TIME := 2.5
+const SWING_LUCK := 2.0
+const SWING_HOLD := 0.2
+const HOOK_DEATH_TIME := 2.4 ## How long a mouse takes to die on a hook; then the hook breaks.
 const HOOK_TIME := 1.2
 const CARRY_SPEED := 0.7 ## Cat speed multiplier while carrying a mouse (slower than a running mouse).
 ## A wiggling mouse pulls the cat that walks with it to a random side, again and again: this

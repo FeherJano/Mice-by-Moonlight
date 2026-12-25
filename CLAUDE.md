@@ -4,7 +4,7 @@ Top-down asymmetric chase game on the lines of Dead by Daylight: one cat (killer
 
 ## Rules
 - No em dash characters anywhere, only the plain hyphen.
-- Local commits when a task is done. The remote is the public repo github.com/FeherJano/Mice-by-Moonlight (`master`); push only when the user asks. Its branches `old-cpp-prototype` and `FreshStart` are the old C++ game: never change them.
+- Commit when a task is done and tested, and push it. The remote is the public repo github.com/FeherJano/Mice-by-Moonlight (`master`). A new exe (`tools/release.py`) only when the user says so. Its branches `old-cpp-prototype` and `FreshStart` are the old C++ game: never change them.
 - `../Legacy/` is the old C++ prototype: leave it alone.
 - Do not touch a running Godot editor or game you did not start.
 - DBD is the model for mechanics and numbers (look a value up when unsure), but map layouts are our own, never copies of DBD maps. Jobs (repair, heal, gate, hook) take DBD's times x 0.7; what decides a chase (speeds, cooldowns, stun, pallet break, cat vault, bloodlust) keeps DBD's full times.

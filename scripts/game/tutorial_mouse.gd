@@ -214,7 +214,7 @@ func _together() -> Array:
 					if not t.note.has("to") or t.go(t.cat, t.note["to"], false, 0.6):
 						t.note["to"] = t.floor_near(t.cat.position + Vector2.from_angle(randf() * TAU) * 9.0 * Rules.CELL_SIZE),
 			"done": func() -> bool: return t.me.carried_by == null},
-		{"title": "On the hook", "text": "This time it got you there. The first time you may try to pull yourself off: hold {interact}. In a match it works only %d times in a hundred, and every try costs time, so rather wait for your friends. Here it works." % Rules.percent(Rules.SELF_UNHOOK_CHANCE),
+		{"title": "On the hook", "text": "This time it got you there. The first time you may try to pull yourself off: hold {interact}. Swinging with {move_left} and {move_right} first makes you luckier. In a match it works only %d times in a hundred, and every try costs time, so rather wait for your friends. Here it works." % Rules.percent(Rules.SELF_UNHOOK_CHANCE),
 			"start": func() -> void:
 				t.hang(t.me, _at(HOOK))
 				t.me._fit_camera()

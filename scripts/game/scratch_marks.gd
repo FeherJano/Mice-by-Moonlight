@@ -9,14 +9,16 @@ extends Node2D
 ## never gets them). In a dev test run this peer keeps them all, and shows what the controlled
 ## character may see.
 
-enum Kind { SCRATCH, BLOOD, POOL } ## POOL: the large spots of a mouse that is down.
+enum Kind { SCRATCH, BLOOD, POOL, HOOK } ## POOL: the large spots of a mouse that is down; HOOK: below one on a hook.
 
 const SCRATCH_COLOR := Color(0.95, 0.35, 0.3)
 ## decals/blood_drops.png: a row for each size, so many shapes in it, each so large.
 const BLOOD_LOOKS := 6
 const BLOOD_SIDE := 48.0
 ## The rows a spot is picked from: of a hurt mouse, and of one that is down.
-const BLOOD_ROWS := {Kind.BLOOD: [0, 0, 1, 1, 1, 2, 2], Kind.POOL: [1, 2, 2, 3, 3, 3]}
+const BLOOD_ROWS := {Kind.BLOOD: [0, 0, 1, 1, 1, 2, 2], Kind.POOL: [1, 2, 2, 3, 3, 3], Kind.HOOK: [0, 1, 1, 2]}
+const LAST_POOLS := 7 ## Left for LAST_TIME seconds where one died on a hook.
+const LAST_TIME := 60.0
 const FALL_TIME := 0.25 ## Seconds in which a drop spreads on the ground.
 const MAX_MARKS := 800
 
@@ -24,6 +26,7 @@ const MAX_MARKS := 800
 var characters: Node
 
 var _marks: Array = [] # [kind, position, angle, age, lifetime]
+var _bled_out := {} # server: ids of those that died on a hook, whose last pools are there
 var _shows_scratches := false # whose eyes these are: a cat's
 var _timers := {} # "kind id" -> seconds until the next mark, server
 
@@ -73,6 +76,13 @@ func _make_marks(delta: float) -> void:
 		_tick(Kind.SCRATCH, mouse, mouse.running and not mouse.on_socks(), Rules.SCRATCH_INTERVAL, delta)
 		_tick(Kind.BLOOD, mouse, bleeding and not down, pause, delta)
 		_tick(Kind.POOL, mouse, bleeding and down, pause, delta)
+		_tick(Kind.HOOK, mouse, mouse.health == Rules.Health.HOOKED, Rules.BLOOD_INTERVAL_DOWN, delta)
+		if mouse.health != Rules.Health.DEAD:
+			_bled_out.erase(mouse.peer_id)
+		elif mouse.hook_stage == PlayerCharacter.DEAD_ON_HOOK and not _bled_out.has(mouse.peer_id):
+			_bled_out[mouse.peer_id] = true
+			for k in LAST_POOLS:
+				_send(Kind.HOOK, _below_hook(mouse), randf() * TAU, LAST_TIME)
 
 
 ## Server: a mark of something that runs like a mouse (ToyMice) at `at`, on its way `way`.
@@ -90,10 +100,15 @@ func _tick(kind: Kind, mouse: PlayerCharacter, active: bool, interval: float, de
 		left += interval
 		var wide := 0.6 if kind == Kind.POOL else 0.35
 		var at := _scratch_spot(mouse.position, mouse.facing) if kind == Kind.SCRATCH else \
+			_below_hook(mouse) if kind == Kind.HOOK else \
 			mouse.position + (Vector2(-mouse.facing.y, mouse.facing.x) * randf_range(-wide, wide)
 				- mouse.facing * randf_range(0.0, 0.8)) * Rules.CELL_SIZE
 		_send(kind, at, randf() * TAU, Rules.SCRATCH_TIME if kind == Kind.SCRATCH else Rules.BLOOD_TIME)
 	_timers[key] = left
+
+
+func _below_hook(mouse: PlayerCharacter) -> Vector2:
+	return mouse.position + mouse.facing * PlayerCharacter.HANG + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 0.9) * Rules.CELL_SIZE
 
 
 ## Where a scratch mark of a mouse running along `way` at `from` appears: scattered around its path,

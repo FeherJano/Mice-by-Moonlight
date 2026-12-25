@@ -57,6 +57,8 @@ PALETTE = {
     "leaf_dark": ((20, 54, 30), (32, 80, 42), (52, 108, 60)),
     "leaf_light": ((70, 120, 52), (104, 160, 72), (146, 196, 98)),
     "fabric": ((30, 76, 66), (46, 108, 92), (76, 144, 124)),
+    "blood": ((74, 4, 10), (122, 12, 18), (182, 36, 38)),
+    "rust": ((52, 34, 28), (84, 56, 44), (116, 82, 64)),
     "wool": ((70, 42, 98), (112, 72, 150), (158, 116, 194)),           # the soft sock
     "straw": ((126, 96, 40), (184, 148, 66), (226, 196, 108)),
     "cloth": ((190, 190, 194), (228, 228, 230), (250, 250, 250)),   # washing: tinted in the game
@@ -217,14 +219,13 @@ def mouse_figure(c, body, head, height, paws, tail, x=0.0, y=0.0):
     c.ellipse(hx + 4.0, hy, 1.2, 1.1, "pink", height - 0.8)
 
 
-MOUSE_POSES = ("heal", "self_heal", "search", "unhook", "hang", "struggle", "climb", "vault_slow", "stagger", "carried")
+MOUSE_POSES = ("heal", "self_heal", "search", "unhook", "climb", "vault_slow", "stagger", "carried")
 
 
 def mouse_pose(c, animation, frame):
     """What a mouse does with its paws. heal: sitting, pressing a bandage on in front.
     self_heal: winding one around itself. search: digging in a chest, head down.
-    unhook: reaching up with both paws. hang: limp on the hook; struggle: pulling itself
-    up there. climb: squeezing in or out of a locker. vault_slow: clambering over.
+    unhook: reaching up with both paws. climb: squeezing in or out of a locker. vault_slow: clambering over.
     stagger: legs apart, swaying after a fall. carried: kicking on the cat's shoulder."""
     swing = math.sin(frame / FRAMES * math.tau)
     sit = [(-4.2, -4.8, 1.2), (-4.2, 4.8, 1.2)]
@@ -245,15 +246,6 @@ def mouse_pose(c, animation, frame):
             c.capsule([(3.0, side * 3.4), (9.0 + up, side * 2.6)], 1.2, "fur", 6.6)
             c.ellipse(10.0 + up, side * 2.4, 1.5, 1.3, "pink", 7.4)
         mouse_figure(c, (5.6, 5.0), (3.6 + up * 0.4, 0.0), 6.0, [(-3.6, -4.2, 1.2), (-3.6, 4.2, 1.2)], curl)
-    elif animation == "hang":
-        mouse_figure(c, (7.6, 4.0), (7.0, swing * 0.8), 5.0, [(3.0, -5.0 - swing * 0.5, 2.0), (3.0, 5.0 - swing * 0.5, 2.0),
-                     (-6.0, -4.0 - swing, 1.4), (-6.0, 4.0 - swing, 1.4)], [(-10.5, -swing), (-14.0, -swing * 2.4)])
-    elif animation == "struggle":
-        for side in (-1, 1):
-            c.capsule([(3.5, side * 3.6), (10.8 + side * swing * 1.4, side * 2.0)], 1.2, "fur", 6.6)
-            c.ellipse(11.6 + side * swing * 1.4, side * 1.8, 1.5, 1.3, "pink", 7.4)
-        mouse_figure(c, (7.2, 4.4), (6.0, swing * 1.2), 5.6, [(-6.5, -4.6 - swing * 1.6, 1.4), (-6.5, 4.6 - swing * 1.6, 1.4)],
-                     [(-10.0, -swing * 2.0), (-13.5, -swing * 3.4)])
     elif animation == "climb":
         thin = [4.8, 3.8, 3.2, 4.0][frame]
         on = [0.0, 1.0, 2.2, 1.4][frame]
@@ -585,6 +577,21 @@ def hook_double(c):
     _hook_arm(c, 0, -1)
 
 
+def _hook_stump(c, dx, dy):
+    """An arm somebody died on: snapped off and bent, the hook on the ground before it."""
+    ax, ay = -dy, dx
+    c.capsule([(0, 0), (dx * 3.6, dy * 3.6), (dx * 4.8 + ax * 1.8, dy * 4.8 + ay * 1.8)], 1.5, "rust", 11.0)
+    c.capsule([(dx * f + ax * s, dy * f + ay * s) for f, s in ((6.4, -3.0), (7.8, -1.4), (7.4, 0.8), (6.2, 0.4))], 0.9, "blood", 1.6)
+
+
+def _used(sides):
+    def draw(c):
+        c.ellipse(0, 0, 4.2, 4.2, "rust", 15.0)
+        for dx, dy in sides:
+            _hook_stump(c, dx, dy)
+    return draw
+
+
 def chest(c):
     """Bigger than a mouse but inside its cell (outline included), searched from
     the front only: the side with the big brass lock."""
@@ -620,6 +627,9 @@ OBJECTS = {  # name: (drawing, size in pixels, cells)
     "pallet_down": (pallet_down, (48, 20)),
     "hook": (hook, (20, 20)),
     "hook_double": (hook_double, (20, 20)),
+    "hook_used": (_used([(0, 1)]), (20, 20)),
+    "hook_double_used": (_used([(0, 1), (0, -1)]), (20, 20)),
+    "hook_quad_used": (_used([(0, 1), (0, -1), (1, 0), (-1, 0)]), (20, 20)),
     "chest": (chest, (20, 20)),
     "car": (car, (32, 48)),
 }

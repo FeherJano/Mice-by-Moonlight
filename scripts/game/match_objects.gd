@@ -14,7 +14,7 @@ enum HatchState { HIDDEN, OPEN, CLOSED }
 const PROGRESS_COLOR := Color(1.0, 0.85, 0.3)
 const REGRESS_COLOR := Color(0.95, 0.4, 0.25)
 const DONE_COLOR := Color(0.4, 0.95, 0.5)
-const HOOK_COLOR := Color(0.85, 0.15, 0.15)
+const USED_UP := -1 ## "occupant" of a hook a mouse has died on.
 const SYNC_INTERVAL := 0.2
 
 ## Generator `index` was finished just now (on every peer).
@@ -26,7 +26,7 @@ var pallets: Array = []
 ## {rect: Rect2i, progress: float 0..1, done: bool}
 var generators: Array = []
 ## One entry per side of a hook a mouse can hang on: {cell: Vector2i, side:
-## Vector2i, occupant: int (character id, 0 if free)}. A hook against a wall has one
+## Vector2i, occupant: int (character id, 0 if free, USED_UP)}. A hook against a wall has one
 ## side (away from the wall), a free-standing one two opposite sides, the
 ## basement's four-sided hook four. The cat hooks from the side it stands on.
 var hooks: Array = []
@@ -430,7 +430,22 @@ func set_pallet(index: int, state: PalletState) -> void:
 
 
 func set_hook(index: int, occupant: int) -> void:
+	if occupant == 0 and _sides_of(index).any(func(i: int) -> bool: return hooks[i]["occupant"] == USED_UP):
+		occupant = USED_UP # (it broke while this one hung on another side of it)
 	_hook_state.rpc(index, occupant)
+
+
+## Server: a mouse died on it. No side of this hook can be used again; who hangs on another
+## side goes on hanging there.
+func use_up_hook(index: int) -> void:
+	for i in _sides_of(index):
+		if i == index or hooks[i]["occupant"] == 0:
+			_hook_state.rpc(i, USED_UP)
+
+
+## All sides (indices in `hooks`) of the hook that side `index` belongs to.
+func _sides_of(index: int) -> Array:
+	return range(hooks.size()).filter(func(i: int) -> bool: return hooks[i]["center"] == hooks[index]["center"])
 
 
 ## Adds repair progress (a share of the whole job, may be negative). Returns true
@@ -552,6 +567,8 @@ func dev_reset(what: String) -> void:
 		"hooks":
 			for hook: Dictionary in hooks:
 				hook["occupant"] = 0
+			for i in hooks.size():
+				_show_hook(i)
 		"chests":
 			for i in chests.size():
 				_reset_state("chest", i)
@@ -620,7 +637,14 @@ func _pallet_state(index: int, state: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _hook_state(index: int, occupant: int) -> void:
 	hooks[index]["occupant"] = occupant
-	queue_redraw()
+	if occupant == USED_UP:
+		get_tree().create_timer(Rules.HOOK_DEATH_TIME).timeout.connect(_show_hook.bind(index))
+
+
+## Draws it whole, or broken.
+func _show_hook(index: int) -> void:
+	var hook: Dictionary = hooks[index]
+	world.set_object_sprite(hook["cell"], hook["piece"]["base_sprite"] + "_used" if hook["occupant"] == USED_UP else "")
 
 
 @rpc("authority", "call_local", "unreliable_ordered")
@@ -777,9 +801,6 @@ func _draw() -> void:
 		if not generator["done"] and generator["progress"] > 0.0:
 			draw_arc(center, size * 1.4, -PI / 2.0, -PI / 2.0 + TAU * generator["progress"], 32,
 				REGRESS_COLOR if generator["regressing"] else PROGRESS_COLOR, 2.0)
-	for i in hooks.size():
-		if hooks[i]["occupant"] != 0:
-			draw_arc(hook_spot(i), size * 0.7, 0.0, TAU, 24, HOOK_COLOR, 2.0)
 	for gate: Dictionary in gates:
 		var color := DONE_COLOR if gate["open"] else (PROGRESS_COLOR if powered else WallKind.color(WallKind.GATE))
 		var cells_of_gate: Array = gate["cells"]

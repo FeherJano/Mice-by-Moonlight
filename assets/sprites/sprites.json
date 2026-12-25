@@ -77,6 +77,27 @@
     20
    ]
   },
+  "hook_used": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "hook_double_used": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "hook_quad_used": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
   "chest": {
    "frame": 20,
    "size": [
@@ -184,8 +205,6 @@
     "self_heal",
     "search",
     "unhook",
-    "hang",
-    "struggle",
     "climb",
     "vault_slow",
     "stagger",

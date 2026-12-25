@@ -12,7 +12,7 @@ extends Control
 ## Only synced state is shown, so it is the same on every peer.
 
 const JOBS := {"repair": "Repairing", "heal": "Healing", "medkit": "Healing yourself", "unhook": "Unhooking", "open gate": "Opening the gate",
-	"search chest": "Searching", "free itself": "Pulling free", "wiggle": "Wiggling"}
+	"search chest": "Searching", "free itself": "Pulling free", "wiggle": "Wiggling", "swing": "Swinging"}
 const MARGIN := 16.0
 const ROW := Vector2(200, 42)
 const ICON := 36.0 ## The icons are 12 px art, 3 times as large.

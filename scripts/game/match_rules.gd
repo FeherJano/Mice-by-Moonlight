@@ -54,6 +54,8 @@ var _next_check := {} # character id -> seconds until its next skill check
 var _pending := {} # character id -> {"id": int, "left": float}
 var _check_counter := 0
 var _unhook_progress := {} # hooked mouse id -> 0..1
+## Server: [seconds until the hook breaks, where] for each mouse that is dying on one.
+var _hook_deaths: Array = []
 var _self_unhook := {} # hooked mouse id -> 0..1 of its own try, -1 after it
 var self_unhook_chance := Rules.SELF_UNHOOK_CHANCE # (tests change it)
 ## Tutorial: what the next chest holds (then NONE again, and it is left to chance).
@@ -106,6 +108,7 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server() or not _started or _finished:
 		return
 	_free_hooks()
+	_break_hooks(delta)
 	_struggles()
 	_self_unhooks()
 	_escapes()
@@ -237,7 +240,10 @@ func hints(c: PlayerCharacter) -> Array:
 	if c.carried_by:
 		return [["move_left/move_right", "wiggle free", Vector2.ZERO, c.peer_id]]
 	if c.health == Rules.Health.HOOKED:
-		return [["interact", "try to get off", Vector2.ZERO, c.peer_id]] if _may_free_itself(c) and c.action_name == "" else list
+		list.append(["move_left/move_right", "swing", Vector2.ZERO, c.peer_id])
+		if _may_free_itself(c) and c.action_name in ["", "swing"]:
+			list.append(["interact", "try to get off", Vector2.ZERO, c.peer_id])
+		return list
 	if c.is_being_healed():
 		return [["run", "break away", Vector2.ZERO, c.peer_id]]
 	if not c.is_free_to_act():
@@ -492,6 +498,8 @@ func _hook(cat: PlayerCharacter, index: int) -> void:
 		mouse.hook_count, Rules.HOOKS_TO_SACRIFICE])
 	if mouse.health == Rules.Health.HOOKED:
 		objects.set_hook(index, mouse.peer_id)
+	elif mouse.health == Rules.Health.DEAD:
+		_die_on_hook(mouse, index)
 
 
 func _dying_mouse_near(cat: PlayerCharacter) -> PlayerCharacter:
@@ -721,7 +729,7 @@ func _try_self_unhook(c: PlayerCharacter, delta: float) -> bool:
 	if progress >= 1.0:
 		_self_unhook[c.peer_id] = -1.0
 		c.unhook_tries += 1
-		if randf() < self_unhook_chance:
+		if randf() < self_unhook_chance * lerpf(1.0, Rules.SWING_LUCK, c.swing):
 			var hook := c.hook_index
 			c.unhook(c.position)
 			objects.set_hook(hook, 0)
@@ -833,11 +841,30 @@ func _job(c: PlayerCharacter, kind: String, target: int) -> void:
 func _free_hooks() -> void:
 	for i in objects.hooks.size():
 		var occupant: int = objects.hooks[i]["occupant"]
-		if occupant == 0:
+		if occupant <= 0:
 			continue
 		var mouse := characters.get_node_or_null(str(occupant)) as PlayerCharacter
+		if mouse and mouse.health == Rules.Health.DEAD and mouse.hook_index == i:
+			_die_on_hook(mouse, i)
+			continue
 		if mouse == null or mouse.health != Rules.Health.HOOKED or mouse.hook_index != i:
 			objects.set_hook(i, 0)
+
+
+## Nobody hangs on this hook any more: it breaks when the mouse is dead.
+func _die_on_hook(mouse: PlayerCharacter, index: int) -> void:
+	objects.use_up_hook(index)
+	_hook_deaths.append([Rules.HOOK_DEATH_TIME, objects.hooks[index]["center"]])
+	SoundBoard.event_from(self, "mouse_down", mouse.position)
+	Network.log_line("%s died on the hook, which is used up" % mouse.display_name)
+
+
+func _break_hooks(delta: float) -> void:
+	for death: Array in _hook_deaths:
+		death[0] -= delta
+		if death[0] <= 0.0:
+			SoundBoard.event_from(self, "pallet_break", death[1])
+	_hook_deaths = _hook_deaths.filter(func(death: Array) -> bool: return death[0] > 0.0)
 
 
 ## Mice in the second hook stage get struggle skill checks.
@@ -965,6 +992,8 @@ func _check_end() -> void:
 		_finished = true
 		match_finished.emit(0, 0, true)
 		return
+	if not _hook_deaths.is_empty():
+		return # (one sees the last one die)
 	if mice.is_empty() and not _had_mice or mice.any(func(mouse: PlayerCharacter) -> bool: return mouse.is_in_play()):
 		return
 	_finished = true

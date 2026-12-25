@@ -159,6 +159,9 @@ func _think(delta: float) -> void:
 	input.run = true
 	if objects == null or world == null or me.health in [Rules.Health.HOOKED, Rules.Health.DEAD, Rules.Health.ESCAPED]:
 		reason = ""
+		if me.health == Rules.Health.HOOKED and me.hook_stage == 2 and objects:
+			_wiggle(delta) # it holds out longer that way
+			reason = "hold out"
 		return
 	if me.carried_by:
 		_wiggle(delta)

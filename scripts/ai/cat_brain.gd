@@ -535,7 +535,8 @@ func _freshest_mark_near(point: Vector2, cells: float, max_age: float) -> Vector
 
 func _marks() -> Array:
 	var tracks := me.get_tree().current_scene.get_node_or_null("ScratchMarks") as ScratchMarks
-	return tracks.marks() if tracks else []
+	# (the blood below a hook leads nowhere)
+	return tracks.marks().filter(func(mark: Array) -> bool: return mark[0] != ScratchMarks.Kind.HOOK) if tracks else []
 
 
 func _lockers_near(objects: MatchObjects, point: Vector2, cells: float) -> Array:
