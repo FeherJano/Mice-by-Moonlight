@@ -126,7 +126,7 @@ func _init(character: PlayerCharacter, character_input: PlayerInput, play_style:
 func skill_result(job: String, zone := 1.0) -> int:
 	var roll := randf()
 	if job == "struggle":
-		return MatchRules.Result.FAIL if roll < lerpf(0.55, 0.04, zone) else MatchRules.Result.GOOD
+		return MatchRules.Result.FAIL if roll < lerpf(0.55, 0.04, zone) else MatchRules.Result.GREAT if roll > 0.88 else MatchRules.Result.GOOD
 	var great := 0.2 if style == Style.OBJECTIVE else 0.14
 	if roll < great:
 		return MatchRules.Result.GREAT

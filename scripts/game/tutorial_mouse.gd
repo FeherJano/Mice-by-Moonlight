@@ -220,7 +220,7 @@ func _together() -> Array:
 				t.me._fit_camera()
 				t.rules.self_unhook_chance = 1.0,
 			"tick": _hold_out, "done": func() -> bool: return t.me.health != Rules.Health.HOOKED},
-		{"title": "The struggle", "text": "On the second hook, or if you hang for long, you have to hold out: pass the skill checks until somebody comes. They come faster and get harder, and two mistakes in a row, or three in all, kill you. The bar shows your time. [b]The third hook is the end.[/b]",
+		{"title": "The struggle", "text": "On the second hook, or if you hang for long, you have to hold out: pass the skill checks until somebody comes. They come faster and get harder, and two mistakes in a row, or three in all, kill you. A great one stops the clock for a moment. When the time on the bar is over you live for as long as you hit them. [b]The third hook is the end.[/b]",
 			"start": func() -> void:
 				t.hang(t.me, _at(HOOK), 2)
 				t.me._fit_camera()

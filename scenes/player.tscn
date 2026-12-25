@@ -109,6 +109,9 @@ properties/32/replication_mode = 2
 properties/33/path = NodePath(".:slips")
 properties/33/spawn = true
 properties/33/replication_mode = 2
+properties/34/path = NodePath(".:hook_frozen")
+properties/34/spawn = true
+properties/34/replication_mode = 2
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_input"]
 properties/0/path = NodePath(".:direction")

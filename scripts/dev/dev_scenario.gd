@@ -4187,6 +4187,8 @@ func _hooked() -> void:
 			_mouse._hook_left = 0.1
 			await _seconds(0.3)
 			_check("1: its time over, it is as if hooked twice", _mouse.hook_stage == 2 and _mouse.hook_count == 2)
+			await _seconds(Rules.HOOK_CHECK_FIRST)
+			_check("1: and the first skill check comes at once", _rules._pending.has(_mouse.peer_id))
 			_mouse.hook_count = 1
 		else:
 			await _holding_on()
@@ -4204,15 +4206,16 @@ func _holding_on() -> void:
 	var gaps := []
 	var zones := []
 	var holds := []
-	for share: float in [0.0, 0.3, 0.6, 0.8, 1.0]:
+	for share: float in [0.0, 0.3, 0.6, 1.0, 1.0 + Rules.HOOK_OVERTIME / Rules.HOOK_STAGE_TIME]: # (the last: far into overtime)
 		_mouse.hook_left = Rules.HOOK_STAGE_TIME * (1.0 - share)
 		gaps.append(range(40).reduce(func(sum: float, _k: int) -> float: return sum + _rules._struggle_gap(_mouse.peer_id) / 40.0, 0.0))
 		zones.append(_rules._struggle_zone(_mouse.peer_id))
 		holds.append(range(16).filter(func(k: int) -> bool:
 			_mouse.hook_left = Rules.HOOK_STAGE_TIME * (1.0 - share) - k * 0.25
 			return _mouse._holds_on()).size() / 16.0)
-	_check("they come more often: %s s" % [gaps.map(func(gap: float) -> String: return "%.1f" % gap)], gaps[0] > gaps[1] and gaps[1] > gaps[2] and gaps[4] < 2.0)
-	_check("then get smaller: %s" % [zones], zones[0] == 1.0 and zones[2] == 1.0 and zones[3] < 0.7 and is_equal_approx(zones[4], Rules.HOOK_CHECK_ZONE))
+	_check("they come more often: %s s" % [gaps.map(func(gap: float) -> String: return "%.1f" % gap)], gaps[0] > gaps[1] and gaps[1] > gaps[2] and gaps[2] > gaps[3] and gaps[3] > gaps[4])
+	_check("much faster at first than at the end", gaps[0] - gaps[1] > (gaps[2] - gaps[3]) * 1.5)
+	_check("then get smaller: %s" % [zones], zones[0] == 1.0 and is_equal_approx(zones[2], 1.0) and is_equal_approx(zones[3], Rules.HOOK_CHECK_ZONE[0]) and is_equal_approx(zones[4], Rules.HOOK_CHECK_ZONE[1]))
 	_check("and it holds on longer: %s" % [holds], holds[0] < 0.5 and holds[4] > 0.8)
 	_mouse._hook_left = Rules.HOOK_STAGE_TIME * 0.3
 	await _seconds(0.5)
@@ -4222,6 +4225,21 @@ func _holding_on() -> void:
 	await _frames(2)
 	_check("it pulls itself up (%s)" % _mouse._animation(), _mouse._animation() == "struggle")
 	await _hud_shot("2_holds", 0.0)
+	# A great one stops the clock, and the next check waits.
+	_rules._pending.erase(_mouse.peer_id)
+	_rules._apply_result(_mouse.peer_id, MatchRules.Result.GREAT)
+	var stood := _mouse._hook_left
+	_check("great: the next one is put off (%.1f s)" % _rules._next_check[_mouse.peer_id], _rules._next_check[_mouse.peer_id] > Rules.HOOK_GREAT_FREEZE)
+	await _seconds(Rules.HOOK_GREAT_FREEZE * 0.6)
+	_check("and the clock stands still", _mouse.hook_frozen and _mouse._hook_left == stood)
+	await _hud_shot("2_frozen", 0.0)
+	await _seconds(Rules.HOOK_GREAT_FREEZE * 0.6)
+	_check("then runs again", not _mouse.hook_frozen and _mouse._hook_left < stood)
+	_mouse._hook_left = 0.2
+	await _seconds(1.5)
+	_check("time over: it lives on in overtime (%s)" % MatchHUD.hook_state(_mouse), _mouse.health == Rules.Health.HOOKED
+		and _mouse.hook_left < 0.0 and MatchHUD.hook_state(_mouse).begins_with("Overtime"))
+	await _hud_shot("2_overtime", 0.0)
 	# Fail, pass, fail: alive. One more: three in all.
 	for row: Array in [[[false, true, false], false, "two failed, one passed between"], [[false, true, false, false], true, "two in a row"],
 			[[false, true, false, true, false], true, "three in all"]]:

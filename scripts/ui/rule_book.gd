@@ -119,7 +119,7 @@ From the first open gate on the [b]collapse[/b] begins: whoever is still on the 
 
 [b]On the hook:[/b]
   - First hook: wait for your friends. You may try to get off by yourself (hold {interact}), {tries} times, but it works only {chance} times in a hundred, and every try costs {cost}.
-  - Second hook, or after {stage} on the first: you have to hold on. Skill checks come, more and more often, and at last there is hardly anything left to hit. Two failed ones in a row, or three in all, and you are dead. So you are when the time runs out.
+  - Second hook, or after {stage} on the first: you have to hold on. Skill checks come at once, more and more often, and there is less and less to hit. A great one stops the clock for a moment and puts the next one off. Two failed ones in a row, or three in all, and you are dead. When the time runs out overtime begins: you live for as long as you hit them.
   - Third hook: you are dead. The bars below the hook and on the mouse's card show how long the stage lasts, the red squares on the card how many hooks a mouse has behind it. A hook somebody died on breaks and is of no more use to the cat.
 
 To [b]save[/b] a friend go to the hook and hold {interact}. You see the outlines of friends in trouble through walls.""",

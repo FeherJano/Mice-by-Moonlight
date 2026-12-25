@@ -163,7 +163,7 @@ var carried_by: PlayerCharacter
 var hook_index := -1
 const DEAD_ON_HOOK := 3 ## hook_stage of a mouse that died there.
 const DEAD_COLOR := Color(0.5, 0.45, 0.5) ## The tint of one that hangs there dead.
-## Seconds left of the hook stage it is in (in quarters), for everyone to see.
+## Seconds left of the hook stage it is in (in quarters), for everyone to see; below 0 in overtime.
 @export var hook_left := 0.0:
 	set(value):
 		if value != hook_left:
@@ -177,6 +177,13 @@ const DEAD_COLOR := Color(0.5, 0.45, 0.5) ## The tint of one that hangs there de
 		hook_fails = value
 		queue_redraw()
 var fails_in_row := 0
+## Its clock stands still, after a great skill check.
+@export var hook_frozen := false:
+	set(value):
+		hook_frozen = value
+		queue_redraw()
+var _freeze_left := 0.0
+var struggled := false ## Server: it had its first skill check of the second stage.
 var _slipped_at := -INF
 ## It was just hit: for a moment it runs through others, so that nobody can box it in.
 @export var slips := false:
@@ -522,6 +529,11 @@ func _holds_on() -> bool:
 ## How much of the hook stage is over, 0..1.
 func hook_share() -> float:
 	return 1.0 - clampf(hook_left / Rules.HOOK_STAGE_TIME, 0.0, 1.0)
+
+
+## How far it is into the overtime, 0..1 (1: as hard as it gets).
+func hook_overtime() -> float:
+	return clampf(-hook_left / Rules.HOOK_OVERTIME, 0.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -1476,6 +1488,8 @@ func hang_on_hook(index: int, at: Vector2) -> void:
 	hook_fails = 0
 	fails_in_row = 0
 	hook_left = Rules.HOOK_STAGE_TIME
+	struggled = false
+	hook_frozen = false
 	show_action("", 0.0) # (no more wiggling)
 	health = Rules.Health.HOOKED
 	posture = Rules.Posture.STAND
@@ -1492,9 +1506,13 @@ func lose_hook_time(seconds: float) -> void:
 
 
 ## Server: a skill check of the second stage was answered. Too many failed ones kill.
-func hold_on(passed: bool) -> void:
+## A great one stops the clock for a moment.
+func hold_on(passed: bool, great := false) -> void:
 	if passed:
 		fails_in_row = 0
+		if great:
+			_freeze_left = Rules.HOOK_GREAT_FREEZE
+			hook_frozen = true
 		return
 	hook_fails += 1
 	fails_in_row += 1
@@ -1590,15 +1608,16 @@ func _tick_timers(delta: float) -> void:
 		if bleed_left <= 0.0:
 			die("bled out")
 	if health == Rules.Health.HOOKED:
-		_hook_left -= delta
-		if _hook_left <= 0.0:
-			if hook_stage == 1: # as if it had been hooked a second time
-				hook_stage = 2
-				hook_count = maxi(hook_count, 2)
-				_hook_left = Rules.HOOK_STAGE_TIME
-			else:
-				die("sacrificed at the end of the hook")
-		hook_left = snappedf(clampf(_hook_left, 0.0, Rules.HOOK_STAGE_TIME), 0.25)
+		if hook_frozen:
+			_freeze_left -= delta
+			hook_frozen = _freeze_left > 0.0
+		else:
+			_hook_left -= delta
+		if _hook_left <= 0.0 and hook_stage == 1: # as if it had been hooked a second time
+			hook_stage = 2
+			hook_count = maxi(hook_count, 2)
+			_hook_left = Rules.HOOK_STAGE_TIME
+		hook_left = snappedf(clampf(_hook_left, -3600.0, Rules.HOOK_STAGE_TIME), 0.25) # (the second one goes on in overtime)
 	if slips:
 		_slip_left -= delta
 		if _slip_left <= 0.0 and not _is_in_somebody():
@@ -1897,7 +1916,7 @@ func _draw_hook_clock() -> void:
 	var bar := Rect2(-12, 21, 24, 3)
 	var left := 1.0 - hook_share()
 	draw_rect(bar.grow(1), Color(0, 0, 0, 0.75))
-	draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * left), bar.size.y)), hook_color())
+	draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * (left if left > 0.0 else 1.0)), bar.size.y)), hook_color()) # (overtime: full, flashing)
 	if hook_stage == 2:
 		for k in Rules.HOOK_FAILS:
 			var pip := Rect2(-7 + k * 5, 26, 4, 3)
@@ -1905,8 +1924,11 @@ func _draw_hook_clock() -> void:
 			draw_rect(pip, BLOOD_COLORS[0].lightened(0.25) if k < hook_fails else Color(1, 1, 1, 0.3))
 
 
-## The colour of its hook clock: gold, red in the second stage, flashing in the last quarter.
+## The colour of its hook clock: gold, red in the second stage, flashing in the last quarter
+## and in overtime; icy while it stands still.
 func hook_color() -> Color:
+	if hook_frozen:
+		return Color(0.55, 0.85, 1.0)
 	var color := Color(0.95, 0.75, 0.3) if hook_stage < 2 else Color(0.9, 0.22, 0.18)
 	return color.lightened(0.45) if hook_share() > 0.75 and fposmod(hook_left, 1.0) < 0.5 else color
 

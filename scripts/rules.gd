@@ -179,12 +179,19 @@ const SELF_UNHOOK_CHANCE := 0.04
 const SELF_UNHOOK_TRIES := 3
 const SELF_UNHOOK_COST := 20.0 * 0.7 ## Seconds off the hook stage.
 const PICKUP_TIME := 1.5
-## Skill checks in the second hook stage: seconds between two of them at its start and once they
-## are as frequent as they get, and after what share of the stage that is. From there on what has
-## to be hit shrinks, down to this much of it at the end of the stage.
-const HOOK_CHECK_GAP := [8.0, 1.2]
-const HOOK_CHECK_OFTEN := 0.6
-const HOOK_CHECK_ZONE := 0.14
+## Skill checks in the second hook stage. The first comes at once; then so many seconds lie
+## between two of them at the start of the stage, at its end, and at last in overtime. They get
+## more frequent fast at first, and hardly any more toward the end.
+const HOOK_CHECK_FIRST := 0.5
+const HOOK_CHECK_GAP := [6.0, 1.5, 0.8]
+## What has to be hit shrinks after this share of the stage: to so much of it at the end of the
+## stage, and at last in overtime.
+const HOOK_CHECK_SHRINKS := 0.6
+const HOOK_CHECK_ZONE := [0.5, 0.14]
+## When the time of the second stage is over the mouse lives on for as long as it holds on. After
+## so many seconds of this overtime it is as hard as it gets.
+const HOOK_OVERTIME := 20.0
+const HOOK_GREAT_FREEZE := 3.0 ## A great one stops the clock, and puts the next one off, this long.
 const HOOK_FAILS := 3 ## So many failed ones on one hook kill,
 const HOOK_FAILS_IN_ROW := 2 ## or so many one after the other.
 const HOOK_DEATH_TIME := 2.4 ## How long a mouse takes to die on a hook; then the hook breaks.

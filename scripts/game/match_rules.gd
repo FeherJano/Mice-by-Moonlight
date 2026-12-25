@@ -871,6 +871,9 @@ func _struggles() -> void:
 	for mouse in _mice():
 		if mouse.health == Rules.Health.HOOKED and mouse.hook_stage == 2:
 			_job(mouse, "struggle", mouse.hook_index)
+			if not mouse.struggled:
+				mouse.struggled = true
+				_next_check[mouse.peer_id] = 2.5 if Network.tutorial else Rules.HOOK_CHECK_FIRST
 
 
 func _escapes() -> void:
@@ -1054,14 +1057,16 @@ func _skill_checks(delta: float) -> void:
 
 ## On the hook: seconds until the next skill check, fewer and fewer ...
 func _struggle_gap(id: int) -> float:
-	var often := minf((characters.get_node(str(id)) as PlayerCharacter).hook_share() / Rules.HOOK_CHECK_OFTEN, 1.0)
-	return lerpf(Rules.HOOK_CHECK_GAP[0], Rules.HOOK_CHECK_GAP[1], often) * randf_range(0.8, 1.2)
+	var mouse := characters.get_node(str(id)) as PlayerCharacter
+	var gap := lerpf(Rules.HOOK_CHECK_GAP[0], Rules.HOOK_CHECK_GAP[1], ease(mouse.hook_share(), 0.45))
+	return lerpf(gap, Rules.HOOK_CHECK_GAP[2], mouse.hook_overtime()) * randf_range(0.85, 1.15)
 
 
-## ... and how much there is to hit, less and less once they are at their most frequent.
+## ... and how much there is to hit, less and less from late in the stage on.
 func _struggle_zone(id: int) -> float:
-	var share := (characters.get_node(str(id)) as PlayerCharacter).hook_share()
-	return remap(maxf(share, Rules.HOOK_CHECK_OFTEN), Rules.HOOK_CHECK_OFTEN, 1.0, 1.0, Rules.HOOK_CHECK_ZONE)
+	var mouse := characters.get_node(str(id)) as PlayerCharacter
+	var zone := remap(maxf(mouse.hook_share(), Rules.HOOK_CHECK_SHRINKS), Rules.HOOK_CHECK_SHRINKS, 1.0, 1.0, Rules.HOOK_CHECK_ZONE[0])
+	return lerpf(zone, Rules.HOOK_CHECK_ZONE[1], mouse.hook_overtime())
 
 
 ## The peer that answers the skill checks of character `id`.
@@ -1144,4 +1149,6 @@ func _apply_result(character_id: int, result: int) -> void:
 					_heal(patient, amount)
 		"struggle":
 			if c and c.health == Rules.Health.HOOKED:
-				c.hold_on(result != Result.FAIL)
+				c.hold_on(result != Result.FAIL, result == Result.GREAT)
+				if result == Result.GREAT:
+					_next_check[character_id] = Rules.HOOK_GREAT_FREEZE + _struggle_gap(character_id)

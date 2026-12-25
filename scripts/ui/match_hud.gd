@@ -170,20 +170,25 @@ func _draw_sides(mice_left: int, y: float) -> void:
 	draw_string(_bold, Vector2(MARGIN + 12.0, y + 27.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UITheme.CREAM)
 
 
+## "Hooked  0:12", and how long it has held out in overtime.
+static func hook_state(mouse: PlayerCharacter) -> String:
+	return "Hooked  " + clock(ceilf(mouse.hook_left)) if mouse.hook_left > 0.0 else "Overtime  +" + clock(floorf(-mouse.hook_left))
+
+
 func _draw_mouse(me: PlayerCharacter, mouse: PlayerCharacter, at: Vector2, height := ROW.y) -> void:
 	draw_rect(Rect2(at, Vector2(ROW.x, height)), MINE if mouse == me else BACKING)
 	var state := state_of(mouse)
 	var hooked := mouse.health == Rules.Health.HOOKED and infection == null
 	if hooked: # how long this stage of the hook lasts yet
 		draw_rect(Rect2(at + Vector2(0, height - 4), Vector2(ROW.x, 4)), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(at + Vector2(0, height - 4), Vector2(ROW.x * (1.0 - mouse.hook_share()), 4)), mouse.hook_color())
+		draw_rect(Rect2(at + Vector2(0, height - 4), Vector2(ROW.x * (1.0 - mouse.hook_share() if mouse.hook_left > 0.0 else 1.0), 4)), mouse.hook_color())
 	if height < ROW.y:
 		_icon(state, at + Vector2(4, 1), 24.0)
 		draw_string(_bold, at + Vector2(36, 18), mouse.display_name, HORIZONTAL_ALIGNMENT_LEFT, ROW.x - 42, 14, STATE_COLORS[state])
 		return
 	_icon(state, at + Vector2(4, 3), ICON)
 	draw_string(_bold, at + Vector2(48, 18), mouse.display_name, HORIZONTAL_ALIGNMENT_LEFT, ROW.x - 54, 14, UITheme.CREAM)
-	draw_string(_font, at + Vector2(48, 34), state.capitalize() + ("  " + clock(ceilf(mouse.hook_left)) if hooked else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, STATE_COLORS[state])
+	draw_string(_font, at + Vector2(48, 34), hook_state(mouse) if hooked else state.capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, STATE_COLORS[state])
 	if not Network.is_chase() and infection == null:
 		for k in Rules.HOOKS_TO_SACRIFICE:
 			draw_rect(Rect2(at + Vector2(ROW.x - 50 + k * 15, 23), Vector2(11, 9)), HOOK_DONE if k < mouse.hook_count else HOOK_LEFT)
