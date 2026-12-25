@@ -1,6 +1,6 @@
 # Sounds from others
 
-All of these are CC0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/): no credit is needed, this is only to know what is from where. Read on their pages on 2026-12-24. Cut by `tools/import_sounds.py`; every other sound here is made by `tools/make_sounds.py`.
+All of these are CC0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/): no credit is needed, this is only to know what is from where. Read on their pages on 2026-12-24 and 25. Cut by `tools/import_sounds.py`; every other sound here is made by `tools/make_sounds.py`.
 
 | File | Original | Page |
 |---|---|---|
@@ -8,6 +8,8 @@ All of these are CC0 (public domain, https://creativecommons.org/publicdomain/ze
 | cat_stunned, cat_purr | Cat Purr & Meow | https://opengameart.org/content/cat-purr-meow |
 | footstep_*, hit_*, pallet, pallet_break, attack_blocked, generator_kick, part of vault_* and gate | Impact Sounds, by Kenney (www.kenney.nl) | https://kenney.nl/assets/impact-sounds |
 | door_open, door_close, lid, grab_*, hook, vault, part of vault_* and gate | RPG Audio, by Kenney (www.kenney.nl) | https://kenney.nl/assets/rpg-audio |
+| crows | crow caw, by zeroisnotnull | https://opengameart.org/content/crow-caw |
+| generator | Generator (loop), by YCbCr | https://opengameart.org/content/generator-loop |
 | amb_cricket | Crickets Ambient Noise | https://opengameart.org/content/crickets-ambient-noise-loopable |
 | amb_forest | Forest Ambience | https://opengameart.org/content/forest-ambience |
 | music_calm | Insistent | https://opengameart.org/content/insistent-background-loop |

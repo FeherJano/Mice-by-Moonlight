@@ -52,6 +52,13 @@ MATCHED.update({
     "gate": ([["metalLatch.ogg", 0], ["creak2.ogg", 160, "asetrate=44100*0.62,aresample=44100,volume=7dB"], ["creak1.ogg", 620, "asetrate=44100*0.7,aresample=44100,volume=3dB"],
               ["impactPlate_heavy_001.ogg", 1350], ["impactMetal_heavy_002.ogg", 1350], ["metalPot3.ogg", 1370, "asetrate=44100*0.6,aresample=44100,volume=-8dB"]], 2.1, -10),
 })
+MATCHED["crows"] = ([["crow_caw.wav", 0], ["crow_caw.wav", 430, "asetrate=96000*0.88,aresample=44100,volume=-4dB"], ["crow_caw.wav", 760, "asetrate=96000*1.08,aresample=44100,volume=-2dB"],
+                     ["crow_caw.wav", 1180, "asetrate=96000*0.94,aresample=44100,volume=-6dB"]], 1.75, -10)
+# A steady noise that goes round without a seam (its end runs over into its beginning): name -> original,
+# from (seconds), length, overlap, gain (dB)
+ENDLESS = {
+    "generator": ("loop_generator_1.mp3", 0.5, 3.0, 0.3, -1.4),
+}
 # Made of another one of ours, no original needed: name -> source, what ffmpeg does to it.
 # On the hook a mouse cries longer than when it goes down, a little higher at first, wavering.
 DERIVED = {
@@ -89,7 +96,7 @@ def main(folder, only):
         return [(name, how) for name, how in table.items() if not only or name in only]
     for name, (source, length, loud) in wanted(MATCHED):
         path = os.path.join(OUT, name + ".wav")
-        cut = "silenceremove=start_periods=1:start_threshold=-32dB:start_silence=0.004,atrim=0:%g,afade=t=out:st=%g:d=0.06" % (length, length - 0.06)
+        cut = "silenceremove=start_periods=1:start_threshold=-32dB:start_silence=0.004,atrim=0:%g,afade=t=in:d=0.003,afade=t=out:st=%g:d=0.06" % (length, length - 0.06)
         def write(gain):
             parts = [[source, 0]] if isinstance(source, str) else source
             files = [argument for part in parts for argument in ["-i", os.path.join(folder, part[0])]]
@@ -100,6 +107,11 @@ def main(folder, only):
         write(-12)
         now, peak = loudest(path)
         write(-12 + min(loud - 20 * math.log10(now), 20 * math.log10(0.95 / peak)))
+    for name, (source, start, length, overlap, gain) in wanted(ENDLESS):
+        ffmpeg("-i", os.path.join(folder, source), "-filter_complex",
+               "asplit[a][b];[a]atrim=%g:%g,asetpts=N/SR/TB[body];[b]atrim=%g:%g,asetpts=N/SR/TB[head];[body][head]acrossfade=d=%g:c1=qsin:c2=qsin,volume=%gdB"
+               % (start + overlap, start + overlap + length, start, start + overlap, overlap, gain),
+               "-map_metadata", "-1", "-ac", "1", "-ar", "22050", "-c:a", "pcm_s16le", os.path.join(OUT, name + ".wav"))
     for name, (source, start, length, gain, rise, fall, *more) in wanted(EFFECTS):
         filters = more + ["volume=%ddB" % gain]
         if rise:
