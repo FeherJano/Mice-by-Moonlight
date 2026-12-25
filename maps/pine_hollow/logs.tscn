@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_q0y0r"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="2_n348g"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="3_gdaj7"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="4_3uban"]
+
+[node name="Logs" type="Node2D" unique_id=697562017]
+script = ExtResource("1_q0y0r")
+size_cells = Vector2i(23, 18)
+
+[node name="PalletNorth" type="Node2D" parent="." unique_id=1375655032]
+position = Vector2(138.4, 48)
+script = ExtResource("2_n348g")
+kind = "pallet"
+exact = true
+
+[node name="LogPileNorthWest" type="Polygon2D" parent="." unique_id=194488066]
+texture_repeat = 2
+polygon = PackedVector2Array(16, 37.6, 114.399994, 37.6, 114.399994, 58.4, 16, 58.4)
+script = ExtResource("3_gdaj7")
+kind = "log pile"
+
+[node name="LogPileNorth" type="Polygon2D" parent="." unique_id=1744695647]
+texture_repeat = 2
+polygon = PackedVector2Array(162.4, 37.6, 288, 37.6, 288, 58.4, 162.4, 58.4)
+script = ExtResource("3_gdaj7")
+kind = "log pile"
+
+[node name="PalletSouth" type="Node2D" parent="." unique_id=516879988]
+position = Vector2(232.64, 240)
+script = ExtResource("2_n348g")
+kind = "pallet"
+exact = true
+
+[node name="LogPileSouth" type="Polygon2D" parent="." unique_id=360833216]
+texture_repeat = 2
+polygon = PackedVector2Array(64.00001, 229.6, 208.64001, 229.6, 208.64001, 250.4, 64.00001, 250.4)
+script = ExtResource("3_gdaj7")
+kind = "log pile"
+
+[node name="LogPileSouthEast" type="Polygon2D" parent="." unique_id=951929805]
+texture_repeat = 2
+polygon = PackedVector2Array(256.64, 229.6, 336, 229.6, 336, 250.4, 256.64, 250.4)
+script = ExtResource("3_gdaj7")
+kind = "log pile"
+
+[node name="LogPileEast" type="Polygon2D" parent="." unique_id=838844761]
+texture_repeat = 2
+polygon = PackedVector2Array(303.3539, 88.64609, 351.3539, 136.64609, 336.6461, 151.35391, 288.6461, 103.35391)
+script = ExtResource("3_gdaj7")
+kind = "log pile"
+
+[node name="Rock" type="Polygon2D" parent="." unique_id=510603736]
+texture_repeat = 2
+polygon = PackedVector2Array(205.9939, 120, 226.62091, 120, 244.80002, 138.17911, 244.80002, 154.355, 231.15501, 168, 202.8755, 168, 190.40001, 155.5245, 190.40001, 135.59389)
+script = ExtResource("3_gdaj7")
+
+[node name="GeneratorPlace" type="Node2D" parent="." unique_id=1436967173]
+position = Vector2(102.4, 140.8)
+script = ExtResource("4_3uban")
+exact = true
+
+[node name="HookPlace" type="Node2D" parent="." unique_id=1969992628]
+position = Vector2(153.6, 144)
+rotation = 1.5707964
+script = ExtResource("4_3uban")
+kind = "hook"
+exact = true

@@ -1,0 +1,456 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_xejje"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2_e1mhi"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="3_y4fnn"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4_forb6"]
+
+[node name="Ground" type="Node2D" unique_id=434131138]
+script = ExtResource("1_xejje")
+size_cells = Vector2i(80, 80)
+
+[node name="Tree" type="Node2D" parent="." unique_id=2050248545]
+position = Vector2(288, 64)
+script = ExtResource("2_e1mhi")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="Tree2" type="Node2D" parent="." unique_id=2006645376]
+position = Vector2(928, 64)
+script = ExtResource("2_e1mhi")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="Water" type="Node2D" parent="." unique_id=503038719]
+position = Vector2(160, 80)
+script = ExtResource("2_e1mhi")
+kind = "water"
+size = Vector2i(4, 1)
+
+[node name="Bush" type="Node2D" parent="." unique_id=1125295227]
+position = Vector2(768, 80)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+size = Vector2i(2, 3)
+
+[node name="Water2" type="Node2D" parent="." unique_id=832987903]
+position = Vector2(144, 96)
+script = ExtResource("2_e1mhi")
+kind = "water"
+size = Vector2i(6, 4)
+
+[node name="LowRock" type="Node2D" parent="." unique_id=1427405063]
+position = Vector2(496, 96)
+script = ExtResource("2_e1mhi")
+kind = "low rock"
+size = Vector2i(7, 2)
+
+[node name="Water3" type="Node2D" parent="." unique_id=1328299932]
+position = Vector2(160, 160)
+script = ExtResource("2_e1mhi")
+kind = "water"
+size = Vector2i(4, 1)
+
+[node name="Bush2" type="Node2D" parent="." unique_id=1009559970]
+position = Vector2(64, 208)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+size = Vector2i(2, 4)
+
+[node name="LogPile" type="Node2D" parent="." unique_id=869784604]
+position = Vector2(528, 304)
+script = ExtResource("2_e1mhi")
+kind = "log pile"
+size = Vector2i(5, 2)
+
+[node name="Tree3" type="Node2D" parent="." unique_id=1192760672]
+position = Vector2(64, 320)
+script = ExtResource("2_e1mhi")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="Rock" type="Node2D" parent="." unique_id=1227273053]
+position = Vector2(960, 320)
+script = ExtResource("2_e1mhi")
+size = Vector2i(4, 2)
+
+[node name="Tree4" type="Node2D" parent="." unique_id=592096384]
+position = Vector2(1152, 320)
+script = ExtResource("2_e1mhi")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="Bush3" type="Node2D" parent="." unique_id=1859479332]
+position = Vector2(192, 336)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+size = Vector2i(4, 2)
+
+[node name="Tree5" type="Node2D" parent="." unique_id=1865375876]
+position = Vector2(864, 704)
+script = ExtResource("2_e1mhi")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="Bush4" type="Node2D" parent="." unique_id=1521250346]
+position = Vector2(1152, 720)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+
+[node name="Car" type="Node2D" parent="." unique_id=1715328110]
+position = Vector2(640, 864)
+script = ExtResource("2_e1mhi")
+kind = "car"
+size = Vector2i(2, 4)
+
+[node name="LowRock2" type="Node2D" parent="." unique_id=1077643908]
+position = Vector2(784, 880)
+script = ExtResource("2_e1mhi")
+kind = "low rock"
+size = Vector2i(3, 2)
+
+[node name="Bush5" type="Node2D" parent="." unique_id=886168520]
+position = Vector2(1120, 880)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+
+[node name="Tree6" type="Node2D" parent="." unique_id=1094424912]
+position = Vector2(960, 896)
+script = ExtResource("2_e1mhi")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="Bush6" type="Node2D" parent="." unique_id=637520508]
+position = Vector2(400, 944)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+
+[node name="ExitGate" type="Node2D" parent="." unique_id=1771994985]
+position = Vector2(1264, 960)
+script = ExtResource("2_e1mhi")
+kind = "exit gate"
+size = Vector2i(1, 5)
+
+[node name="Bush7" type="Node2D" parent="." unique_id=1485896195]
+position = Vector2(48, 992)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+size = Vector2i(2, 3)
+
+[node name="Tree7" type="Node2D" parent="." unique_id=440011263]
+position = Vector2(320, 1120)
+script = ExtResource("2_e1mhi")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="Bush8" type="Node2D" parent="." unique_id=1300054691]
+position = Vector2(944, 1136)
+script = ExtResource("2_e1mhi")
+kind = "bush"
+
+[node name="LogPile2" type="Node2D" parent="." unique_id=699967397]
+position = Vector2(656, 1152)
+script = ExtResource("2_e1mhi")
+kind = "log pile"
+size = Vector2i(6, 2)
+
+[node name="Rock2" type="Node2D" parent="." unique_id=853585321]
+position = Vector2(1168, 1152)
+script = ExtResource("2_e1mhi")
+size = Vector2i(3, 2)
+
+[node name="ExitGate2" type="Node2D" parent="." unique_id=445095764]
+position = Vector2(1024, 1264)
+script = ExtResource("2_e1mhi")
+kind = "exit gate"
+size = Vector2i(5, 1)
+
+[node name="Brick" type="Line2D" parent="." unique_id=1587305387]
+texture_repeat = 2
+points = PackedVector2Array(920, 216, 1032, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick2" type="Line2D" parent="." unique_id=715963917]
+texture_repeat = 2
+points = PackedVector2Array(1096, 216, 1208, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick3" type="Line2D" parent="." unique_id=1705888351]
+texture_repeat = 2
+points = PackedVector2Array(808, 456, 1176, 456)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick4" type="Line2D" parent="." unique_id=563515424]
+texture_repeat = 2
+points = PackedVector2Array(88, 872, 376, 872)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick5" type="Line2D" parent="." unique_id=2132664795]
+texture_repeat = 2
+points = PackedVector2Array(584, 1016, 664, 1016)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick6" type="Line2D" parent="." unique_id=1365261177]
+texture_repeat = 2
+points = PackedVector2Array(712, 1016, 808, 1016)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick7" type="Line2D" parent="." unique_id=864049224]
+texture_repeat = 2
+points = PackedVector2Array(712, 40, 712, 152)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick8" type="Line2D" parent="." unique_id=248328726]
+texture_repeat = 2
+points = PackedVector2Array(712, 200, 712, 296)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick9" type="Line2D" parent="." unique_id=1568216898]
+texture_repeat = 2
+points = PackedVector2Array(584, 1016, 584, 1080)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick10" type="Line2D" parent="." unique_id=2147343699]
+texture_repeat = 2
+points = PackedVector2Array(808, 1016, 808, 1128)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="Brick11" type="Line2D" parent="." unique_id=966895458]
+texture_repeat = 2
+points = PackedVector2Array(584, 1144)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+
+[node name="WoodenFence" type="Line2D" parent="." unique_id=1995141352]
+texture_repeat = 2
+points = PackedVector2Array(440, 40, 440, 168)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="WoodenFence2" type="Line2D" parent="." unique_id=340833340]
+texture_repeat = 2
+points = PackedVector2Array(856, 40, 856, 152)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="WoodenFence3" type="Line2D" parent="." unique_id=1049678595]
+texture_repeat = 2
+points = PackedVector2Array(856, 264, 856, 392)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="WoodenFence4" type="Line2D" parent="." unique_id=215901775]
+texture_repeat = 2
+points = PackedVector2Array(440, 280, 440, 392)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="WoodenFence5" type="Line2D" parent="." unique_id=409322296]
+texture_repeat = 2
+points = PackedVector2Array(888, 872, 888, 968)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="WoodenFence6" type="Line2D" parent="." unique_id=173972001]
+texture_repeat = 2
+points = PackedVector2Array(472, 904, 472, 1000)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="WoodenFence7" type="Line2D" parent="." unique_id=734346697]
+texture_repeat = 2
+points = PackedVector2Array(888, 1096, 888, 1224)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="WoodenFence8" type="Line2D" parent="." unique_id=990779208]
+texture_repeat = 2
+points = PackedVector2Array(472, 1112, 472, 1224)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_y4fnn")
+kind = "wooden fence"
+
+[node name="Window" type="Node2D" parent="." unique_id=1067621310]
+position = Vector2(712, 168)
+script = ExtResource("4_forb6")
+kind = "window"
+
+[node name="Window2" type="Node2D" parent="." unique_id=285924942]
+position = Vector2(712, 184)
+script = ExtResource("4_forb6")
+kind = "window"
+
+[node name="Pallet" type="Node2D" parent="." unique_id=1579651848]
+position = Vector2(1048, 216)
+script = ExtResource("4_forb6")
+kind = "pallet"
+
+[node name="Pallet2" type="Node2D" parent="." unique_id=1038597036]
+position = Vector2(1064, 216)
+script = ExtResource("4_forb6")
+kind = "pallet"
+
+[node name="Pallet3" type="Node2D" parent="." unique_id=1204914463]
+position = Vector2(1080, 216)
+script = ExtResource("4_forb6")
+kind = "pallet"
+
+[node name="Locker" type="Node2D" parent="." unique_id=16016359]
+position = Vector2(872, 472)
+script = ExtResource("4_forb6")
+
+[node name="Locker2" type="Node2D" parent="." unique_id=2077667179]
+position = Vector2(888, 472)
+script = ExtResource("4_forb6")
+
+[node name="Chest" type="Node2D" parent="." unique_id=1847568748]
+position = Vector2(1016, 472)
+script = ExtResource("4_forb6")
+kind = "chest"
+
+[node name="Locker3" type="Node2D" parent="." unique_id=1550561149]
+position = Vector2(1128, 472)
+script = ExtResource("4_forb6")
+
+[node name="Locker4" type="Node2D" parent="." unique_id=1417949150]
+position = Vector2(1144, 472)
+script = ExtResource("4_forb6")
+
+[node name="Generator" type="Node2D" parent="." unique_id=214617834]
+position = Vector2(1056, 624)
+script = ExtResource("4_forb6")
+kind = "generator"
+
+[node name="Hook" type="Node2D" parent="." unique_id=1925186279]
+position = Vector2(152, 888)
+script = ExtResource("4_forb6")
+kind = "hook"
+
+[node name="Chest2" type="Node2D" parent="." unique_id=2048067059]
+position = Vector2(232, 888)
+script = ExtResource("4_forb6")
+kind = "chest"
+
+[node name="Hook2" type="Node2D" parent="." unique_id=1663049286]
+position = Vector2(312, 888)
+script = ExtResource("4_forb6")
+kind = "hook"
+
+[node name="GateSwitch" type="Node2D" parent="." unique_id=887692715]
+position = Vector2(1272, 952)
+script = ExtResource("4_forb6")
+kind = "gate switch"
+
+[node name="Window3" type="Node2D" parent="." unique_id=181240116]
+position = Vector2(680, 1016)
+script = ExtResource("4_forb6")
+kind = "window"
+
+[node name="Window4" type="Node2D" parent="." unique_id=308665038]
+position = Vector2(696, 1016)
+script = ExtResource("4_forb6")
+kind = "window"
+
+[node name="Pallet4" type="Node2D" parent="." unique_id=1670583900]
+position = Vector2(584, 1096)
+script = ExtResource("4_forb6")
+kind = "pallet"
+
+[node name="Hatch" type="Node2D" parent="." unique_id=796638257]
+position = Vector2(1064, 1096)
+script = ExtResource("4_forb6")
+kind = "hatch"
+
+[node name="Generator2" type="Node2D" parent="." unique_id=1937047248]
+position = Vector2(144, 1120)
+script = ExtResource("4_forb6")
+kind = "generator"
+
+[node name="Pallet5" type="Node2D" parent="." unique_id=84936487]
+position = Vector2(584, 1112)
+script = ExtResource("4_forb6")
+kind = "pallet"
+
+[node name="Pallet6" type="Node2D" parent="." unique_id=663754704]
+position = Vector2(584, 1128)
+script = ExtResource("4_forb6")
+kind = "pallet"
+
+[node name="GateSwitch2" type="Node2D" parent="." unique_id=1527756543]
+position = Vector2(1016, 1272)
+script = ExtResource("4_forb6")
+kind = "gate switch"

@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_qtpwt"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_c24bt"]
+
+[node name="Playground" type="Node2D" unique_id=1344590999]
+script = ExtResource("1_qtpwt")
+size_cells = Vector2i(23, 15)
+
+[node name="FurnitureNorthWest" type="Polygon2D" parent="." unique_id=1904998553]
+texture_repeat = 2
+polygon = PackedVector2Array(32, 16, 128, 16, 128, 32, 32, 32)
+script = ExtResource("2_c24bt")
+kind = "furniture"
+
+[node name="FurnitureWest1" type="Polygon2D" parent="." unique_id=1130838340]
+texture_repeat = 2
+polygon = PackedVector2Array(16, 48, 32, 48, 32, 128, 16, 128)
+script = ExtResource("2_c24bt")
+kind = "furniture"
+
+[node name="FurnitureWest2" type="Polygon2D" parent="." unique_id=260307268]
+texture_repeat = 2
+polygon = PackedVector2Array(44.8, 152, 115.2, 152, 115.2, 168, 44.8, 168)
+script = ExtResource("2_c24bt")
+kind = "furniture"
+
+[node name="Shed" type="Polygon2D" parent="." unique_id=1305621502]
+texture_repeat = 2
+polygon = PackedVector2Array(240.89015, 25.533394, 254.46661, 39.10984, 191.10985, 102.466606, 177.53339, 88.89016)
+script = ExtResource("2_c24bt")
+kind = "shed"
+
+[node name="FurnitureEast" type="Polygon2D" parent="." unique_id=2053476536]
+texture_repeat = 2
+polygon = PackedVector2Array(312, 38.4, 328, 38.4, 328, 137.6, 312, 137.6)
+script = ExtResource("2_c24bt")
+kind = "furniture"
+
+[node name="LowRockSouth" type="Polygon2D" parent="." unique_id=1871695003]
+texture_repeat = 2
+polygon = PackedVector2Array(152, 200.8, 232, 200.8, 232, 215.2, 152, 215.2)
+script = ExtResource("2_c24bt")
+kind = "low rock"
+
+[node name="LowRockSouthEast" type="Polygon2D" parent="." unique_id=1221970079]
+texture_repeat = 2
+polygon = PackedVector2Array(265.93826, 210.27939, 299.8794, 176.33826, 310.06174, 186.5206, 276.1206, 220.46173)
+script = ExtResource("2_c24bt")
+kind = "low rock"

@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_dt3qm"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_wp6kp"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_1456q"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="4_lov6h"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="5_ac0iu"]
+
+[node name="LogYard" type="Node2D" unique_id=1614353797]
+script = ExtResource("1_dt3qm")
+size_cells = Vector2i(30, 27)
+
+[node name="Shed" type="Polygon2D" parent="." unique_id=1691096785]
+texture_repeat = 2
+polygon = PackedVector2Array(320, 32, 448, 32, 448, 160, 416, 160, 416, 112, 352, 112, 352, 160, 320, 160)
+script = ExtResource("2_wp6kp")
+kind = "shed"
+
+[node name="LogPileNorthWest" type="Polygon2D" parent="." unique_id=1962380098]
+texture_repeat = 2
+polygon = PackedVector2Array(25.600002, 32, 140.8, 32, 140.8, 64, 25.600002, 64)
+script = ExtResource("2_wp6kp")
+kind = "log pile"
+
+[node name="LogPileNorth" type="Polygon2D" parent="." unique_id=271187258]
+texture_repeat = 2
+polygon = PackedVector2Array(182.4, 32, 278.4, 32, 278.4, 64, 182.4, 64)
+script = ExtResource("2_wp6kp")
+kind = "log pile"
+
+[node name="PalletWest" type="Node2D" parent="." unique_id=1152958948]
+position = Vector2(144, 160)
+script = ExtResource("3_1456q")
+kind = "pallet"
+exact = true
+
+[node name="LogPileWest" type="Polygon2D" parent="." unique_id=569609236]
+texture_repeat = 2
+polygon = PackedVector2Array(32, 145.6, 120, 145.6, 120, 174.4, 32, 174.4)
+script = ExtResource("2_wp6kp")
+kind = "log pile"
+
+[node name="LogPileMiddle" type="Polygon2D" parent="." unique_id=1376524856]
+texture_repeat = 2
+polygon = PackedVector2Array(168, 145.6, 256, 145.6, 256, 174.4, 168, 174.4)
+script = ExtResource("2_wp6kp")
+kind = "log pile"
+
+[node name="LogPileSouth" type="Polygon2D" parent="." unique_id=2017110020]
+texture_repeat = 2
+polygon = PackedVector2Array(200, 240, 200, 368, 168, 368, 168, 240)
+script = ExtResource("2_wp6kp")
+kind = "log pile"
+
+[node name="Car" type="Node2D" parent="." unique_id=75922144]
+position = Vector2(100.17056, 253.08832)
+rotation = 0.7853982
+script = ExtResource("4_lov6h")
+kind = "car"
+size = Vector2i(3, 6)
+
+[node name="WoodenFence" type="Line2D" parent="." unique_id=1150017101]
+texture_repeat = 2
+points = PackedVector2Array(336, 400, 304, 400, 272, 368, 272, 240, 416, 240, 448, 272, 448, 400, 400, 400)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("5_ac0iu")
+kind = "wooden fence"
+
+[node name="FenceGap" type="Node2D" parent="." unique_id=563350694]
+position = Vector2(352, 240)
+script = ExtResource("3_1456q")
+kind = "fence gap"
+exact = true
+
+[node name="PalletSouth" type="Node2D" parent="." unique_id=1068924032]
+position = Vector2(272, 304)
+rotation = 1.5707964
+script = ExtResource("3_1456q")
+kind = "pallet"
+exact = true

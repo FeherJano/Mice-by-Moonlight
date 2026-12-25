@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_tr3et"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_des6f"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_w1xvh"]
+
+[node name="FillerPallet" type="Node2D" unique_id=1182111866]
+script = ExtResource("1_tr3et")
+size_cells = Vector2i(11, 5)
+
+[node name="RockWest" type="Polygon2D" parent="." unique_id=2043361977]
+texture_repeat = 2
+polygon = PackedVector2Array(28.8, 8, 52.8, 8, 64, 19.2, 64, 62.399998, 52.8, 73.6, 24, 73.6, 6.4, 56, 6.4, 30.4)
+script = ExtResource("2_des6f")
+
+[node name="RockEast" type="Polygon2D" parent="." unique_id=64442806]
+texture_repeat = 2
+polygon = PackedVector2Array(123.2, 6.4, 152, 6.4, 169.6, 24, 169.6, 49.6, 147.20001, 72, 123.2, 72, 112, 60.8, 112, 17.6)
+script = ExtResource("2_des6f")
+
+[node name="Pallet" type="Node2D" parent="." unique_id=1094289018]
+position = Vector2(88, 40)
+script = ExtResource("3_w1xvh")
+kind = "pallet"
+exact = true

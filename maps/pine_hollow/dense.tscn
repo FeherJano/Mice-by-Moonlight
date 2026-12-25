@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_satch"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2_7rha3"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="3_b84dk"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="4_5ukkg"]
+
+[node name="Dense" type="Node2D" unique_id=433368998]
+script = ExtResource("1_satch")
+size_cells = Vector2i(24, 22)
+
+[node name="TreeNorthWest1" type="Node2D" parent="." unique_id=933456123]
+position = Vector2(12.799999, 14.4)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeNorth1" type="Node2D" parent="." unique_id=1656822889]
+position = Vector2(126.399994, 6.3999996)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeNorth2" type="Node2D" parent="." unique_id=171228090]
+position = Vector2(206.4, 12.799999)
+script = ExtResource("2_7rha3")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="TreeNorthEast1" type="Node2D" parent="." unique_id=211931548]
+position = Vector2(323.2, 9.6)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeNorthWest2" type="Node2D" parent="." unique_id=506334745]
+position = Vector2(51.199997, 75.2)
+script = ExtResource("2_7rha3")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="TreeNorthEast2" type="Node2D" parent="." unique_id=552886534]
+position = Vector2(288, 89.6)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeMiddle" type="Node2D" parent="." unique_id=1744798104]
+position = Vector2(166.4, 131.2)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeEast" type="Node2D" parent="." unique_id=1734866078]
+position = Vector2(340.8, 163.2)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeWest1" type="Node2D" parent="." unique_id=2068055425]
+position = Vector2(11.200001, 177.6)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeWest2" type="Node2D" parent="." unique_id=942203258]
+position = Vector2(94.4, 195.2)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeSouthEast" type="Node2D" parent="." unique_id=278054507]
+position = Vector2(297.6, 228.8)
+script = ExtResource("2_7rha3")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="TreeSouthWest" type="Node2D" parent="." unique_id=551160271]
+position = Vector2(33.6, 276.8)
+script = ExtResource("2_7rha3")
+kind = "tree"
+size = Vector2i(3, 3)
+
+[node name="TreeSouth1" type="Node2D" parent="." unique_id=1106315765]
+position = Vector2(150.4, 297.6)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="TreeSouth2" type="Node2D" parent="." unique_id=235587148]
+position = Vector2(235.2, 307.2)
+script = ExtResource("2_7rha3")
+kind = "tree"
+
+[node name="BushNorth" type="Polygon2D" parent="." unique_id=102327069]
+texture_repeat = 2
+polygon = PackedVector2Array(234.59448, 88, 261.64725, 88, 272, 98.35277, 272, 113.44074, 262.24075, 123.2, 228.72337, 123.2, 220.79999, 115.27661, 220.79999, 101.794495)
+script = ExtResource("3_b84dk")
+kind = "bush"
+
+[node name="BushSouth" type="Polygon2D" parent="." unique_id=167601617]
+texture_repeat = 2
+polygon = PackedVector2Array(119.346954, 249.6, 145.12773, 249.6, 156.79999, 261.27228, 156.79999, 272.8145, 148.0145, 281.6, 118.70077, 281.6, 111.99999, 274.89923, 111.99999, 256.94696)
+script = ExtResource("3_b84dk")
+kind = "bush"
+
+[node name="Rock" type="Polygon2D" parent="." unique_id=1917700231]
+texture_repeat = 2
+polygon = PackedVector2Array(132.75365, 75.2, 143.48013, 75.2, 155.20001, 86.91988, 155.20001, 91.65278, 142.85278, 104, 131.85861, 104, 120.00001, 92.141396, 120.00001, 87.953636)
+script = ExtResource("3_b84dk")
+
+[node name="GeneratorPlace" type="Node2D" parent="." unique_id=714283617]
+position = Vector2(233.6, 227.2)
+rotation = 0.7853982
+script = ExtResource("4_5ukkg")
+exact = true
+
+[node name="HookPlace" type="Node2D" parent="." unique_id=896063180]
+position = Vector2(185.6, 89.6)
+script = ExtResource("4_5ukkg")
+kind = "hook"
+exact = true

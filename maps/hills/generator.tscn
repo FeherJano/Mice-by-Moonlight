@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4"]
+
+[node name="GeneratorHill" type="Node2D"]
+script = ExtResource("1")
+size_cells = Vector2i(10, 10)
+
+[node name="Hill" type="Node2D" parent="."]
+script = ExtResource("2")
+kind = "hill"
+size = Vector2i(10, 10)
+
+[node name="Generator" type="Node2D" parent="."]
+position = Vector2(80, 48)
+script = ExtResource("4")
+kind = "generator"
+exact = true

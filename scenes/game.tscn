@@ -1,0 +1,122 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/game.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/map/world_map.gd" id="2_map"]
+[ext_resource type="Script" path="res://scripts/game/fog_of_war.gd" id="3_fog"]
+[ext_resource type="Script" path="res://scripts/game/world_markers.gd" id="4_markers"]
+[ext_resource type="Script" path="res://scripts/game/match_objects.gd" id="5_objects"]
+[ext_resource type="Script" path="res://scripts/game/match_rules.gd" id="6_rules"]
+[ext_resource type="Script" path="res://scripts/ui/skill_check.gd" id="7_skill"]
+[ext_resource type="Script" path="res://scripts/game/scratch_marks.gd" id="8_scratches"]
+[ext_resource type="Script" path="res://scripts/ui/terror_radius.gd" id="9_terror"]
+[ext_resource type="Script" path="res://scripts/game/sound_board.gd" id="10_sounds"]
+[ext_resource type="Script" path="res://scripts/game/object_highlights.gd" id="11_highlights"]
+[ext_resource type="Script" path="res://scripts/ui/edge_indicators.gd" id="12_edges"]
+[ext_resource type="Script" path="res://scripts/ui/match_hud.gd" id="13_hud"]
+[ext_resource type="Script" path="res://scripts/ui/match_end.gd" id="14_end"]
+
+[node name="Game" type="Node2D"]
+script = ExtResource("1_game")
+
+[node name="WorldMap" type="Node2D" parent="."]
+script = ExtResource("2_map")
+
+[node name="MatchObjects" type="Node2D" parent="."]
+script = ExtResource("5_objects")
+
+[node name="ScratchMarks" type="Node2D" parent="."]
+script = ExtResource("8_scratches")
+
+[node name="Players" type="Node2D" parent="."]
+
+[node name="MatchRules" type="Node" parent="."]
+script = ExtResource("6_rules")
+
+[node name="SoundBoard" type="Node2D" parent="."]
+script = ExtResource("10_sounds")
+
+[node name="FogOfWar" type="Node2D" parent="."]
+z_index = 10
+script = ExtResource("3_fog")
+
+[node name="ObjectHighlights" type="Node2D" parent="."]
+z_index = 10
+script = ExtResource("11_highlights")
+
+[node name="WorldMarkers" type="Node2D" parent="."]
+z_index = 12
+script = ExtResource("4_markers")
+
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../Players")
+
+[node name="OverviewCamera" type="Camera2D" parent="."]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TerrorRadius" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9_terror")
+
+[node name="EdgeIndicators" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("12_edges")
+
+[node name="SkillCheck" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_skill")
+
+[node name="InfoPanel" type="PanelContainer" parent="HUD"]
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_type_variation = &"HudPanel"
+
+[node name="InfoLabel" type="Label" parent="HUD/InfoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+
+[node name="MatchHUD" type="Control" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_hud")
+
+[node name="MatchEnd" type="CenterContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("14_end")

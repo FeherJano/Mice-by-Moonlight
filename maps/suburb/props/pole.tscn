@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_8ytw4"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="2_ogxm6"]
+
+[node name="Pole" type="Node2D" unique_id=856193023]
+script = ExtResource("1_8ytw4")
+size_cells = Vector2i(26, 2)
+
+[node name="PoleWest" type="Node2D" parent="." unique_id=2104533577]
+position = Vector2(16, 16)
+script = ExtResource("2_ogxm6")
+kind = "pole"
+exact = true
+
+[node name="PoleMiddle1" type="Node2D" parent="." unique_id=3378118]
+position = Vector2(144, 16)
+script = ExtResource("2_ogxm6")
+kind = "pole"
+exact = true
+
+[node name="PoleMiddle2" type="Node2D" parent="." unique_id=27848068]
+position = Vector2(272, 16)
+script = ExtResource("2_ogxm6")
+kind = "pole"
+exact = true
+
+[node name="PoleEast" type="Node2D" parent="." unique_id=1250773058]
+position = Vector2(400, 16)
+script = ExtResource("2_ogxm6")
+kind = "pole"
+exact = true

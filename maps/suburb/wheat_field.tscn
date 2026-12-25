@@ -1,0 +1,128 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_ihryo"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_q3ssa"]
+
+[node name="WheatField" type="Node2D" unique_id=1844160177]
+script = ExtResource("1_ihryo")
+size_cells = Vector2i(25, 19)
+
+[node name="WheatNorth1" type="Line2D" parent="." unique_id=1638559672]
+texture_repeat = 2
+points = PackedVector2Array(32, 16, 368, 16)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatNorth2" type="Line2D" parent="." unique_id=1243418400]
+texture_repeat = 2
+points = PackedVector2Array(32, 48, 368, 48)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatNorth3" type="Line2D" parent="." unique_id=926994833]
+texture_repeat = 2
+points = PackedVector2Array(32, 80, 368, 80)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatSouth1" type="Line2D" parent="." unique_id=918953457]
+texture_repeat = 2
+points = PackedVector2Array(32, 208, 368, 208)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatSouth2" type="Line2D" parent="." unique_id=524204474]
+texture_repeat = 2
+points = PackedVector2Array(32, 240, 368, 240)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatSouth3" type="Line2D" parent="." unique_id=571893329]
+texture_repeat = 2
+points = PackedVector2Array(32, 272, 368, 272)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatWest1" type="Line2D" parent="." unique_id=420678923]
+texture_repeat = 2
+points = PackedVector2Array(32, 112, 144, 112)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatEast1" type="Line2D" parent="." unique_id=1601531320]
+texture_repeat = 2
+points = PackedVector2Array(256, 112, 368, 112)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatWest2" type="Line2D" parent="." unique_id=1634396717]
+texture_repeat = 2
+points = PackedVector2Array(32, 144, 144, 144)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatEast2" type="Line2D" parent="." unique_id=789675624]
+texture_repeat = 2
+points = PackedVector2Array(256, 144, 368, 144)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatWest3" type="Line2D" parent="." unique_id=1979566878]
+texture_repeat = 2
+points = PackedVector2Array(32, 176, 144, 176)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"
+
+[node name="WheatEast3" type="Line2D" parent="." unique_id=1077777327]
+texture_repeat = 2
+points = PackedVector2Array(256, 176, 368, 176)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_q3ssa")
+kind = "wheat"

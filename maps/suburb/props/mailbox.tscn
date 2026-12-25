@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_07o50"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_veipe"]
+
+[node name="Mailbox" type="Node2D" unique_id=96524325]
+script = ExtResource("1_07o50")
+size_cells = Vector2i(14, 2)
+
+[node name="FurnitureWest" type="Polygon2D" parent="." unique_id=252237079]
+texture_repeat = 2
+polygon = PackedVector2Array(8.8, 9.6, 23.2, 9.6, 23.2, 22.4, 8.8, 22.4)
+script = ExtResource("2_veipe")
+kind = "furniture"
+
+[node name="FurnitureMiddle" type="Polygon2D" parent="." unique_id=285863582]
+texture_repeat = 2
+polygon = PackedVector2Array(104.8, 9.6, 119.2, 9.6, 119.2, 22.4, 104.8, 22.4)
+script = ExtResource("2_veipe")
+kind = "furniture"
+
+[node name="FurnitureEast" type="Polygon2D" parent="." unique_id=1579183657]
+texture_repeat = 2
+polygon = PackedVector2Array(200.8, 9.6, 215.2, 9.6, 215.2, 22.4, 200.8, 22.4)
+script = ExtResource("2_veipe")
+kind = "furniture"

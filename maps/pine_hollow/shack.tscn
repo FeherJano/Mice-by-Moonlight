@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_33nsf"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="3_ng1c4"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="4_33nsf"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4_kxsy5"]
+
+[node name="Shack" type="Node2D" unique_id=341930401]
+script = ExtResource("1_33nsf")
+size_cells = Vector2i(25, 25)
+
+[node name="LogWallNorth" type="Line2D" parent="." unique_id=1549507919]
+texture_repeat = 2
+points = PackedVector2Array(104, 104, 232, 104)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ng1c4")
+kind = "log wall"
+
+[node name="LogWallNorthEast" type="Line2D" parent="." unique_id=412274429]
+texture_repeat = 2
+points = PackedVector2Array(264, 104, 296, 104)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ng1c4")
+kind = "log wall"
+
+[node name="LogWallSouth" type="Line2D" parent="." unique_id=1928875355]
+texture_repeat = 2
+points = PackedVector2Array(104, 296, 216, 296)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ng1c4")
+kind = "log wall"
+
+[node name="LogWallSouthEast1" type="Line2D" parent="." unique_id=39368965]
+texture_repeat = 2
+points = PackedVector2Array(280, 296, 296, 296)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ng1c4")
+kind = "log wall"
+
+[node name="LogWallWest" type="Line2D" parent="." unique_id=989077521]
+texture_repeat = 2
+points = PackedVector2Array(104, 104, 104, 296)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ng1c4")
+kind = "log wall"
+
+[node name="LogWallEast" type="Line2D" parent="." unique_id=701988158]
+texture_repeat = 2
+points = PackedVector2Array(296, 104, 296, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ng1c4")
+kind = "log wall"
+
+[node name="LogWallSouthEast2" type="Line2D" parent="." unique_id=64783902]
+texture_repeat = 2
+points = PackedVector2Array(296, 280, 296, 296)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ng1c4")
+kind = "log wall"
+
+[node name="Window" type="Node2D" parent="." unique_id=2035437216]
+position = Vector2(248, 104)
+script = ExtResource("4_kxsy5")
+kind = "window"
+
+[node name="Generator" type="Node2D" parent="." unique_id=1653505938]
+position = Vector2(280, 120)
+script = ExtResource("4_kxsy5")
+
+[node name="Pallet" type="Node2D" parent="." unique_id=1690195067]
+position = Vector2(72, 280)
+script = ExtResource("4_kxsy5")
+kind = "pallet"
+exact = true
+
+[node name="Rock" type="Polygon2D" parent="." unique_id=1667538786]
+texture_repeat = 2
+polygon = PackedVector2Array(22.4, 249.6, 38.4, 249.6, 48, 259.2, 48, 300.8, 38.4, 310.4, 19.2, 310.4, 4.8, 296, 4.8, 267.2)
+script = ExtResource("4_33nsf")
+
+[node name="LogPile" type="Polygon2D" parent="." unique_id=975347911]
+texture_repeat = 2
+polygon = PackedVector2Array(303.98337, 63.983345, 351.98334, 15.983349, 371.21664, 35.216652, 323.21667, 83.216644)
+script = ExtResource("4_33nsf")
+kind = "log pile"
+
+[node name="LowRock" type="Polygon2D" parent="." unique_id=2131602272]
+texture_repeat = 2
+polygon = PackedVector2Array(34.03139, 30.4, 57.947247, 30.4, 70.4, 42.852757, 70.4, 56.028572, 60.828575, 65.6, 37.61043, 65.6, 25.6, 53.589565, 25.6, 38.83139)
+script = ExtResource("4_33nsf")
+kind = "low rock"

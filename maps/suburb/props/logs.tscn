@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_4vf6q"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_q3him"]
+
+[node name="Logs" type="Node2D" unique_id=119476150]
+script = ExtResource("1_4vf6q")
+size_cells = Vector2i(8, 3)
+
+[node name="LogPile" type="Polygon2D" parent="." unique_id=235847396]
+texture_repeat = 2
+polygon = PackedVector2Array(16, 8.8, 108.8, 8.8, 108.8, 39.2, 16, 39.2)
+script = ExtResource("2_q3him")
+kind = "log pile"

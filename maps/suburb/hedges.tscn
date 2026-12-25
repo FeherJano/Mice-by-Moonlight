@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_rkoeq"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_kvbdc"]
+
+[node name="Hedges" type="Node2D" unique_id=347680466]
+script = ExtResource("1_rkoeq")
+size_cells = Vector2i(24, 17)
+
+[node name="HedgeNorth" type="Line2D" parent="." unique_id=529264144]
+texture_repeat = 2
+points = PackedVector2Array(16, 64, 64, 16, 256, 16, 304, 64, 368, 64)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_kvbdc")
+kind = "hedge"
+
+[node name="HedgeMiddle" type="Line2D" parent="." unique_id=534827820]
+texture_repeat = 2
+points = PackedVector2Array(32, 160, 144, 160, 176, 128, 336, 128)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_kvbdc")
+kind = "hedge"
+
+[node name="HedgeSouth" type="Line2D" parent="." unique_id=387913936]
+texture_repeat = 2
+points = PackedVector2Array(96, 256, 240, 256, 288, 208)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_kvbdc")
+kind = "hedge"

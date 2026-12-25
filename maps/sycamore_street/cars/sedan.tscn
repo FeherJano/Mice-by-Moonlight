@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_8t8gu"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2_7e6fb"]
+
+[node name="Sedan" type="Node2D" unique_id=1910385099]
+script = ExtResource("1_8t8gu")
+size_cells = Vector2i(6, 3)
+
+[node name="Car" type="Node2D" parent="." unique_id=1417739363]
+script = ExtResource("2_7e6fb")
+kind = "car"
+size = Vector2i(6, 3)

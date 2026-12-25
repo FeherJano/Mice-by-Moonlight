@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_xsso4"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_l7g6s"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_1lyky"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="4_jd7ma"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="5_nygrl"]
+
+[node name="JungleA" type="Node2D" unique_id=1594091832]
+script = ExtResource("1_xsso4")
+size_cells = Vector2i(25, 15)
+
+[node name="WoodenFenceMiddle" type="Line2D" parent="." unique_id=246700172]
+texture_repeat = 2
+points = PackedVector2Array(336, 208, 48, 208, 16, 176, 16, 64, 64, 16, 304, 16, 368, 80)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_l7g6s")
+kind = "wooden fence"
+
+[node name="WoodenFenceSouthEast" type="Line2D" parent="." unique_id=1335886096]
+texture_repeat = 2
+points = PackedVector2Array(272, 208, 272, 128)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_l7g6s")
+kind = "wooden fence"
+
+[node name="FenceGap" type="Node2D" parent="." unique_id=1638339579]
+position = Vector2(144, 16)
+script = ExtResource("3_1lyky")
+kind = "fence gap"
+exact = true
+
+[node name="Pallet" type="Node2D" parent="." unique_id=1567069771]
+position = Vector2(176, 208)
+script = ExtResource("3_1lyky")
+kind = "pallet"
+exact = true
+
+[node name="GeneratorPlace" type="Node2D" parent="." unique_id=54136648]
+position = Vector2(166.4, 105.6)
+script = ExtResource("4_jd7ma")
+exact = true
+
+[node name="HookPlace" type="Node2D" parent="." unique_id=992155827]
+position = Vector2(327.52, 56.48)
+rotation = 0.7853982
+script = ExtResource("4_jd7ma")
+kind = "hook"
+exact = true
+
+[node name="Bush" type="Polygon2D" parent="." unique_id=1859123188]
+texture_repeat = 2
+polygon = PackedVector2Array(63.914253, 136, 86.955055, 136, 97.6, 146.64494, 97.6, 161.56282, 87.962814, 171.2, 56.821625, 171.2, 49.6, 163.97838, 49.6, 150.31425)
+script = ExtResource("5_nygrl")
+kind = "bush"

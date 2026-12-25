@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_ubyd2"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_b8c1a"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="3_wpn3b"]
+
+[node name="Pond" type="Node2D" unique_id=1988414915]
+script = ExtResource("1_ubyd2")
+size_cells = Vector2i(20, 17)
+
+[node name="Water" type="Polygon2D" parent="." unique_id=567915912]
+texture_repeat = 2
+polygon = PackedVector2Array(64, 64, 128, 64, 176, 112, 208, 144, 208, 176, 176, 208, 80, 208, 32, 160, 32, 96)
+script = ExtResource("2_b8c1a")
+kind = "water"
+
+[node name="LowRock" type="Polygon2D" parent="." unique_id=661839472]
+texture_repeat = 2
+polygon = PackedVector2Array(213.63376, 217.6, 244.17918, 217.6, 254.4, 227.82082, 254.4, 241.97331, 246.7733, 249.6, 216.16637, 249.6, 206.4, 239.83363, 206.4, 224.83377)
+script = ExtResource("2_b8c1a")
+kind = "low rock"
+
+[node name="Rock" type="Polygon2D" parent="." unique_id=982488036]
+texture_repeat = 2
+polygon = PackedVector2Array(24.285563, 11.199999, 49.599133, 11.199999, 57.6, 19.200863, 57.6, 41.05085, 49.05085, 49.6, 28.15756, 49.6, 12.800001, 34.24244, 12.800001, 22.68556)
+script = ExtResource("2_b8c1a")
+
+[node name="Bush" type="Polygon2D" parent="." unique_id=152453297]
+texture_repeat = 2
+polygon = PackedVector2Array(200.62498, 30.4, 233.12888, 30.4, 243.19998, 40.471107, 243.19998, 52.26981, 229.8698, 65.6, 194.88496, 65.6, 185.59999, 56.315025, 185.59999, 45.424988)
+script = ExtResource("2_b8c1a")
+kind = "bush"
+
+[node name="GeneratorPlace" type="Node2D" parent="." unique_id=1990830013]
+position = Vector2(268.8, 137.6)
+rotation = -0.7853982
+script = ExtResource("3_wpn3b")
+exact = true

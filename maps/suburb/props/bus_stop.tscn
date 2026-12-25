@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_2fxuk"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_6jv3d"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="3_1dkwp"]
+
+[node name="BusStop" type="Node2D" unique_id=1355663474]
+script = ExtResource("1_2fxuk")
+size_cells = Vector2i(7, 4)
+
+[node name="WoodenFence" type="Line2D" parent="." unique_id=1226186484]
+texture_repeat = 2
+points = PackedVector2Array(12.8, 51.2, 12.8, 9.6, 99.2, 9.6, 99.2, 51.2)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_6jv3d")
+kind = "wooden fence"
+
+[node name="Furniture" type="Polygon2D" parent="." unique_id=1954937332]
+texture_repeat = 2
+polygon = PackedVector2Array(30.4, 17.6, 81.6, 17.6, 81.6, 30.4, 30.4, 30.4)
+script = ExtResource("3_1dkwp")
+kind = "furniture"

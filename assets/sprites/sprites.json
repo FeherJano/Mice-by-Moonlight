@@ -1,0 +1,333 @@
+{
+ "objects": {
+  "generator": {
+   "frame": 32,
+   "size": [
+    32,
+    32
+   ]
+  },
+  "locker": {
+   "frame": 32,
+   "size": [
+    32,
+    32
+   ]
+  },
+  "locker_single": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "window": {
+   "frame": 32,
+   "size": [
+    32,
+    32
+   ]
+  },
+  "window_1": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "fence_gap": {
+   "frame": 32,
+   "size": [
+    32,
+    32
+   ]
+  },
+  "fence_gap_1": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "pallet": {
+   "frame": 48,
+   "size": [
+    48,
+    20
+   ]
+  },
+  "pallet_down": {
+   "frame": 48,
+   "size": [
+    48,
+    20
+   ]
+  },
+  "hook": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "hook_double": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "chest": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "car": {
+   "frame": 48,
+   "size": [
+    32,
+    48
+   ]
+  },
+  "medkit": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "toolbox": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "map": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "crow": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "hook_quad": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "gate_switch": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "pole": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "hatch_closed": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "hatch_open": {
+   "frame": 16,
+   "size": [
+    16,
+    16
+   ]
+  },
+  "chest_open": {
+   "frame": 20,
+   "size": [
+    20,
+    20
+   ]
+  },
+  "generator_done": {
+   "frame": 32,
+   "size": [
+    32,
+    32
+   ]
+  }
+ },
+ "characters": {
+  "mouse": {
+   "frame": 32,
+   "animations": [
+    "walk",
+    "run",
+    "crouch",
+    "crawl",
+    "vault",
+    "work",
+    "push",
+    "heal",
+    "self_heal",
+    "search",
+    "unhook",
+    "hang",
+    "struggle",
+    "climb",
+    "vault_slow",
+    "stagger",
+    "carried"
+   ],
+   "fps": {
+    "walk": 6,
+    "run": 10,
+    "crouch": 4,
+    "crawl": 3,
+    "vault": 8,
+    "work": 6,
+    "push": 8,
+    "attack": 12,
+    "smash": 6,
+    "lift": 4
+   }
+  },
+  "cat": {
+   "frame": 48,
+   "animations": [
+    "walk",
+    "run",
+    "crouch",
+    "smash",
+    "body",
+    "head",
+    "stagger",
+    "kick",
+    "hang"
+   ],
+   "fps": {
+    "walk": 6,
+    "run": 10,
+    "crouch": 4,
+    "crawl": 3,
+    "vault": 8,
+    "work": 6,
+    "push": 8,
+    "attack": 12,
+    "smash": 6,
+    "lift": 4
+   }
+  }
+ },
+ "character_directions": [
+  "east",
+  "south-east",
+  "south",
+  "south-west",
+  "west",
+  "north-west",
+  "north",
+  "north-east"
+ ],
+ "object_directions": [
+  "south",
+  "west",
+  "north",
+  "east"
+ ],
+ "frames": 4,
+ "cars": [
+  [
+   2,
+   3
+  ],
+  [
+   2,
+   4
+  ],
+  [
+   2,
+   5
+  ],
+  [
+   2,
+   6
+  ],
+  [
+   2,
+   8
+  ],
+  [
+   2,
+   10
+  ],
+  [
+   2,
+   12
+  ],
+  [
+   3,
+   3
+  ],
+  [
+   3,
+   4
+  ],
+  [
+   3,
+   5
+  ],
+  [
+   3,
+   6
+  ],
+  [
+   3,
+   8
+  ],
+  [
+   3,
+   10
+  ],
+  [
+   3,
+   12
+  ],
+  [
+   4,
+   4
+  ],
+  [
+   4,
+   5
+  ],
+  [
+   4,
+   6
+  ],
+  [
+   4,
+   8
+  ],
+  [
+   4,
+   10
+  ],
+  [
+   4,
+   12
+  ]
+ ]
+}

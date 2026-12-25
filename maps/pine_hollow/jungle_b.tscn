@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_rqcl6"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_mfo7j"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_17yxd"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="4_6417k"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="5_wdrt4"]
+
+[node name="JungleB" type="Node2D" unique_id=239421012]
+script = ExtResource("1_rqcl6")
+size_cells = Vector2i(23, 18)
+
+[node name="WoodenFence" type="Line2D" parent="." unique_id=845691074]
+texture_repeat = 2
+points = PackedVector2Array(208, 272, 64, 272, 16, 224, 16, 64, 64, 16, 288, 16, 352, 80, 352, 160)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_mfo7j")
+kind = "wooden fence"
+
+[node name="Pallet" type="Node2D" parent="." unique_id=1041469592]
+position = Vector2(184, 16)
+script = ExtResource("3_17yxd")
+kind = "pallet"
+exact = true
+
+[node name="FenceGap" type="Node2D" parent="." unique_id=962365966]
+position = Vector2(16, 144)
+rotation = 1.5707964
+script = ExtResource("3_17yxd")
+kind = "fence gap"
+exact = true
+
+[node name="GeneratorPlace" type="Node2D" parent="." unique_id=1657367942]
+position = Vector2(179.2, 150.4)
+rotation = 0.7853982
+script = ExtResource("4_6417k")
+exact = true
+
+[node name="HookPlace" type="Node2D" parent="." unique_id=518308197]
+position = Vector2(48.48, 239.52)
+rotation = -2.3561945
+script = ExtResource("4_6417k")
+kind = "hook"
+exact = true
+
+[node name="LowRock" type="Polygon2D" parent="." unique_id=1165756702]
+texture_repeat = 2
+polygon = PackedVector2Array(266.37482, 184, 288.01154, 184, 302.4, 198.38846, 302.4, 209.68639, 292.88638, 219.2, 270.0702, 219.2, 254.4, 203.5298, 254.4, 195.97482)
+script = ExtResource("5_wdrt4")
+kind = "low rock"

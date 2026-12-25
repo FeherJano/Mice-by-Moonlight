@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4"]
+
+[node name="TwoWayHookHill" type="Node2D"]
+script = ExtResource("1")
+size_cells = Vector2i(12, 14)
+
+[node name="Hill" type="Node2D" parent="."]
+script = ExtResource("2")
+kind = "hill"
+size = Vector2i(12, 14)
+ramps = 2
+
+[node name="Rock" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(48, 96, 64, 88, 120, 88, 136, 96, 136, 128, 48, 128)
+script = ExtResource("3")
+kind = "rock"
+
+[node name="Hook" type="Node2D" parent="."]
+position = Vector2(40, 152)
+rotation = -1.5707964
+script = ExtResource("4")
+kind = "hook"
+exact = true

@@ -1,0 +1,596 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_17pku"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2_q2746"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="3_ytosa"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4_nqttw"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_stairs.gd" id="5_6mqb8"]
+
+[node name="CabinGround" type="Node2D" unique_id=1032602274]
+script = ExtResource("1_17pku")
+size_cells = Vector2i(36, 26)
+indoor = Rect2i(1, 1, 34, 24)
+
+[node name="FurnitureNorthEast" type="Node2D" parent="." unique_id=1281565512]
+position = Vector2(432, 80)
+script = ExtResource("2_q2746")
+kind = "furniture"
+size = Vector2i(4, 2)
+
+[node name="Rock" type="Node2D" parent="." unique_id=967979880]
+position = Vector2(16, 160)
+script = ExtResource("2_q2746")
+size = Vector2i(2, 5)
+
+[node name="FurnitureSouthWest" type="Node2D" parent="." unique_id=615883373]
+position = Vector2(80, 320)
+script = ExtResource("2_q2746")
+kind = "furniture"
+size = Vector2i(4, 2)
+
+[node name="FurnitureSouthEast" type="Node2D" parent="." unique_id=535046437]
+position = Vector2(480, 320)
+script = ExtResource("2_q2746")
+kind = "furniture"
+size = Vector2i(4, 3)
+
+[node name="InteriorWallEast1" type="Line2D" parent="." unique_id=1819828290]
+texture_repeat = 2
+points = PackedVector2Array(360, 216, 424, 216)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallEast2" type="Line2D" parent="." unique_id=1247450699]
+texture_repeat = 2
+points = PackedVector2Array(488, 216, 552, 216)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallNorth" type="Line2D" parent="." unique_id=1275508608]
+texture_repeat = 2
+points = PackedVector2Array(360, 24, 360, 72)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallMiddle" type="Line2D" parent="." unique_id=1544715955]
+texture_repeat = 2
+points = PackedVector2Array(360, 136, 360, 280)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallSouth" type="Line2D" parent="." unique_id=1975047548]
+texture_repeat = 2
+points = PackedVector2Array(360, 328, 360, 392)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="LogWallNorthWest1" type="Line2D" parent="." unique_id=1565763009]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 184, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthEast1" type="Line2D" parent="." unique_id=1274415209]
+texture_repeat = 2
+points = PackedVector2Array(216, 8, 568, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthWest" type="Line2D" parent="." unique_id=576486257]
+texture_repeat = 2
+points = PackedVector2Array(8, 408, 72, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouth" type="Line2D" parent="." unique_id=282371952]
+texture_repeat = 2
+points = PackedVector2Array(136, 408, 440, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthEast1" type="Line2D" parent="." unique_id=1098774719]
+texture_repeat = 2
+points = PackedVector2Array(472, 408, 568, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthWest2" type="Line2D" parent="." unique_id=1365514882]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 8, 72)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthEast2" type="Line2D" parent="." unique_id=561034083]
+texture_repeat = 2
+points = PackedVector2Array(568, 8, 568, 88)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallWest" type="Line2D" parent="." unique_id=1579911814]
+texture_repeat = 2
+points = PackedVector2Array(8, 104, 8, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallEast" type="Line2D" parent="." unique_id=930112794]
+texture_repeat = 2
+points = PackedVector2Array(568, 120, 568, 312)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthEast2" type="Line2D" parent="." unique_id=734654857]
+texture_repeat = 2
+points = PackedVector2Array(568, 376, 568, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="WindowNorth" type="Node2D" parent="." unique_id=1160303086]
+position = Vector2(200, 8)
+script = ExtResource("4_nqttw")
+kind = "window"
+
+[node name="GeneratorNorthWest" type="Node2D" parent="." unique_id=958203565]
+position = Vector2(24, 24)
+script = ExtResource("4_nqttw")
+
+[node name="GeneratorNorth" type="Node2D" parent="." unique_id=649044833]
+position = Vector2(376, 24)
+script = ExtResource("4_nqttw")
+
+[node name="Chest" type="Node2D" parent="." unique_id=903318581]
+position = Vector2(536, 40)
+script = ExtResource("4_nqttw")
+kind = "chest"
+
+[node name="WindowNorthWest" type="Node2D" parent="." unique_id=8242629]
+position = Vector2(8, 88)
+script = ExtResource("4_nqttw")
+kind = "window"
+
+[node name="WindowNorthEast" type="Node2D" parent="." unique_id=1186518322]
+position = Vector2(568, 104)
+script = ExtResource("4_nqttw")
+kind = "window"
+
+[node name="GeneratorWest" type="Node2D" parent="." unique_id=64887990]
+position = Vector2(176, 208)
+script = ExtResource("4_nqttw")
+kind = "generator"
+
+[node name="PalletSouth1" type="Node2D" parent="." unique_id=171073308]
+position = Vector2(360, 296)
+script = ExtResource("4_nqttw")
+kind = "pallet"
+
+[node name="PalletSouth2" type="Node2D" parent="." unique_id=2016118372]
+position = Vector2(360, 312)
+script = ExtResource("4_nqttw")
+kind = "pallet"
+
+[node name="GeneratorSouth" type="Node2D" parent="." unique_id=1757203330]
+position = Vector2(344, 392)
+script = ExtResource("4_nqttw")
+
+[node name="GeneratorSouthEast" type="Node2D" parent="." unique_id=273022617]
+position = Vector2(552, 392)
+script = ExtResource("4_nqttw")
+
+[node name="WindowSouthEast" type="Node2D" parent="." unique_id=120664118]
+position = Vector2(456, 408)
+script = ExtResource("4_nqttw")
+kind = "window"
+
+[node name="@Node2D@33" type="Node2D" parent="." unique_id=392491040]
+position = Vector2(256, 168)
+script = ExtResource("5_6mqb8")
+
+[node name="Upper" type="Node2D" parent="." unique_id=1257817629]
+visible = false
+script = ExtResource("1_17pku")
+size_cells = Vector2i(36, 26)
+indoor = Rect2i(1, 1, 34, 24)
+level = "upper"
+
+[node name="FurnitureNorthEast" type="Node2D" parent="Upper" unique_id=1229456405]
+position = Vector2(432, 48)
+script = ExtResource("2_q2746")
+kind = "furniture"
+size = Vector2i(4, 4)
+
+[node name="FurnitureSouthEast" type="Node2D" parent="Upper" unique_id=161185912]
+position = Vector2(416, 288)
+script = ExtResource("2_q2746")
+kind = "furniture"
+size = Vector2i(4, 3)
+
+[node name="FurnitureSouthWest" type="Node2D" parent="Upper" unique_id=1198286548]
+position = Vector2(48, 304)
+script = ExtResource("2_q2746")
+kind = "furniture"
+size = Vector2i(4, 4)
+
+[node name="InteriorWallEast1" type="Line2D" parent="Upper" unique_id=1535732362]
+texture_repeat = 2
+points = PackedVector2Array(360, 216, 440, 216)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallEast2" type="Line2D" parent="Upper" unique_id=731492771]
+texture_repeat = 2
+points = PackedVector2Array(504, 216, 552, 216)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallWest" type="Line2D" parent="Upper" unique_id=1345849147]
+texture_repeat = 2
+points = PackedVector2Array(24, 264, 136, 264)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallMiddle1" type="Line2D" parent="Upper" unique_id=1757887003]
+texture_repeat = 2
+points = PackedVector2Array(200, 264, 360, 264)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallNorth" type="Line2D" parent="Upper" unique_id=537214736]
+texture_repeat = 2
+points = PackedVector2Array(360, 24, 360, 136)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallMiddle2" type="Line2D" parent="Upper" unique_id=572383876]
+texture_repeat = 2
+points = PackedVector2Array(360, 200, 360, 296)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="InteriorWallSouth" type="Line2D" parent="Upper" unique_id=1488529467]
+texture_repeat = 2
+points = PackedVector2Array(360, 344, 360, 392)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "interior wall"
+
+[node name="LogWallNorthWest1" type="Line2D" parent="Upper" unique_id=959224117]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 72, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthWest2" type="Line2D" parent="Upper" unique_id=64011377]
+texture_repeat = 2
+points = PackedVector2Array(104, 8, 184, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorth" type="Line2D" parent="Upper" unique_id=1865984699]
+texture_repeat = 2
+points = PackedVector2Array(216, 8, 440, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthEast1" type="Line2D" parent="Upper" unique_id=1882179392]
+texture_repeat = 2
+points = PackedVector2Array(472, 8, 568, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthWest1" type="Line2D" parent="Upper" unique_id=792242581]
+texture_repeat = 2
+points = PackedVector2Array(8, 408, 120, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouth" type="Line2D" parent="Upper" unique_id=466231132]
+texture_repeat = 2
+points = PackedVector2Array(152, 408, 280, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthEast1" type="Line2D" parent="Upper" unique_id=93565441]
+texture_repeat = 2
+points = PackedVector2Array(328, 408, 472, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthEast2" type="Line2D" parent="Upper" unique_id=1705949435]
+texture_repeat = 2
+points = PackedVector2Array(504, 408, 568, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthWest3" type="Line2D" parent="Upper" unique_id=1826291950]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 8, 88)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthEast2" type="Line2D" parent="Upper" unique_id=1497729034]
+texture_repeat = 2
+points = PackedVector2Array(568, 8, 568, 88)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallWest" type="Line2D" parent="Upper" unique_id=897375582]
+texture_repeat = 2
+points = PackedVector2Array(8, 120, 8, 296)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallEast" type="Line2D" parent="Upper" unique_id=549262868]
+texture_repeat = 2
+points = PackedVector2Array(568, 120, 568, 296)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthWest2" type="Line2D" parent="Upper" unique_id=562675391]
+texture_repeat = 2
+points = PackedVector2Array(8, 328, 8, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthEast3" type="Line2D" parent="Upper" unique_id=1996009930]
+texture_repeat = 2
+points = PackedVector2Array(568, 328, 568, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="GlassWallNorthWest" type="Line2D" parent="Upper" unique_id=802363421]
+texture_repeat = 2
+points = PackedVector2Array(88, 8)
+width = 6.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "glass"
+
+[node name="LogWallNorthEast3" type="Line2D" parent="Upper" unique_id=1283640457]
+texture_repeat = 2
+points = PackedVector2Array(456, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthWest4" type="Line2D" parent="Upper" unique_id=775810918]
+texture_repeat = 2
+points = PackedVector2Array(8, 104)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallNorthEast4" type="Line2D" parent="Upper" unique_id=559716363]
+texture_repeat = 2
+points = PackedVector2Array(568, 104)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthWest3" type="Line2D" parent="Upper" unique_id=906482713]
+texture_repeat = 2
+points = PackedVector2Array(8, 312)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthEast4" type="Line2D" parent="Upper" unique_id=1731802622]
+texture_repeat = 2
+points = PackedVector2Array(568, 312)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="LogWallSouthWest4" type="Line2D" parent="Upper" unique_id=24472923]
+texture_repeat = 2
+points = PackedVector2Array(136, 408)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "log wall"
+
+[node name="GlassWallSouthEast" type="Line2D" parent="Upper" unique_id=558133304]
+texture_repeat = 2
+points = PackedVector2Array(488, 408)
+width = 6.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_ytosa")
+kind = "glass"
+
+[node name="Window" type="Node2D" parent="Upper" unique_id=487415738]
+position = Vector2(200, 8)
+script = ExtResource("4_nqttw")
+kind = "window"
+
+[node name="GeneratorNorthWest" type="Node2D" parent="Upper" unique_id=1802901139]
+position = Vector2(24, 24)
+script = ExtResource("4_nqttw")
+
+[node name="GeneratorMiddle" type="Node2D" parent="Upper" unique_id=1152723296]
+position = Vector2(376, 200)
+script = ExtResource("4_nqttw")
+
+[node name="Chest" type="Node2D" parent="Upper" unique_id=1727170984]
+position = Vector2(536, 232)
+script = ExtResource("4_nqttw")
+kind = "chest"
+
+[node name="GeneratorSouth" type="Node2D" parent="Upper" unique_id=1484018008]
+position = Vector2(344, 280)
+script = ExtResource("4_nqttw")
+
+[node name="PalletSouth1" type="Node2D" parent="Upper" unique_id=1193699500]
+position = Vector2(360, 312)
+script = ExtResource("4_nqttw")
+kind = "pallet"
+
+[node name="PalletSouth2" type="Node2D" parent="Upper" unique_id=1912869121]
+position = Vector2(360, 328)
+script = ExtResource("4_nqttw")
+kind = "pallet"
+
+[node name="GeneratorSouthEast" type="Node2D" parent="Upper" unique_id=644764833]
+position = Vector2(552, 392)
+script = ExtResource("4_nqttw")

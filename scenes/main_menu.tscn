@@ -1,0 +1,315 @@
+[gd_scene format=3 uid="uid://47ulewjknfnj"]
+
+[ext_resource type="Script" uid="uid://che8f6qx2dfky" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" uid="uid://drvrg55cls52s" path="res://assets/textures/menu_background.jpg" id="2_bg"]
+
+[node name="MainMenu" type="Control" unique_id=1366498521]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Background" type="TextureRect" parent="." unique_id=505471293]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1457420275]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center" unique_id=1952518179]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+
+[node name="Pages" type="MarginContainer" parent="Center/Panel" unique_id=179451220]
+layout_mode = 2
+
+[node name="MainPage" type="VBoxContainer" parent="Center/Panel/Pages" unique_id=1463365627]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleRibbon" type="PanelContainer" parent="Center/Panel/Pages/MainPage" unique_id=536288042]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"TitleRibbon"
+
+[node name="Title" type="Label" parent="Center/Panel/Pages/MainPage/TitleRibbon" unique_id=1169126619]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Mice by Moonlight"
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="Center/Panel/Pages/MainPage" unique_id=1195831813]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Play"
+
+[node name="TutorialButton" type="Button" parent="Center/Panel/Pages/MainPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Tutorial"
+
+[node name="SettingsButton" type="Button" parent="Center/Panel/Pages/MainPage" unique_id=1355768558]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Settings"
+
+[node name="ExitButton" type="Button" parent="Center/Panel/Pages/MainPage" unique_id=955972863]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Exit"
+
+[node name="PlayPage" type="VBoxContainer" parent="Center/Panel/Pages" unique_id=742661848]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleRibbon" type="PanelContainer" parent="Center/Panel/Pages/PlayPage" unique_id=87100866]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"TitleRibbon"
+
+[node name="Title" type="Label" parent="Center/Panel/Pages/PlayPage/TitleRibbon" unique_id=801718533]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Play"
+horizontal_alignment = 1
+
+[node name="NameEdit" type="LineEdit" parent="Center/Panel/Pages/PlayPage" unique_id=2097641134]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Your name"
+max_length = 20
+
+[node name="HostButton" type="Button" parent="Center/Panel/Pages/PlayPage" unique_id=1849522918]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Host Lobby"
+
+[node name="JoinPageButton" type="Button" parent="Center/Panel/Pages/PlayPage" unique_id=512046916]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Join Lobby"
+
+[node name="TrainingPageButton" type="Button" parent="Center/Panel/Pages/PlayPage" unique_id=1841831546]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Training"
+
+[node name="PlayBackButton" type="Button" parent="Center/Panel/Pages/PlayPage" unique_id=1675707592]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="JoinPage" type="VBoxContainer" parent="Center/Panel/Pages" unique_id=1760995008]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleRibbon" type="PanelContainer" parent="Center/Panel/Pages/JoinPage" unique_id=2042950440]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"TitleRibbon"
+
+[node name="Title" type="Label" parent="Center/Panel/Pages/JoinPage/TitleRibbon" unique_id=1933810784]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Join Lobby"
+horizontal_alignment = 1
+
+[node name="JoinHint" type="Label" parent="Center/Panel/Pages/JoinPage" unique_id=687347670]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "The code the host sees in the lobby"
+horizontal_alignment = 1
+
+[node name="AddressEdit" type="LineEdit" parent="Center/Panel/Pages/JoinPage" unique_id=1458386446]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+placeholder_text = "Code"
+alignment = 1
+
+[node name="JoinButton" type="Button" parent="Center/Panel/Pages/JoinPage" unique_id=1140811108]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Join"
+
+[node name="JoinBackButton" type="Button" parent="Center/Panel/Pages/JoinPage" unique_id=1610090488]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="TrainingPage" type="VBoxContainer" parent="Center/Panel/Pages" unique_id=2073805353]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleRibbon" type="PanelContainer" parent="Center/Panel/Pages/TrainingPage" unique_id=1558508496]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"TitleRibbon"
+
+[node name="Title" type="Label" parent="Center/Panel/Pages/TrainingPage/TitleRibbon" unique_id=1975477648]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Training"
+horizontal_alignment = 1
+
+[node name="TrainingHint" type="Label" parent="Center/Panel/Pages/TrainingPage" unique_id=1155379658]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "You against bots"
+horizontal_alignment = 1
+
+[node name="TrainMatchButton" type="Button" parent="Center/Panel/Pages/TrainingPage" unique_id=330837183]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Match  (1 cat, 4 mice)"
+
+[node name="TrainChaseButton" type="Button" parent="Center/Panel/Pages/TrainingPage" unique_id=1896226390]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Chase  (1 vs 1)"
+
+[node name="TrainInfectionButton" type="Button" parent="Center/Panel/Pages/TrainingPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Infection Tag  (1 cat, 6 mice)"
+
+[node name="TrainingBackButton" type="Button" parent="Center/Panel/Pages/TrainingPage" unique_id=465256160]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="TutorialPage" type="VBoxContainer" parent="Center/Panel/Pages"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleRibbon" type="PanelContainer" parent="Center/Panel/Pages/TutorialPage"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"TitleRibbon"
+
+[node name="Title" type="Label" parent="Center/Panel/Pages/TutorialPage/TitleRibbon"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Tutorial"
+horizontal_alignment = 1
+
+[node name="TutorialHint" type="Label" parent="Center/Panel/Pages/TutorialPage"]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Everything your side can do, step by step"
+horizontal_alignment = 1
+
+[node name="TutorialMouseButton" type="Button" parent="Center/Panel/Pages/TutorialPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Play as mouse"
+
+[node name="TutorialCatButton" type="Button" parent="Center/Panel/Pages/TutorialPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Play as cat"
+
+[node name="RulesButton" type="Button" parent="Center/Panel/Pages/TutorialPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Read the rules"
+
+[node name="TutorialBackButton" type="Button" parent="Center/Panel/Pages/TutorialPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="StatusLabel" type="Label" parent="." unique_id=220270000]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -64.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"HudLabel"
+horizontal_alignment = 1
+
+[node name="DevTools" type="PanelContainer" parent="." unique_id=821262261]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -16.0
+offset_top = -16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"HudPanel"
+
+[node name="DevBox" type="VBoxContainer" parent="DevTools" unique_id=2111727586]
+layout_mode = 2
+
+[node name="DevTestButton" type="Button" parent="DevTools/DevBox" unique_id=1785213745]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Dev Test"
+
+[node name="EditorButton" type="Button" parent="DevTools/DevBox" unique_id=1975022236]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Map Editor"

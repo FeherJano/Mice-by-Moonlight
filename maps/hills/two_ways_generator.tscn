@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4"]
+
+[node name="TwoWayGeneratorHill" type="Node2D"]
+script = ExtResource("1")
+size_cells = Vector2i(10, 13)
+
+[node name="Hill" type="Node2D" parent="."]
+script = ExtResource("2")
+kind = "hill"
+size = Vector2i(10, 13)
+ramps = 2
+
+[node name="BushWest" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(24, 72, 48, 72, 48, 136, 32, 136, 32, 128, 16, 128, 16, 80, 24, 80)
+script = ExtResource("3")
+kind = "bush"
+
+[node name="BushEast" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(112, 72, 136, 72, 136, 88, 144, 88, 144, 128, 136, 136, 112, 136)
+script = ExtResource("3")
+kind = "bush"
+
+[node name="Generator" type="Node2D" parent="."]
+position = Vector2(80, 96)
+script = ExtResource("4")
+kind = "generator"
+exact = true

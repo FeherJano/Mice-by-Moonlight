@@ -1,0 +1,54 @@
+class_name Tips
+extends RefCounted
+## The short explanations that show when the pointer rests on something in the menus.
+
+const WIDTH := 62 ## Letters in a line, at most (a tooltip does not break its lines by itself).
+
+const MODES := {
+	MatchSetup.Mode.MATCH: "One cat against four mice. The mice repair generators, open an exit gate and escape; the cat hangs them on hooks, three times each.",
+	MatchSetup.Mode.CHASE: "One cat, one mouse, a small map, nothing to repair. It ends when the mouse goes down: what counts is how long that takes.",
+	MatchSetup.Mode.INFECTION: "One cat begins, all others are mice. A mouse that is hooked becomes a cat and hunts, too. Every catch adds time, each less than the last. Whoever is still a mouse when the time is up wins, or else the last one caught.",
+}
+const LEVELS := {
+	BotSkill.Level.EASY: "Easy: only runs after what it sees or away from it, notices late, and as the cat often swings wide.",
+	BotSkill.Level.NORMAL: "Normal: thinks ahead and bluffs now and then, but reacts a little late.",
+	BotSkill.Level.HARD: "Hard: thinks ahead, cuts off the way, bluffs often, reacts almost at once and aims well.",
+}
+const CAT_STYLES := {
+	CatBrain.Style.BALANCED: "Balanced: a bit of everything. Leaves the hook, and gives up a chase that takes too long.",
+	CatBrain.Style.PATROLLER: "Patroller: guards the generators that are nearly done and gives up chases early to get back to them.",
+	CatBrain.Style.HUNTER: "Hunter: always on the move, chases hard and long, and does not care much about pallets.",
+	CatBrain.Style.CAMPER: "Camper: stays near a hooked mouse to catch whoever comes to save it.",
+}
+const MOUSE_STYLES := {
+	MouseBrain.Style.BALANCED: "Balanced: a bit of everything.",
+	MouseBrain.Style.OBJECTIVE: "Objective: repairs before all else, and seldom goes to help the others.",
+	MouseBrain.Style.ALTRUIST: "Altruist: saves and heals the others first.",
+	MouseBrain.Style.CHASER: "Chaser: draws the cat away and makes it run round pallets and windows.",
+}
+const MAPS := {
+	"Pine Hollow": "A dark forest. Always the same places: a log house with an upper floor at one end, the shack with the basement at the other, and rocks, log piles and huts between them.",
+	"Sycamore Street": "A street in the suburbs. Rows of houses with gardens and fences on both sides, two of them with an upper floor, one with the basement, and a park on either side.",
+	"Lumber Camp": "A small chase map in the forest: a shack, a hut, logs and fences to run around.",
+	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",
+	"Random": "A new map every time. Under \"Advanced settings\" you can set how it should be.",
+}
+const FIRST_CAT := "Who begins as the cat. Random: anyone, bots too, picked when the match starts."
+const GRANT := "Let this player begin as the cat"
+
+
+static func broken(text: String) -> String:
+	var lines: Array[String] = [""]
+	for word in text.split(" "):
+		if lines[-1] != "" and lines[-1].length() + word.length() >= WIDTH:
+			lines.append("")
+		lines[-1] += ("" if lines[-1] == "" else " ") + word
+	return "\n".join(lines)
+
+
+## The items of `option` get their texts, and the button that of the chosen one (after `intro`).
+static func explain(option: OptionButton, texts: Array, intro := "") -> void:
+	for index in mini(option.item_count, texts.size()):
+		option.set_item_tooltip(index, broken(texts[index]))
+	var chosen: String = texts[option.selected] if option.selected >= 0 and option.selected < texts.size() else ""
+	option.tooltip_text = broken(intro) + ("\n" if intro != "" and chosen != "" else "") + broken(chosen)

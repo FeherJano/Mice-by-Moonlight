@@ -1,0 +1,736 @@
+class_name MapGenerator
+extends RefCounted
+## Procedural map generation entry point and grid helpers.
+##
+## A map is a width x height grid of WallKind ids in a flat PackedByteArray (index
+## with index(x, y)). Generation is seeded and deterministic: every peer builds the
+## same map from the same seed, so only the seed crosses the network.
+##
+## The seed picks a layout preset (MapLayouts): the map's shape in tiles and where
+## the main building, the shack and the landmarks go. The map type (suburb, later
+## hospital, prison, lab, forest, farmland ...) fills those slots and the ordinary
+## tiles with its own objects, through MapCanvas; then MapCanvas.finish() repairs
+## vaults and makes sure every walkable area is reachable.
+
+enum MapType { SUBURB, FOREST, STREET, TEST, CHASE, TUTORIAL }
+
+const THEME_SCRIPTS := {
+	MapType.SUBURB: preload("res://scripts/map/themes/suburb_theme.gd"),
+	MapType.FOREST: preload("res://scripts/map/themes/forest_theme.gd"),
+	MapType.STREET: preload("res://scripts/map/themes/street_theme.gd"),
+	MapType.TEST: preload("res://scripts/map/themes/test_theme.gd"),
+	MapType.CHASE: preload("res://scripts/map/themes/chase_theme.gd"),
+	MapType.TUTORIAL: preload("res://scripts/map/themes/tutorial_theme.gd"),
+}
+const MAX_ATTEMPTS := 200
+
+## Size of the current map in cells; set by generate() from the layout. The default
+## is for small maps built by hand (tests).
+static var width := Rules.MAP_WIDTH
+static var height := Rules.MAP_HEIGHT
+## Name of the layout the last generate() used.
+static var layout_name := ""
+## Outdoor ground shade of each tile of the last map (tile -> index into GROUND_COLORS).
+static var tile_shades := {}
+## Takes a ready grid (a map from the editor) as the current map: one level, no
+## stairs, no painted ground.
+static func use_grid(grid: PackedByteArray, size: Vector2i, name := "Custom map") -> PackedByteArray:
+	width = size.x
+	height = size.y
+	ground_size = size
+	layout_name = name
+	ground_colors = GROUND_COLORS
+	surfaces = []
+	staircases = []
+	_clear_free()
+	levels = [{"name": "Ground floor", "level": 0, "area": Rect2i(Vector2i.ZERO, size), "anchor": Vector2i.ZERO}]
+	tile_shades.clear()
+	for y in ceili(float(size.y) / MapLayouts.TILE_SIZE):
+		for x in ceili(float(size.x) / MapLayouts.TILE_SIZE):
+			tile_shades[Vector2i(x, y)] = (x + y) % GROUND_COLORS.size()
+	return grid
+
+
+## A random map's layout: one of the shapes of MapLayouts.SHELVED_LAYOUTS, built
+## by the suburb map type with nothing fixed: the main building, the shack and
+## the landmark are made up and placed anew, every tile drawn from the pool.
+## `options` (MatchSetup.values_of()): the size picks the shapes, SuburbTheme reads the rest.
+static func random_layout(picker: RandomNumberGenerator, options := {}) -> Dictionary:
+	var shapes: Array = [MapLayouts.SMALL_SHAPES, MapLayouts.SHELVED_LAYOUTS, MapLayouts.LARGE_SHAPES][options.get("size", 1)]
+	var shape: Dictionary = shapes[picker.randi_range(0, shapes.size() - 1)]
+	var props := {}
+	for prop: String in SuburbTheme.PROPS:
+		if picker.randf() < 0.6:
+			props[prop] = picker.randf_range(0.5, 3.0)
+	if props.is_empty():
+		props["bench"] = 1.0
+	return {"name": "Random (%s)" % shape["name"], "theme": MapType.SUBURB, "random": true, "options": options,
+		"rows": shape["rows"], "walls": shape.get("walls", []), "props": props,
+		"landmark": ["pool", "wheat field", "playground", "fountain", "log yard"][picker.randi_range(0, 4)]}
+
+
+## A random chase map: a different loop on every tile.
+static func random_chase_layout(picker: RandomNumberGenerator, options := {}) -> Dictionary:
+	var size: Vector2i = [Vector2i(2, 2), Vector2i(3, 2), Vector2i(3, 3)][options.get("size", 1)]
+	var pool: Array = MapLayouts.CHASE_PIECES.duplicate()
+	var pieces: Array = []
+	for y in size.y:
+		for x in size.x:
+			var scene: String = pool.pop_at(picker.randi_range(0, pool.size() - 1))
+			pieces.append([Vector2i(x, y), scene, picker.randi_range(0, 3), picker.randf() < 0.5])
+	var rows: Array = []
+	for y in size.y:
+		rows.append("c".repeat(size.x))
+	return {"name": "Random chase", "seed": picker.randi(), "theme": MapType.CHASE, "rows": rows, "pieces": pieces, "walls": [],
+		"ground": MapLayouts.CHASE_LAYOUTS[picker.randi_range(0, MapLayouts.CHASE_LAYOUTS.size() - 1)]["ground"]}
+
+
+## The ground floor's size; extra levels (basements, upper floors) lie to its right,
+## LEVEL_GAP cells apart, in the same grid, and stairs connect them.
+static var ground_size := Vector2i.ZERO
+## {name: String, level: int (-1 below, 0 ground, 1 above), area: Rect2i, anchor:
+## Vector2i (the ground cell under the area's corner)}; the ground floor first.
+static var levels: Array = []
+## The staircases: {shape (see MapCanvas, cells as on level A), offset: Vector2i
+## (level B = level A + offset), a_area, b_area: Rect2i, up: bool (B is above),
+## box_a, box_b: the halves as boxes [centre, way up, half size] in pixels on level
+## A, mouth_a, mouth_b: where one steps on them on level A / B}. See staircase().
+static var staircases: Array = []
+## Walls placed freely, at any angle (MapWalls segments), and the
+## cells they cross (painted with their kind for path finding and the sight data):
+## cell -> true. Set by a map type while it builds (add_free_wall()).
+## Terrain with a free outline is kept among them (MapWalls.free_area()).
+static var free_walls: Array = []
+static var free_wall_cells := {}
+## Things placed freely, at any spot and angle (MapPieces pieces), and the cells
+## they stand on (painted with their kind likewise). Set by add_free_piece().
+static var free_pieces: Array = []
+static var free_piece_cells := {}
+## The cells under staircases placed freely (MapCanvas.free_stairs()), on both levels.
+static var free_stairs_cells := {}
+
+
+static func _clear_free() -> void:
+	free_stairs_cells = {}
+	free_walls = []
+	free_wall_cells = {}
+	free_pieces = []
+	free_piece_cells = {}
+const LEVEL_GAP := 30
+const BASEMENT_SIZE := Vector2i(26, 16)
+## Close, muted outdoor ground shades, so the ground is not one flat colour (a
+## preset may bring its own: "ground").
+const GROUND_COLORS := [Color(0.15, 0.17, 0.15), Color(0.17, 0.17, 0.15), Color(0.15, 0.16, 0.17)]
+## The shades of the current map.
+static var ground_colors: Array = GROUND_COLORS
+## Painted ground of the current map, drawn over the shades: {rect: Rect2i (cells),
+## kind: "road" / "sidewalk" / "lawn" / "path", axis: Vector2i (a road's direction)}.
+static var surfaces: Array = []
+const SURFACE_COLORS := {"road": Color(0.2, 0.2, 0.22), "sidewalk": Color(0.32, 0.31, 0.29),
+	"lawn": Color(0.16, 0.22, 0.15), "path": Color(0.27, 0.23, 0.17)}
+## Upper floors reach this many cells beyond their building: the open air around
+## it, where the ground below is seen through the windows, as far as anyone sees (Rules.view_range()).
+const VIEW_MARGIN := 25
+
+
+## Builds the map for `map_seed`. `layout` is a preset (index into
+## MapLayouts.LAYOUTS: always the same map); -1 (the default) a random map: a
+## random shape, and everything on it made up anew (random_layout()), or for
+## MapLayouts.CHASE_RANDOM a random chase map. `options`: see random_layout().
+static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, options := {}) -> PackedByteArray:
+	var picker := RandomNumberGenerator.new()
+	picker.seed = map_seed
+	var preset := MapLayouts.by_index(layout)
+	if preset.is_empty():
+		preset = random_chase_layout(picker, options) if layout == MapLayouts.CHASE_RANDOM else random_layout(picker, options)
+	layout_name = preset["name"]
+	map_type = preset.get("theme", map_type)
+	ground_colors = preset.get("ground", GROUND_COLORS)
+	surfaces = []
+	var size := MapLayouts.size_in_tiles(preset) * MapLayouts.TILE_SIZE
+	width = size.x
+	height = size.y
+
+	tile_shades.clear()
+	var tiles := MapLayouts.tiles_by_kind(preset)
+	for kind: String in tiles:
+		if kind != ".":
+			for tile: Vector2i in tiles[kind]:
+				tile_shades[tile] = picker.randi_range(0, ground_colors.size() - 1)
+	_clear_free()
+	var canvas := MapCanvas.new(map_seed + 1)
+	var builder: MapTheme = THEME_SCRIPTS[map_type].new()
+	builder.build(canvas, preset)
+	canvas.finish(builder.filler_kind())
+	ground_size = Vector2i(width, height)
+	levels = [{"name": "Ground floor", "level": 0, "area": Rect2i(Vector2i.ZERO, ground_size), "anchor": Vector2i.ZERO}]
+	staircases = []
+	_add_levels(canvas, builder)
+	for node in canvas.scene_nodes:
+		node.free()
+	var grid := finish_grid(canvas.grid)
+	return without(grid, WallKind.GENERATOR) if options.has("infection") else grid
+
+
+## The map with nothing of `kind` (a piece) on it.
+static func without(grid: PackedByteArray, kind: int) -> PackedByteArray:
+	free_pieces = free_pieces.filter(func(piece: Dictionary) -> bool: return piece["kind"] != kind)
+	for i in grid.size():
+		if grid[i] & WallKind.KIND_MASK == kind:
+			grid[i] = WallKind.EMPTY | (grid[i] & WallKind.INDOOR)
+			free_piece_cells.erase(Vector2i(i % width, i / width))
+	return grid
+
+
+## The last touches on a built map (generated or from the editor): even pallet
+## gaps, two cells wide vaults, lockers in pairs.
+static func finish_grid(grid: PackedByteArray) -> PackedByteArray:
+	return pair_lockers(widen_vaults(normalize_pallets(_open_pinches(grid))))
+
+
+## Where the end of an inner wall only meets another at a corner (cut off by a
+## staircase's room), the slit between them is too narrow to walk through: that end goes.
+static func _open_pinches(grid: PackedByteArray) -> PackedByteArray:
+	for y in height:
+		LoadTick.tick()
+		for x in width:
+			var cell := Vector2i(x, y)
+			if kind_in(grid, cell) != WallKind.INTERIOR or is_diagonal_in(grid, cell):
+				continue
+			for step in MapCanvas.DIAGONALS:
+				var other := cell + step
+				if kind_in(grid, other) != WallKind.INTERIOR or not is_free(grid, Vector2i(other.x, cell.y)) or not is_free(grid, Vector2i(cell.x, other.y)):
+					continue
+				for end: Vector2i in [cell, other]:
+					if MapCanvas.DIRECTIONS.filter(func(way: Vector2i) -> bool: return WallKind.blocks_movement(kind_in(grid, end + way))).size() <= 1:
+						grid[index(end.x, end.y)] = WallKind.EMPTY | (grid[index(end.x, end.y)] & WallKind.INDOOR)
+						break
+				break
+	return grid
+
+
+## Builds the levels the map type asked for to the right of the ground floor, in
+## columns no taller than the ground floor, and links their stairs.
+static func _add_levels(canvas: MapCanvas, builder: MapTheme) -> void:
+	if canvas.level_requests.is_empty():
+		return
+	var placed: Array = [] # [request, area]
+	var x := ground_size.x + LEVEL_GAP
+	var y := 0
+	var column := 0
+	var bottom := ground_size.y
+	for request: Dictionary in canvas.level_requests:
+		var size: Vector2i = BASEMENT_SIZE if request["kind"] == "basement" else request["footprint"].size
+		if y > 0 and y + size.y > ground_size.y:
+			x += column + LEVEL_GAP
+			y = 0
+			column = 0
+		placed.append([request, Rect2i(Vector2i(x, y), size)])
+		y += size.y + LEVEL_GAP
+		column = maxi(column, size.x)
+		bottom = maxi(bottom, y)
+	canvas.extend(Vector2i(x + column + 1, bottom))
+	for pair: Array in placed:
+		var request: Dictionary = pair[0]
+		var area: Rect2i = pair[1]
+		var footprint: Rect2i = request["footprint"]
+		var offset := area.position - footprint.position
+		builder.build_level(canvas, request, area, offset)
+		var below: bool = request["kind"] != "upper"
+		levels.append({"name": {"basement": "Basement", "upper": "Upper floor", "cellar": "Cellar"}[request["kind"]],
+			"level": -1 if below else 1, "area": area, "anchor": footprint.position})
+		var shape: Dictionary = request["stairs"]
+		staircases.append(staircase(shape, levels[-1]))
+
+
+## The staircase of `shape` between the ground floor and `level` (see staircases).
+static func staircase(shape: Dictionary, level: Dictionary) -> Dictionary:
+	var size := float(Rules.CELL_SIZE)
+	var result := {"shape": shape, "offset": level["area"].position - level["anchor"], "a_area": levels[0]["area"],
+		"b_area": level["area"], "up": level["level"] > 0}
+	for half: String in ["a", "b"]:
+		var way := Vector2(shape["dir_" + half])
+		if shape.has("at"): # placed freely
+			var long: float = shape["length"] * size
+			result["box_" + half] = [shape["at"] + way * long * (0.25 if half == "a" else 0.75), way,
+				Vector2(long / 4.0, MapCanvas.STAIRS_WIDTH * size / 2.0)]
+			result["mouth_" + half] = shape["at"] + way * (-size / 2.0 if half == "a" else long + size / 2.0)
+			continue
+		var bounds := MapCanvas._bounds(shape["half_" + half]) # (each half is a straight strip)
+		var extent := Vector2(bounds.size) * size / 2.0
+		result["box_" + half] = [Vector2(bounds.position) * size + extent, way, extent if way.x != 0.0 else Vector2(extent.y, extent.x)]
+		var mouth := Vector2.ZERO
+		for cell: Vector2i in shape["open_" + half]:
+			mouth += (Vector2(cell) + Vector2(0.5, 0.5)) * size / shape["open_" + half].size()
+		result["mouth_" + half] = mouth
+	return result
+
+
+## True if `point` is in `box` ([centre, way, half size]), not just on its rim.
+static func in_box(point: Vector2, box: Array, rim := 0.01) -> bool:
+	var from: Vector2 = point - box[0]
+	return absf(from.dot(box[1])) < box[2].x - rim and absf(from.cross(box[1])) < box[2].y - rim
+
+
+## Adds a free wall of `kind` from `a` to `b` (pixels, any angle) to the map
+## being built on `canvas`: kept as it is for drawing, collision and sight, and
+## painted into the free cells it crosses.
+static func add_free_wall(canvas: MapCanvas, kind: int, a: Vector2, b: Vector2) -> void:
+	_add_free(canvas, MapWalls.free_wall(kind, a, b))
+
+
+## Adds terrain of `kind` with a free outline (`outline`: a simple polygon in
+## pixels) to the map being built.
+static func add_free_area(canvas: MapCanvas, kind: int, outline: PackedVector2Array) -> void:
+	_add_free(canvas, MapWalls.free_area(kind, outline))
+
+
+static func _add_free(canvas: MapCanvas, wall: Dictionary) -> void:
+	var own: Array[Vector2i] = [] # (not the cells something else stands on)
+	for cell: Vector2i in wall["cells"]:
+		if canvas.is_free(cell) or _is_top(canvas, cell, wall["kind"]):
+			canvas.set_kind(cell, wall["kind"])
+			free_wall_cells[cell] = true
+			own.append(cell)
+		elif free_wall_cells.has(cell):
+			own.append(cell)
+	wall["cells"] = own
+	free_walls.append(wall)
+	if wall.has("outline") and not WallKind.is_soft(wall["kind"]) and not _is_straight(wall):
+		canvas.keep_ring(MapWalls.polygon(wall))
+	var strip := MapWalls.polygon(wall)
+	var bounds := Rect2(strip[0], Vector2.ZERO)
+	for point in strip:
+		bounds = bounds.expand(point)
+	var size := float(Rules.CELL_SIZE)
+	for y in range(floori(bounds.position.y / size), ceili(bounds.end.y / size)):
+		for x in range(floori(bounds.position.x / size), ceili(bounds.end.x / size)):
+			var cell := Vector2i(x, y)
+			if canvas.is_free(cell) and not Geometry2D.intersect_polygons(strip, SightShapes.square_outline(x, y, -1.0)).is_empty():
+				canvas.touched[cell] = true
+
+
+## Terrain whose edges fill its cells: another such thing beside it leaves no slit.
+static func _is_straight(wall: Dictionary) -> bool:
+	var outline: PackedVector2Array = wall["outline"]
+	return not wall.has("blocks") and range(outline.size()).all(func(i: int) -> bool:
+		return MapWalls._is_square(outline[i].direction_to(outline[(i + 1) % outline.size()])))
+
+
+## Adds a thing of `kind` at `position` (pixels), turned `rotation` (0 = facing
+## south), to the map being built. `size`: a car's or a tree's size in cells.
+## `ramps`: a hill's ways up. What is added after a hill may stand on top of it.
+static func add_free_piece(canvas: MapCanvas, kind: int, position: Vector2, rotation: float, size := Vector2i.ONE, ramps := 1) -> void:
+	var piece := MapPieces.free_piece(kind, position, rotation, size, ramps)
+	var own: Array[Vector2i] = []
+	var tops := {}
+	if kind == WallKind.HILL:
+		for cell: Vector2i in MapHill.cells(piece)[1]:
+			tops[cell] = true
+	for cell: Vector2i in piece["on"]:
+		var soft := free_wall_cells.has(cell) and WallKind.is_soft(canvas.get_kind(cell))
+		if soft: # (a washing line's post at the end of the washing: the post has the cell)
+			free_wall_cells.erase(cell)
+			for wall: Dictionary in free_walls:
+				wall["cells"].erase(cell)
+		if soft or canvas.is_free(cell) or _is_top(canvas, cell, kind):
+			canvas.set_kind(cell, WallKind.HILL_TOP if tops.has(cell) else kind)
+			free_piece_cells[cell] = true
+			own.append(cell)
+	piece["on"] = own
+	free_pieces.append(piece)
+	if WallKind.blocks_movement(kind) and not WallKind.is_vault(kind): # (what comes after leaves room to pass)
+		canvas.keep_ring(MapWalls.body_of(piece["position"], piece["rotation"], piece["half"]))
+	if kind == WallKind.HILL: # (and the feet of its ramps)
+		for ramp: Array in MapHill.shape(piece)["ramps"]:
+			var foot: Vector2 = ramp[0].get_center() - ramp[1] * (MapHill.RAMP.y / 2.0 + 2.0) * Rules.CELL_SIZE
+			canvas.keep_clear(foot, ramp[1].orthogonal(), MapHill.RAMP.x * Rules.CELL_SIZE / 2.0, 2.0)
+
+
+## True if a thing of `kind` may take `cell` as it is on top of a hill.
+static func _is_top(canvas: MapCanvas, cell: Vector2i, kind: int) -> bool:
+	return kind != WallKind.HILL and canvas.get_kind(cell) == WallKind.HILL_TOP
+
+
+## The level the cell is on (the ground floor for anything outside the others).
+static func level_at(cell: Vector2i) -> Dictionary:
+	for k in range(1, levels.size()):
+		if levels[k]["area"].has_point(cell):
+			return levels[k]
+	return levels[0] if not levels.is_empty() else {"name": "", "level": 0, "area": Rect2i(0, 0, width, height), "anchor": Vector2i.ZERO}
+
+
+## Where `target` appears to a viewer at `viewer`: itself on the same level; from
+## an upper floor, a spot on the ground below its open air (moved onto the upper
+## floor's area); Vector2.INF if it can't be seen from there at all. With `world`
+## the spot must be open air (not under the building's floor).
+static func view_position(target: Vector2, viewer: Vector2, world: WorldMap = null) -> Vector2:
+	var from := level_at(_cell_of(viewer))
+	var at := level_at(_cell_of(target))
+	if from["area"] == at["area"]:
+		return target
+	if from["level"] != 1 or at["level"] != 0:
+		return Vector2.INF
+	var seen := target - _level_offset(viewer)
+	var cell := _cell_of(seen)
+	if not from["area"].has_point(cell) or (world and world.kind_at(cell) != WallKind.AIR):
+		return Vector2.INF
+	return seen
+
+
+## Where a position on any level lies over the ground floor (for the terror radius
+## and direction arrows across levels).
+static func logical_position(position: Vector2) -> Vector2:
+	return position + _level_offset(position)
+
+
+## Where `target` (a position on any level) appears from `viewer`'s level: over
+## the ground floor, moved into the viewer's level (for arrows toward it).
+static func seen_from(target: Vector2, viewer: Vector2) -> Vector2:
+	return logical_position(target) - _level_offset(viewer)
+
+
+static func same_level(a: Vector2, b: Vector2) -> bool:
+	return level_at(_cell_of(a))["area"] == level_at(_cell_of(b))["area"]
+
+
+static func _level_offset(position: Vector2) -> Vector2:
+	var level := level_at(_cell_of(position))
+	return Vector2(level["anchor"] - level["area"].position) * Rules.CELL_SIZE
+
+
+static func _cell_of(position: Vector2) -> Vector2i:
+	return Vector2i((position / Rules.CELL_SIZE).floor())
+
+
+## How far (pixels) a character at `point` moves when it has crossed the middle of a
+## staircase (into the other half, on the level that half does not belong to), or ZERO.
+static func stairs_jump(point: Vector2) -> Vector2:
+	for stairs: Dictionary in staircases:
+		var offset := Vector2(stairs["offset"]) * Rules.CELL_SIZE
+		if in_box(point - offset, stairs["box_a"]):
+			return -offset
+		if in_box(point, stairs["box_b"]):
+			return offset
+	return Vector2.ZERO
+
+
+## The same for one that can come from the side, too (a ghost): only if it was on the staircase
+## before (at `from`), on the half that belongs to its level.
+static func stairs_step(from: Vector2, to: Vector2) -> Vector2:
+	for stairs: Dictionary in staircases:
+		var offset := Vector2(stairs["offset"]) * Rules.CELL_SIZE
+		if in_box(to - offset, stairs["box_a"]) and in_box(from - offset, stairs["box_b"], -0.1):
+			return -offset
+		if in_box(to, stairs["box_b"]) and in_box(from, stairs["box_a"], -0.1):
+			return offset
+	return Vector2.ZERO
+
+
+## A wall for the objects against it (never a hedge, a curtain, glass or a window).
+static func is_wallish(grid: PackedByteArray, cell: Vector2i) -> bool:
+	var kind := kind_in(grid, cell)
+	return WallKind.is_support(kind) and not WallKind.is_vault(kind) and kind != WallKind.LOCKER
+
+
+## A locker is two cells wide, against a wall: the way from `cell` (the first of
+## its two in reading order) to the other one, RIGHT or DOWN, if that cell is a
+## locker too with the same wall behind; Vector2i.ZERO if there is none.
+static func locker_partner(grid: PackedByteArray, cell: Vector2i) -> Vector2i:
+	for along: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var other := cell + along
+		if kind_in(grid, other) != WallKind.LOCKER or free_piece_cells.has(other):
+			continue
+		var across := Vector2i(along.y, along.x)
+		for back: Vector2i in [across, -across]:
+			if is_wallish(grid, cell + back) and is_wallish(grid, other + back):
+				return along
+	return Vector2i.ZERO
+
+
+## Makes every locker two cells wide: a locker cell takes the locker beside it
+## along its wall, or the free cell beside it (with the same wall behind and open
+## floor in front); one with no room for that is taken away.
+static func pair_lockers(grid: PackedByteArray) -> PackedByteArray:
+	var paired := {}
+	for y in height:
+		LoadTick.tick()
+		for x in width:
+			var cell := Vector2i(x, y)
+			if paired.has(cell) or free_piece_cells.has(cell) or kind_in(grid, cell) != WallKind.LOCKER:
+				continue
+			var along := locker_partner(grid, cell)
+			if along != Vector2i.ZERO and not paired.has(cell + along):
+				paired[cell] = true
+				paired[cell + along] = true
+				continue
+			var partner := Vector2i(-1, -1)
+			for back in MapCanvas.DIRECTIONS:
+				if not is_wallish(grid, cell + back) or partner.x >= 0:
+					continue
+				for side: Vector2i in [Vector2i(-back.y, back.x), Vector2i(back.y, -back.x)]:
+					var other: Vector2i = cell + side
+					if is_free(grid, other) and is_wallish(grid, other + back) \
+							and WallKind.is_passable(kind_in(grid, other - back)) and not paired.has(other):
+						partner = other
+						break
+			var i := index(cell.x, cell.y)
+			if partner.x < 0:
+				grid[i] = WallKind.EMPTY | (grid[i] & WallKind.INDOOR)
+				continue
+			var j := index(partner.x, partner.y)
+			grid[j] = WallKind.LOCKER | (grid[j] & WallKind.INDOOR)
+			paired[cell] = true
+			paired[partner] = true
+	_room_before_lockers(grid)
+	# Where lockers met in a corner, half of one may be left: that goes too.
+	var kept := {}
+	for y in height:
+		LoadTick.tick()
+		for x in width:
+			var cell := Vector2i(x, y)
+			if kind_in(grid, cell) != WallKind.LOCKER or free_piece_cells.has(cell) or kept.has(cell):
+				continue
+			var along := locker_partner(grid, cell)
+			if along != Vector2i.ZERO:
+				kept[cell + along] = true
+			else:
+				grid[index(x, y)] = WallKind.EMPTY | (grid[index(x, y)] & WallKind.INDOOR)
+	return grid
+
+
+## A locker is deeper than its cells: a mouse needs two free cells before it.
+## Furniture in the second one goes; where anything else stands, the locker does.
+static func _room_before_lockers(grid: PackedByteArray) -> void:
+	for y in height:
+		LoadTick.tick()
+		for x in width:
+			var cell := Vector2i(x, y)
+			if kind_in(grid, cell) != WallKind.LOCKER or free_piece_cells.has(cell):
+				continue
+			var along := locker_partner(grid, cell)
+			if along == Vector2i.ZERO:
+				continue
+			var pair: Array[Vector2i] = [cell, cell + along]
+			for back: Vector2i in [Vector2i(along.y, along.x), Vector2i(-along.y, -along.x)]:
+				var stays := true
+				var behind := true
+				var open := 0 # cells right before it one can stand on
+				for c in pair:
+					behind = behind and is_wallish(grid, c + back)
+					open += 1 if WallKind.is_passable(kind_in(grid, c - back)) else 0
+				if not behind or open == 0:
+					continue
+				stays = open == 2 # (else a chest or a hook stands right before it)
+				for end: Vector2i in [pair[0] - along, pair[1] + along]: # nor squeezes the way past it
+					var beside := WallKind.is_passable(kind_in(grid, end - back))
+					if beside and WallKind.blocks_movement(kind_in(grid, end - back * 2)) \
+							or not beside and WallKind.is_passable(kind_in(grid, end)):
+						stays = false
+				for c in pair: # nor beside that ground, used from there
+					for side: Vector2i in [along, -along]:
+						if kind_in(grid, c - back + side) in [WallKind.CHEST, WallKind.HOOK, WallKind.GATE_SWITCH]:
+							stays = false
+				for c in pair:
+					var before := c - back * 2
+					var kind := kind_in(grid, before)
+					if kind == WallKind.FURNITURE and not free_wall_cells.has(before):
+						grid[index(before.x, before.y)] = WallKind.EMPTY | (grid[index(before.x, before.y)] & WallKind.INDOOR)
+					elif WallKind.blocks_movement(kind):
+						stays = false
+				if not stays:
+					for c in pair:
+						grid[index(c.x, c.y)] = WallKind.EMPTY | (grid[index(c.x, c.y)] & WallKind.INDOOR)
+				break
+
+
+## Makes every one cell vault (window, fence gap) two cells wide where the wall
+## beside it allows: a plain wall cell next to it along the wall, with walkable
+## ground on both sides and wall beyond it, becomes vault too.
+static func widen_vaults(grid: PackedByteArray) -> PackedByteArray:
+	for y in height:
+		LoadTick.tick()
+		for x in width:
+			var cell := Vector2i(x, y)
+			var axis := vault_axis(grid, cell)
+			if axis == Vector2i.ZERO or is_diagonal_in(grid, cell):
+				continue
+			var line := Vector2i(axis.y, axis.x)
+			var kind := kind_in(grid, cell)
+			if kind_in(grid, cell + line) == kind or kind_in(grid, cell - line) == kind:
+				continue # already wider
+			var wide := false
+			var sides: Array[Vector2i] = [line, -line]
+			if _things_beside(grid, cell + line * 2, axis) > _things_beside(grid, cell - line * 2, axis):
+				sides.reverse() # (away from a locker, a chest: both are used with the same key or place)
+			for side in sides:
+				var next: Vector2i = cell + side
+				var wall := kind_in(grid, next)
+				if not is_inside(next) or is_diagonal_in(grid, next) or not WallKind.blocks_movement(wall) \
+						or WallKind.is_vault(wall) or WallKind.is_dynamic(wall) or wall in [WallKind.BORDER, WallKind.RAILING] \
+						or wall in WorldMap.OBJECT_KINDS:
+					continue
+				if [axis, -axis].any(func(way: Vector2i) -> bool: # (open air: only beside a window that looks out on it)
+						return not WallKind.is_passable(kind_in(grid, next + way)) \
+							or (kind_in(grid, next + way) == WallKind.AIR) != (kind_in(grid, cell + way) == WallKind.AIR)):
+					continue
+				if not WallKind.blocks_movement(kind_in(grid, next + side)):
+					continue
+				var i := index(next.x, next.y)
+				grid[i] = grid[index(cell.x, cell.y)]
+				wide = true
+				break
+			if not wide: # no room for a whole one: wall instead (every vault is the same size)
+				grid[index(x, y)] = grid[index(cell.x + line.x, cell.y + line.y)]
+	return grid
+
+
+## How many of the cells before and behind `cell` of a wall crossed along `axis` hold a thing.
+static func _things_beside(grid: PackedByteArray, cell: Vector2i, axis: Vector2i) -> int:
+	return int(kind_in(grid, cell + axis) in WorldMap.OBJECT_KINDS) + int(kind_in(grid, cell - axis) in WorldMap.OBJECT_KINDS)
+
+
+## Walls a pallet gap may be shortened into or widened through.
+const PALLET_GAP_WALLS := [WallKind.BRICK, WallKind.INTERIOR, WallKind.WOOD_FENCE, WallKind.PICKET_FENCE,
+	WallKind.ROCK, WallKind.LOW_ROCK, WallKind.LOG_PILE, WallKind.LOG_WALL]
+
+
+## Makes every pallet gap Rules.PALLET_LENGTH cells long, so all pallets are the
+## same: a longer gap gets its ends walled up like the wall beyond them; a shorter
+## one is widened through the wall at an end where both sides are open.
+static func normalize_pallets(grid: PackedByteArray) -> PackedByteArray:
+	var seen := {}
+	for y in height:
+		LoadTick.tick()
+		for x in width:
+			var cell := Vector2i(x, y)
+			if seen.has(cell) or free_piece_cells.has(cell) or kind_in(grid, cell) != WallKind.PALLET:
+				continue
+			var along := Vector2i.RIGHT
+			if kind_in(grid, cell + Vector2i.RIGHT) != WallKind.PALLET:
+				if kind_in(grid, cell + Vector2i.DOWN) == WallKind.PALLET \
+						or not (WallKind.blocks_movement(kind_in(grid, cell + Vector2i.LEFT))
+						and WallKind.blocks_movement(kind_in(grid, cell + Vector2i.RIGHT))):
+					along = Vector2i.DOWN
+			var cells: Array[Vector2i] = [cell]
+			while kind_in(grid, cells[-1] + along) == WallKind.PALLET:
+				cells.append(cells[-1] + along)
+			for c in cells:
+				seen[c] = true
+			var across := Vector2i(along.y, along.x)
+			var pallet_value := grid[index(cell.x, cell.y)]
+			var from_back := true
+			while cells.size() > Rules.PALLET_LENGTH:
+				var end: Vector2i = cells.pop_back() if from_back else cells.pop_front()
+				var beyond := end + (along if from_back else -along)
+				grid[index(end.x, end.y)] = grid[index(beyond.x, beyond.y)] if is_inside(beyond) else WallKind.ROCK
+				from_back = not from_back
+			while cells.size() < Rules.PALLET_LENGTH:
+				var grown := false
+				for back in [true, false]:
+					var next: Vector2i = cells[-1] + along if back else cells[0] - along
+					if _widen_pallet(grid, next, across, pallet_value):
+						seen[next] = true
+						if back:
+							cells.append(next)
+						else:
+							cells.push_front(next)
+						grown = true
+						break
+				if not grown:
+					break
+	return grid
+
+
+## Widens a pallet gap through `cell` if it can: it must be a plain wall, with
+## open ground on both sides across the gap, at most 2 cells of wall away (that
+## wall is cut away so the gap is open on both sides). True if it did.
+static func _widen_pallet(grid: PackedByteArray, cell: Vector2i, across: Vector2i, pallet_value: int) -> bool:
+	if not is_inside(cell) or is_diagonal_in(grid, cell) or kind_in(grid, cell) not in PALLET_GAP_WALLS:
+		return false
+	var cut: Array[Vector2i] = []
+	for side in [across, -across]:
+		var next: Vector2i = cell + side
+		var depth := 0
+		while depth < 2 and is_inside(next) and not is_diagonal_in(grid, next) and kind_in(grid, next) in PALLET_GAP_WALLS:
+			cut.append(next)
+			next += side
+			depth += 1
+		var kind := kind_in(grid, next)
+		if not is_inside(next) or WallKind.blocks_movement(kind) or kind == WallKind.AIR:
+			return false
+	for c in cut:
+		grid[index(c.x, c.y)] = WallKind.EMPTY | (grid[index(c.x, c.y)] & WallKind.INDOOR)
+	grid[index(cell.x, cell.y)] = pallet_value
+	return true
+
+
+static func index(x: int, y: int) -> int:
+	return y * width + x
+
+
+static func is_inside(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < width and cell.y < height
+
+
+## The kind of a cell; everything outside the map is BORDER.
+static func kind_in(grid: PackedByteArray, cell: Vector2i) -> int:
+	return WallKind.kind_of(grid[index(cell.x, cell.y)]) if is_inside(cell) else WallKind.BORDER
+
+
+## True if the cell holds a diagonal wall.
+static func is_diagonal_in(grid: PackedByteArray, cell: Vector2i) -> bool:
+	return is_inside(cell) and WallKind.is_diagonal(grid[index(cell.x, cell.y)])
+
+
+static func is_free(grid: PackedByteArray, cell: Vector2i) -> bool:
+	return kind_in(grid, cell) == WallKind.EMPTY
+
+
+## The direction a vault cell is crossed along: Vector2i(0, 1) or Vector2i(1, 0),
+## or for a diagonal vault Vector2i(1, 1) or Vector2i(1, -1). A vault is valid when
+## both cells along that direction are walkable and both cells across it block
+## movement (it sits in a line of wall). Vector2i.ZERO otherwise.
+static func vault_axis(grid: PackedByteArray, cell: Vector2i) -> Vector2i:
+	if not WallKind.is_vault(kind_in(grid, cell)) or free_piece_cells.has(cell):
+		return Vector2i.ZERO # (one placed freely is crossed its own way: WorldMap.openings)
+	var axes: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0)]
+	if is_diagonal_in(grid, cell):
+		axes = [Vector2i(1, 1), Vector2i(1, -1)]
+	for axis in axes:
+		var across := Vector2i(-axis.y, axis.x)
+		if WallKind.is_passable(kind_in(grid, cell + axis)) and WallKind.is_passable(kind_in(grid, cell - axis)) \
+			and WallKind.blocks_movement(kind_in(grid, cell + across)) and WallKind.blocks_movement(kind_in(grid, cell - across)):
+			return axis
+	return Vector2i.ZERO
+
+
+## Picks `count` free cells for spawning, spread at least `min_distance` cells apart.
+## The distance requirement is relaxed step by step if the map is too crowded.
+static func pick_spawn_cells(grid: PackedByteArray, count: int, rng: RandomNumberGenerator, min_distance: float) -> Array[Vector2i]:
+	var picked: Array[Vector2i] = []
+	var distance := min_distance
+	while picked.size() < count:
+		var found := false
+		for attempt in MAX_ATTEMPTS:
+			var ground := ground_size if ground_size != Vector2i.ZERO else Vector2i(width, height)
+			var cell := Vector2i(rng.randi_range(1, ground.x - 2), rng.randi_range(1, ground.y - 2))
+			if not _is_open_area(grid, cell):
+				continue
+			if picked.any(func(other: Vector2i) -> bool: return Vector2(other).distance_to(Vector2(cell)) < distance):
+				continue
+			picked.append(cell)
+			found = true
+			break
+		if not found:
+			distance *= 0.5
+	return picked
+
+
+## True if the cell and its 8 neighbours are free, so a player never spawns wedged in a gap.
+static func _is_open_area(grid: PackedByteArray, cell: Vector2i) -> bool:
+	for y in range(cell.y - 1, cell.y + 2):
+		for x in range(cell.x - 1, cell.x + 2):
+			if not is_free(grid, Vector2i(x, y)):
+				return false
+	return true

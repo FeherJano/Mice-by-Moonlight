@@ -1,0 +1,14 @@
+# Sounds from others
+
+All of these are CC0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/): no credit is needed, this is only to know what is from where. Read on their pages on 2026-12-24. Cut by `tools/import_sounds.py`; every other sound here is made by `tools/make_sounds.py`.
+
+| File | Original | Page |
+|---|---|---|
+| mouse_hurt, mouse_down, mouse_hooked | Squeaky Rat (Pain, Death), by qubodup | https://opengameart.org/content/squeaky-rat |
+| cat_stunned, cat_purr | Cat Purr & Meow | https://opengameart.org/content/cat-purr-meow |
+| footstep_*, hit_*, pallet, pallet_break, attack_blocked, generator_kick | Impact Sounds, by Kenney (www.kenney.nl) | https://kenney.nl/assets/impact-sounds |
+| door_open, door_close, lid, grab_*, hook | RPG Audio, by Kenney (www.kenney.nl) | https://kenney.nl/assets/rpg-audio |
+| amb_cricket | Crickets Ambient Noise | https://opengameart.org/content/crickets-ambient-noise-loopable |
+| amb_forest | Forest Ambience | https://opengameart.org/content/forest-ambience |
+| music_calm | Insistent | https://opengameart.org/content/insistent-background-loop |
+| music_chase | Vicegrip of Pursuit | https://opengameart.org/content/pursuit |

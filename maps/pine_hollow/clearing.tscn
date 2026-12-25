@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_h6uj8"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_q0wy6"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="3_a8rbx"]
+
+[node name="Clearing" type="Node2D" unique_id=685535987]
+script = ExtResource("1_h6uj8")
+size_cells = Vector2i(16, 14)
+
+[node name="LogPile" type="Polygon2D" parent="." unique_id=833677616]
+texture_repeat = 2
+polygon = PackedVector2Array(16.646091, 72.64609, 72.64609, 16.646091, 87.35391, 31.35391, 31.35391, 87.35391)
+script = ExtResource("2_q0wy6")
+kind = "log pile"
+
+[node name="LowRock" type="Polygon2D" parent="." unique_id=1076594850]
+texture_repeat = 2
+polygon = PackedVector2Array(201.87938, 163.2, 226.29175, 163.2, 235.2, 172.10825, 235.2, 191.75632, 225.35631, 201.6, 200.41519, 201.6, 187.2, 188.38481, 187.2, 177.87938)
+script = ExtResource("2_q0wy6")
+kind = "low rock"
+
+[node name="Bush" type="Polygon2D" parent="." unique_id=799627996]
+texture_repeat = 2
+polygon = PackedVector2Array(32.263657, 169.6, 61.095524, 169.6, 68.8, 177.30449, 68.8, 192.00822, 59.208218, 201.6, 28.851685, 201.6, 20.8, 193.54832, 20.8, 181.06366)
+script = ExtResource("2_q0wy6")
+kind = "bush"
+
+[node name="GeneratorPlace" type="Node2D" parent="." unique_id=232055114]
+position = Vector2(134.4, 115.2)
+rotation = 0.7853982
+script = ExtResource("3_a8rbx")
+exact = true

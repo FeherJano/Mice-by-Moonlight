@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_4a7wl"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_4emow"]
+
+[node name="Bin" type="Node2D" unique_id=170277610]
+script = ExtResource("1_4a7wl")
+size_cells = Vector2i(4, 2)
+
+[node name="FurnitureWest" type="Polygon2D" parent="." unique_id=794807193]
+texture_repeat = 2
+polygon = PackedVector2Array(6.3999996, 8, 22.4, 8, 22.4, 24, 6.3999996, 24)
+script = ExtResource("2_4emow")
+kind = "furniture"
+
+[node name="FurnitureEast" type="Polygon2D" parent="." unique_id=36042481]
+texture_repeat = 2
+polygon = PackedVector2Array(40, 6.3999996, 56, 6.3999996, 56, 22.4, 40, 22.4)
+script = ExtResource("2_4emow")
+kind = "furniture"

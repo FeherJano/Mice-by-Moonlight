@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_bcqcc"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_kqg8v"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_lbupu"]
+
+[node name="FenceL" type="Node2D" unique_id=218807404]
+script = ExtResource("1_bcqcc")
+size_cells = Vector2i(24, 15)
+
+[node name="WoodenFenceMiddle" type="Line2D" parent="." unique_id=1407057916]
+texture_repeat = 2
+points = PackedVector2Array(320, 224, 48, 224, 16, 192, 16, 64, 64, 16, 288, 16, 352, 80)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_kqg8v")
+kind = "wooden fence"
+
+[node name="WoodenFenceSouth" type="Line2D" parent="." unique_id=713075572]
+texture_repeat = 2
+points = PackedVector2Array(240, 224, 240, 144)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_kqg8v")
+kind = "wooden fence"
+
+[node name="FenceGap" type="Node2D" parent="." unique_id=2071602255]
+position = Vector2(144, 16)
+script = ExtResource("3_lbupu")
+kind = "fence gap"
+exact = true
+
+[node name="Pallet" type="Node2D" parent="." unique_id=1915548837]
+position = Vector2(136, 224)
+script = ExtResource("3_lbupu")
+kind = "pallet"
+exact = true

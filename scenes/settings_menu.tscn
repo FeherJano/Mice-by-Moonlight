@@ -1,0 +1,133 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/settings_menu.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/menu_background.jpg" id="2_bg"]
+
+[node name="SettingsMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="Background" type="TextureRect" parent="."]
+modulate = Color(0.6, 0.55, 0.5, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleRibbon" type="PanelContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"TitleRibbon"
+
+[node name="Title" type="Label" parent="Center/Panel/VBox/TitleRibbon"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="ModeLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "Display mode"
+
+[node name="ModeOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SizeLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "Window size"
+
+[node name="SizeOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ScaleLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "Scale"
+
+[node name="ScaleOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SkillCheckLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "Skill check"
+
+[node name="SkillCheckOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HintsLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "Interaction hints"
+
+[node name="HintsOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WorldSoundsLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "World sounds"
+
+[node name="WorldSoundsOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MusicLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "Music"
+
+[node name="MusicOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="NoteLabel" type="Label" parent="Center/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+autowrap_mode = 3
+
+[node name="BackButton" type="Button" parent="Center/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"

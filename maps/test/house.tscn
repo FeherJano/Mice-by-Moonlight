@@ -1,0 +1,389 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_ve3ff"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2_sxlvo"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="3_nop0a"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4_3fnaa"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_stairs.gd" id="5_7ye1v"]
+
+[node name="HouseGround" type="Node2D" unique_id=284820276]
+script = ExtResource("1_ve3ff")
+size_cells = Vector2i(22, 14)
+indoor = Rect2i(1, 1, 20, 12)
+
+[node name="Furniture" type="Node2D" parent="." unique_id=398258474]
+position = Vector2(16, 176)
+script = ExtResource("2_sxlvo")
+kind = "furniture"
+
+[node name="BrickWallNorthWest1" type="Line2D" parent="." unique_id=131686669]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 88, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallNorth" type="Line2D" parent="." unique_id=1296139151]
+texture_repeat = 2
+points = PackedVector2Array(120, 8, 216, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallNorthEast1" type="Line2D" parent="." unique_id=1350525736]
+texture_repeat = 2
+points = PackedVector2Array(248, 8, 344, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallSouthWest1" type="Line2D" parent="." unique_id=410734098]
+texture_repeat = 2
+points = PackedVector2Array(8, 216, 40, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallSouth" type="Line2D" parent="." unique_id=543304094]
+texture_repeat = 2
+points = PackedVector2Array(104, 216, 248, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallSouthEast" type="Line2D" parent="." unique_id=1538115371]
+texture_repeat = 2
+points = PackedVector2Array(312, 216, 344, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallNorthWest2" type="Line2D" parent="." unique_id=639453410]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 8, 72)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallNorthEast2" type="Line2D" parent="." unique_id=513983962]
+texture_repeat = 2
+points = PackedVector2Array(344, 8, 344, 40)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallEast" type="Line2D" parent="." unique_id=1079592161]
+texture_repeat = 2
+points = PackedVector2Array(344, 72, 344, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallSouthWest2" type="Line2D" parent="." unique_id=1946089211]
+texture_repeat = 2
+points = PackedVector2Array(8, 104, 8, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="InteriorWallNorth" type="Line2D" parent="." unique_id=238486937]
+texture_repeat = 2
+points = PackedVector2Array(120, 24, 120, 72)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+kind = "interior wall"
+
+[node name="InteriorWallSouth" type="Line2D" parent="." unique_id=788441250]
+texture_repeat = 2
+points = PackedVector2Array(120, 136, 120, 200)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+kind = "interior wall"
+
+[node name="WindowNorthWest" type="Node2D" parent="." unique_id=702438700]
+position = Vector2(104, 8)
+script = ExtResource("4_3fnaa")
+kind = "window"
+
+[node name="WindowNorth" type="Node2D" parent="." unique_id=422543594]
+position = Vector2(232, 8)
+script = ExtResource("4_3fnaa")
+kind = "window"
+
+[node name="GeneratorNorthWest1" type="Node2D" parent="." unique_id=2065686437]
+position = Vector2(24, 24)
+script = ExtResource("4_3fnaa")
+
+[node name="GeneratorNorthWest2" type="Node2D" parent="." unique_id=422689559]
+position = Vector2(24, 40)
+script = ExtResource("4_3fnaa")
+
+[node name="WindowNorthEast" type="Node2D" parent="." unique_id=1557004346]
+position = Vector2(344, 56)
+script = ExtResource("4_3fnaa")
+kind = "window"
+
+[node name="Chest" type="Node2D" parent="." unique_id=1085172097]
+position = Vector2(328, 72)
+script = ExtResource("4_3fnaa")
+kind = "chest"
+
+[node name="WindowWest" type="Node2D" parent="." unique_id=2007633975]
+position = Vector2(8, 88)
+script = ExtResource("4_3fnaa")
+kind = "window"
+
+[node name="PalletMiddle1" type="Node2D" parent="." unique_id=1477991585]
+position = Vector2(120, 88)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="PalletMiddle2" type="Node2D" parent="." unique_id=289347290]
+position = Vector2(120, 104)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="PalletMiddle3" type="Node2D" parent="." unique_id=1688290812]
+position = Vector2(120, 120)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="GeneratorSouthEast1" type="Node2D" parent="." unique_id=1978731074]
+position = Vector2(288, 176)
+script = ExtResource("4_3fnaa")
+kind = "generator"
+
+[node name="GeneratorSouthEast2" type="Node2D" parent="." unique_id=972053985]
+position = Vector2(328, 200)
+script = ExtResource("4_3fnaa")
+
+[node name="PalletSouthWest1" type="Node2D" parent="." unique_id=878750235]
+position = Vector2(56, 216)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="PalletSouthWest2" type="Node2D" parent="." unique_id=1110834456]
+position = Vector2(72, 216)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="PalletSouthWest3" type="Node2D" parent="." unique_id=377205379]
+position = Vector2(88, 216)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="@Node2D@30" type="Node2D" parent="." unique_id=678740306]
+position = Vector2(208, 136)
+script = ExtResource("5_7ye1v")
+length = 4
+
+[node name="Upper" type="Node2D" parent="." unique_id=994504131]
+visible = false
+script = ExtResource("1_ve3ff")
+size_cells = Vector2i(22, 14)
+indoor = Rect2i(1, 1, 20, 12)
+level = "upper"
+
+[node name="Furniture" type="Node2D" parent="Upper" unique_id=898385125]
+position = Vector2(288, 64)
+script = ExtResource("2_sxlvo")
+kind = "furniture"
+
+[node name="BrickWallNorthWest" type="Line2D" parent="Upper" unique_id=210474716]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 88, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallNorth" type="Line2D" parent="Upper" unique_id=592068774]
+texture_repeat = 2
+points = PackedVector2Array(120, 8, 216, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallNorthEast1" type="Line2D" parent="Upper" unique_id=1098288244]
+texture_repeat = 2
+points = PackedVector2Array(248, 8, 344, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallSouthWest" type="Line2D" parent="Upper" unique_id=1084937275]
+texture_repeat = 2
+points = PackedVector2Array(8, 216, 152, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallSouthEast1" type="Line2D" parent="Upper" unique_id=363221490]
+texture_repeat = 2
+points = PackedVector2Array(200, 216, 344, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallWest" type="Line2D" parent="Upper" unique_id=1517526392]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 8, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallNorthEast2" type="Line2D" parent="Upper" unique_id=592919405]
+texture_repeat = 2
+points = PackedVector2Array(344, 8, 344, 40)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallEast" type="Line2D" parent="Upper" unique_id=1465815200]
+texture_repeat = 2
+points = PackedVector2Array(344, 72, 344, 152)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="BrickWallSouthEast2" type="Line2D" parent="Upper" unique_id=492089228]
+texture_repeat = 2
+points = PackedVector2Array(344, 184, 344, 216)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="InteriorWallNorth" type="Line2D" parent="Upper" unique_id=1092675714]
+texture_repeat = 2
+points = PackedVector2Array(120, 24, 120, 72)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+kind = "interior wall"
+
+[node name="InteriorWallSouth" type="Line2D" parent="Upper" unique_id=1614264497]
+texture_repeat = 2
+points = PackedVector2Array(120, 136, 120, 200)
+width = 10.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+kind = "interior wall"
+
+[node name="Curtain" type="Line2D" parent="Upper" unique_id=2065429454]
+texture_repeat = 2
+points = PackedVector2Array(24, 152, 104, 152)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+kind = "curtain"
+
+[node name="GlassWallNorthWest" type="Line2D" parent="Upper" unique_id=2112493240]
+texture_repeat = 2
+points = PackedVector2Array(104, 8)
+width = 6.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+kind = "glass"
+
+[node name="GlassWallNorth" type="Line2D" parent="Upper" unique_id=287101663]
+texture_repeat = 2
+points = PackedVector2Array(232, 8)
+width = 6.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+kind = "glass"
+
+[node name="BrickWallNorthEast3" type="Line2D" parent="Upper" unique_id=60726837]
+texture_repeat = 2
+points = PackedVector2Array(344, 56)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_nop0a")
+
+[node name="GeneratorNorthWest" type="Node2D" parent="Upper" unique_id=30205902]
+position = Vector2(24, 24)
+script = ExtResource("4_3fnaa")
+
+[node name="PalletMiddle1" type="Node2D" parent="Upper" unique_id=403764939]
+position = Vector2(120, 88)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="PalletMiddle2" type="Node2D" parent="Upper" unique_id=2093107569]
+position = Vector2(120, 104)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="PalletMiddle3" type="Node2D" parent="Upper" unique_id=550122968]
+position = Vector2(120, 120)
+script = ExtResource("4_3fnaa")
+kind = "pallet"
+
+[node name="Window" type="Node2D" parent="Upper" unique_id=266494314]
+position = Vector2(344, 168)
+script = ExtResource("4_3fnaa")
+kind = "window"
+
+[node name="Chest" type="Node2D" parent="Upper" unique_id=571754833]
+position = Vector2(24, 200)
+script = ExtResource("4_3fnaa")
+kind = "chest"
+
+[node name="GeneratorSouthEast" type="Node2D" parent="Upper" unique_id=543843438]
+position = Vector2(328, 200)
+script = ExtResource("4_3fnaa")

@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_la8bu"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_d4pff"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_jtv6u"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_stairs.gd" id="4_lonfl"]
+
+[node name="Shack" type="Node2D" unique_id=366579810]
+script = ExtResource("1_la8bu")
+size_cells = Vector2i(11, 12)
+indoor = Rect2i(1, 1, 9, 10)
+
+[node name="LogWallNorth" type="Line2D" parent="." unique_id=1398221613]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 168, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_d4pff")
+kind = "log wall"
+
+[node name="LogWallSouthWest" type="Line2D" parent="." unique_id=988548854]
+texture_repeat = 2
+points = PackedVector2Array(8, 184, 72, 184)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_d4pff")
+kind = "log wall"
+
+[node name="LogWallSouthEast1" type="Line2D" parent="." unique_id=391437443]
+texture_repeat = 2
+points = PackedVector2Array(136, 184, 168, 184)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_d4pff")
+kind = "log wall"
+
+[node name="LogWallWest" type="Line2D" parent="." unique_id=736062931]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 8, 184)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_d4pff")
+kind = "log wall"
+
+[node name="LogWallNorthEast" type="Line2D" parent="." unique_id=609661317]
+texture_repeat = 2
+points = PackedVector2Array(168, 8, 168, 56)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_d4pff")
+kind = "log wall"
+
+[node name="LogWallSouthEast2" type="Line2D" parent="." unique_id=2087407047]
+texture_repeat = 2
+points = PackedVector2Array(168, 88, 168, 184)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_d4pff")
+kind = "log wall"
+
+[node name="Generator" type="Node2D" parent="." unique_id=968429393]
+position = Vector2(152, 40)
+script = ExtResource("3_jtv6u")
+
+[node name="Window" type="Node2D" parent="." unique_id=1943815415]
+position = Vector2(168, 72)
+script = ExtResource("3_jtv6u")
+kind = "window"
+
+[node name="@Node2D@10" type="Node2D" parent="." unique_id=742832231]
+position = Vector2(48, 104)
+script = ExtResource("4_lonfl")
+leads_to = "basement"

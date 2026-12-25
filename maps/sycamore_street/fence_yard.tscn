@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_bntb2"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_i5m1p"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_2m07q"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="4_yq2gc"]
+
+[node name="FenceYard" type="Node2D" unique_id=335903509]
+script = ExtResource("1_bntb2")
+size_cells = Vector2i(20, 16)
+
+[node name="WoodenFenceNorthWest1" type="Line2D" parent="." unique_id=2095168412]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 120, 8)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_i5m1p")
+kind = "wooden fence"
+
+[node name="WoodenFenceNorthEast1" type="Line2D" parent="." unique_id=1014682144]
+texture_repeat = 2
+points = PackedVector2Array(168, 8, 312, 8)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_i5m1p")
+kind = "wooden fence"
+
+[node name="WoodenFenceSouthWest1" type="Line2D" parent="." unique_id=1842012456]
+texture_repeat = 2
+points = PackedVector2Array(8, 248, 200, 248)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_i5m1p")
+kind = "wooden fence"
+
+[node name="WoodenFenceNorthWest2" type="Line2D" parent="." unique_id=196996055]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 8, 72)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_i5m1p")
+kind = "wooden fence"
+
+[node name="WoodenFenceNorthEast2" type="Line2D" parent="." unique_id=1241342563]
+texture_repeat = 2
+points = PackedVector2Array(312, 8, 312, 152)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_i5m1p")
+kind = "wooden fence"
+
+[node name="WoodenFenceSouthWest2" type="Line2D" parent="." unique_id=1762169580]
+texture_repeat = 2
+points = PackedVector2Array(8, 104, 8, 248)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_i5m1p")
+kind = "wooden fence"
+
+[node name="PalletNorth1" type="Node2D" parent="." unique_id=1482492356]
+position = Vector2(136, 8)
+script = ExtResource("3_2m07q")
+kind = "pallet"
+
+[node name="PalletNorth2" type="Node2D" parent="." unique_id=934452014]
+position = Vector2(152, 8)
+script = ExtResource("3_2m07q")
+kind = "pallet"
+
+[node name="FenceGap" type="Node2D" parent="." unique_id=1889871518]
+position = Vector2(8, 88)
+script = ExtResource("3_2m07q")
+kind = "fence gap"
+
+[node name="Generator" type="Node2D" parent="." unique_id=851417115]
+position = Vector2(160, 128)
+script = ExtResource("4_yq2gc")
+
+[node name="Hook" type="Node2D" parent="." unique_id=409008643]
+position = Vector2(24, 232)
+script = ExtResource("4_yq2gc")
+kind = "hook"

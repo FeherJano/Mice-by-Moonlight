@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_bkdjo"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2_uhhbw"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_peci2"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="4_tp8sr"]
+
+[node name="Logs" type="Node2D" unique_id=1666582617]
+script = ExtResource("1_bkdjo")
+size_cells = Vector2i(20, 14)
+
+[node name="LogPileNorthWest" type="Node2D" parent="." unique_id=695113880]
+position = Vector2(0, 16)
+script = ExtResource("2_uhhbw")
+kind = "log pile"
+size = Vector2i(7, 1)
+
+[node name="LogPileNorth" type="Node2D" parent="." unique_id=1145471029]
+position = Vector2(144, 16)
+script = ExtResource("2_uhhbw")
+kind = "log pile"
+size = Vector2i(8, 1)
+
+[node name="Rock" type="Node2D" parent="." unique_id=790987387]
+position = Vector2(208, 80)
+script = ExtResource("2_uhhbw")
+
+[node name="LogPileSouth" type="Node2D" parent="." unique_id=111101352]
+position = Vector2(32, 192)
+script = ExtResource("2_uhhbw")
+kind = "log pile"
+size = Vector2i(10, 1)
+
+[node name="LogPileSouthEast" type="Node2D" parent="." unique_id=469262361]
+position = Vector2(224, 192)
+script = ExtResource("2_uhhbw")
+kind = "log pile"
+size = Vector2i(4, 1)
+
+[node name="PalletNorth1" type="Node2D" parent="." unique_id=1883860199]
+position = Vector2(120, 24)
+script = ExtResource("3_peci2")
+kind = "pallet"
+
+[node name="PalletNorth2" type="Node2D" parent="." unique_id=2007779197]
+position = Vector2(136, 24)
+script = ExtResource("3_peci2")
+kind = "pallet"
+
+[node name="PalletSouth" type="Node2D" parent="." unique_id=1009108352]
+position = Vector2(200, 200)
+script = ExtResource("3_peci2")
+kind = "pallet"
+
+[node name="PalletSouthEast" type="Node2D" parent="." unique_id=274173824]
+position = Vector2(216, 200)
+script = ExtResource("3_peci2")
+kind = "pallet"
+
+[node name="Hook" type="Node2D" parent="." unique_id=1431024352]
+position = Vector2(232, 8)
+script = ExtResource("4_tp8sr")
+kind = "hook"
+
+[node name="Generator" type="Node2D" parent="." unique_id=1571218572]
+position = Vector2(80, 112)
+script = ExtResource("4_tp8sr")

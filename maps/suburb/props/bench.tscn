@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_jt2ua"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_hk5n2"]
+
+[node name="Bench" type="Node2D" unique_id=1766116590]
+script = ExtResource("1_jt2ua")
+size_cells = Vector2i(5, 2)
+
+[node name="Seat" type="Polygon2D" parent="." unique_id=1818602392]
+texture_repeat = 2
+polygon = PackedVector2Array(8, 8, 72, 8, 72, 24, 8, 24)
+script = ExtResource("2_hk5n2")
+kind = "furniture"

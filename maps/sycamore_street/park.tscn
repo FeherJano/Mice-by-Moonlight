@@ -1,0 +1,255 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_6nbpb"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="2_0qtk5"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="3_tjigl"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4_aq0xn"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="5_o7mss"]
+
+[node name="Park" type="Node2D" unique_id=1151400306]
+script = ExtResource("1_6nbpb")
+size_cells = Vector2i(56, 48)
+
+[node name="SandboxNorth" type="Node2D" parent="." unique_id=1965271130]
+position = Vector2(96, 96)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(5, 1)
+
+[node name="BenchNorth" type="Node2D" parent="." unique_id=519859917]
+position = Vector2(480, 96)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="BenchNorthEast" type="Node2D" parent="." unique_id=1974078214]
+position = Vector2(576, 96)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="SandboxWest" type="Node2D" parent="." unique_id=423168276]
+position = Vector2(96, 112)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(1, 2)
+
+[node name="SandboxEast" type="Node2D" parent="." unique_id=1871309955]
+position = Vector2(160, 112)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(1, 1)
+
+[node name="Swing" type="Node2D" parent="." unique_id=548887132]
+position = Vector2(240, 112)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="PicnicBenchNorth" type="Node2D" parent="." unique_id=65060309]
+position = Vector2(720, 128)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="SandboxSouthWest" type="Node2D" parent="." unique_id=1004623801]
+position = Vector2(96, 144)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(2, 1)
+
+[node name="SandboxSouthEast" type="Node2D" parent="." unique_id=374571767]
+position = Vector2(144, 144)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(2, 1)
+
+[node name="Slide" type="Node2D" parent="." unique_id=1634561991]
+position = Vector2(256, 160)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(1, 3)
+
+[node name="PicnicTable" type="Node2D" parent="." unique_id=90604686]
+position = Vector2(720, 160)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 2)
+
+[node name="PicnicBenchSouth" type="Node2D" parent="." unique_id=1026880204]
+position = Vector2(720, 208)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="TreeNorth" type="Node2D" parent="." unique_id=1385688695]
+position = Vector2(448, 224)
+script = ExtResource("2_0qtk5")
+kind = "tree"
+
+[node name="TreeEast" type="Node2D" parent="." unique_id=519813049]
+position = Vector2(736, 352)
+script = ExtResource("2_0qtk5")
+kind = "tree"
+
+[node name="TreeWest" type="Node2D" parent="." unique_id=1114486338]
+position = Vector2(192, 480)
+script = ExtResource("2_0qtk5")
+kind = "tree"
+
+[node name="TreeSouthWest" type="Node2D" parent="." unique_id=444149400]
+position = Vector2(64, 544)
+script = ExtResource("2_0qtk5")
+kind = "tree"
+
+[node name="BenchSouthWest" type="Node2D" parent="." unique_id=415981463]
+position = Vector2(128, 640)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="BenchSouth" type="Node2D" parent="." unique_id=2121235852]
+position = Vector2(480, 640)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="BenchSouthEast" type="Node2D" parent="." unique_id=1886535926]
+position = Vector2(640, 640)
+script = ExtResource("2_0qtk5")
+kind = "furniture"
+size = Vector2i(4, 1)
+
+[node name="WoodenFenceWest" type="Line2D" parent="." unique_id=1163790781]
+texture_repeat = 2
+points = PackedVector2Array(136, 360, 248, 360)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "wooden fence"
+
+[node name="WoodenFenceMiddle1" type="Line2D" parent="." unique_id=659852215]
+texture_repeat = 2
+points = PackedVector2Array(296, 360, 392, 360)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "wooden fence"
+
+[node name="WoodenFenceMiddle2" type="Line2D" parent="." unique_id=221414182]
+texture_repeat = 2
+points = PackedVector2Array(392, 360, 392, 520)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "wooden fence"
+
+[node name="HedgeNorthWest1" type="Line2D" parent="." unique_id=764534430]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 120, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "hedge"
+
+[node name="HedgeNorthEast1" type="Line2D" parent="." unique_id=1494274176]
+texture_repeat = 2
+points = PackedVector2Array(776, 8, 888, 8)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "hedge"
+
+[node name="HedgeNorthWest2" type="Line2D" parent="." unique_id=39932968]
+texture_repeat = 2
+points = PackedVector2Array(8, 8, 8, 120)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "hedge"
+
+[node name="HedgeNorthEast2" type="Line2D" parent="." unique_id=824123366]
+texture_repeat = 2
+points = PackedVector2Array(888, 8, 888, 120)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "hedge"
+
+[node name="HedgeSouthWest" type="Line2D" parent="." unique_id=1574948516]
+texture_repeat = 2
+points = PackedVector2Array(8, 648, 8, 760)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "hedge"
+
+[node name="HedgeSouthEast" type="Line2D" parent="." unique_id=1894638941]
+texture_repeat = 2
+points = PackedVector2Array(888, 648, 888, 760)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "hedge"
+
+[node name="TallHedgeEast" type="Line2D" parent="." unique_id=1568870728]
+texture_repeat = 2
+points = PackedVector2Array(584, 488, 776, 488)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "tall hedge"
+
+[node name="TallHedgeMiddle" type="Line2D" parent="." unique_id=1828540047]
+texture_repeat = 2
+points = PackedVector2Array(584, 296, 584, 488)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("3_tjigl")
+kind = "tall hedge"
+
+[node name="PalletWest1" type="Node2D" parent="." unique_id=1220099079]
+position = Vector2(264, 360)
+script = ExtResource("4_aq0xn")
+kind = "pallet"
+
+[node name="PalletWest2" type="Node2D" parent="." unique_id=720021651]
+position = Vector2(280, 360)
+script = ExtResource("4_aq0xn")
+kind = "pallet"
+
+[node name="HookPlaceEast" type="Node2D" parent="." unique_id=1754076221]
+position = Vector2(600, 280)
+script = ExtResource("5_o7mss")
+kind = "hook"
+
+[node name="HookPlaceMiddle" type="Node2D" parent="." unique_id=2013015044]
+position = Vector2(408, 376)
+script = ExtResource("5_o7mss")
+kind = "hook"
+
+[node name="Generator" type="Node2D" parent="." unique_id=492328724]
+position = Vector2(496, 400)
+script = ExtResource("5_o7mss")

@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_y4g2s"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_lwcvk"]
+
+[node name="Picnic" type="Node2D" unique_id=14168172]
+script = ExtResource("1_y4g2s")
+size_cells = Vector2i(6, 7)
+
+[node name="Table" type="Polygon2D" parent="." unique_id=1384303342]
+texture_repeat = 2
+polygon = PackedVector2Array(12.799999, 43.2, 83.2, 43.2, 83.2, 68.8, 12.799999, 68.8)
+script = ExtResource("2_lwcvk")
+kind = "furniture"
+
+[node name="BenchNorth" type="Polygon2D" parent="." unique_id=538266021]
+texture_repeat = 2
+polygon = PackedVector2Array(16, 7.2000003, 80, 7.2000003, 80, 18.4, 16, 18.4)
+script = ExtResource("2_lwcvk")
+kind = "furniture"
+
+[node name="BenchSouth" type="Polygon2D" parent="." unique_id=1847282248]
+texture_repeat = 2
+polygon = PackedVector2Array(16, 93.6, 80, 93.6, 80, 104.799995, 16, 104.799995)
+script = ExtResource("2_lwcvk")
+kind = "furniture"

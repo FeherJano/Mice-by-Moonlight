@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_3yoat"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_1dq8j"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_area.gd" id="3_4oeau"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="4_retv5"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="5_quhs1"]
+
+[node name="Garage" type="Node2D" unique_id=1890278127]
+script = ExtResource("1_3yoat")
+size_cells = Vector2i(15, 13)
+indoor = Rect2i(1, 1, 13, 11)
+
+[node name="BrickWallMiddle" type="Line2D" parent="." unique_id=722406594]
+texture_repeat = 2
+points = PackedVector2Array(72, 200, 8, 200, 8, 8, 232, 8, 232, 56)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_1dq8j")
+
+[node name="BrickWallSouthEast" type="Line2D" parent="." unique_id=1420840931]
+texture_repeat = 2
+points = PackedVector2Array(232, 136, 232, 200, 168, 200)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_1dq8j")
+
+[node name="Car" type="Node2D" parent="." unique_id=609497830]
+position = Vector2(78.4, 51.199997)
+script = ExtResource("3_4oeau")
+kind = "car"
+size = Vector2i(3, 6)
+
+[node name="Locker" type="Node2D" parent="." unique_id=1110377999]
+position = Vector2(184, 24)
+script = ExtResource("4_retv5")
+
+[node name="Furniture" type="Polygon2D" parent="." unique_id=120872168]
+texture_repeat = 2
+polygon = PackedVector2Array(19.2, 170.4, 44.8, 170.4, 44.8, 188, 19.2, 188)
+script = ExtResource("5_quhs1")
+kind = "furniture"

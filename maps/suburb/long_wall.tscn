@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_w2qty"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_mnvpk"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_i268o"]
+
+[node name="LongWall" type="Node2D" unique_id=1228451937]
+script = ExtResource("1_w2qty")
+size_cells = Vector2i(27, 14)
+
+[node name="Brick" type="Line2D" parent="." unique_id=312450786]
+texture_repeat = 2
+points = PackedVector2Array(16, 16, 16, 64, 64, 112, 368, 112, 416, 160, 416, 208)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_mnvpk")
+
+[node name="Window" type="Node2D" parent="." unique_id=1400298958]
+position = Vector2(192, 112)
+script = ExtResource("3_i268o")
+kind = "window"
+exact = true

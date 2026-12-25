@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_p7lbo"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_4np6s"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_e6mew"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_marker.gd" id="4_iv0yl"]
+
+[node name="Rocks" type="Node2D" unique_id=757773608]
+script = ExtResource("1_p7lbo")
+size_cells = Vector2i(21, 18)
+
+[node name="RockNorthWest" type="Polygon2D" parent="." unique_id=1214395148]
+texture_repeat = 2
+polygon = PackedVector2Array(33.6, 8, 60.8, 8, 73.6, 20.8, 73.6, 60.8, 54.399998, 80, 32, 80, 8, 56, 8, 33.6)
+script = ExtResource("2_4np6s")
+
+[node name="RockNorth" type="Polygon2D" parent="." unique_id=804912437]
+texture_repeat = 2
+polygon = PackedVector2Array(121.6, 19.2, 134.4, 6.4, 176, 6.4, 195.2, 25.6, 195.2, 54.4, 163.2, 86.4, 163.2, 182.4, 142.4, 203.2, 121.6, 182.4)
+script = ExtResource("2_4np6s")
+
+[node name="Pallet" type="Node2D" parent="." unique_id=116494854]
+position = Vector2(97.6, 43.2)
+script = ExtResource("3_e6mew")
+kind = "pallet"
+exact = true
+
+[node name="LowRockNorthEast" type="Polygon2D" parent="." unique_id=992220726]
+texture_repeat = 2
+polygon = PackedVector2Array(255.38144, 44.8, 280.4557, 44.8, 292.80002, 57.144325, 292.80002, 69.446236, 279.04626, 83.2, 253.47878, 83.2, 238.40001, 68.12122, 238.40001, 61.781437)
+script = ExtResource("2_4np6s")
+kind = "low rock"
+
+[node name="LowRockSouthWest" type="Polygon2D" parent="." unique_id=574757406]
+texture_repeat = 2
+polygon = PackedVector2Array(32.99872, 200, 51.39966, 200, 67.2, 215.80034, 67.2, 231.18523, 56.785213, 241.6, 33.007774, 241.6, 15.999998, 224.59222, 15.999998, 216.99872)
+script = ExtResource("2_4np6s")
+kind = "low rock"
+
+[node name="Bush" type="Polygon2D" parent="." unique_id=733055182]
+texture_repeat = 2
+polygon = PackedVector2Array(270.63846, 220.8, 300.9715, 220.8, 308.80002, 228.62852, 308.80002, 243.57121, 293.1712, 259.2, 268.34946, 259.2, 254.40001, 245.25056, 254.40001, 237.03845)
+script = ExtResource("2_4np6s")
+kind = "bush"
+
+[node name="GeneratorPlace" type="Node2D" parent="." unique_id=802144972]
+position = Vector2(227.2, 166.4)
+rotation = 0.7853982
+script = ExtResource("4_iv0yl")
+exact = true
+
+[node name="HookPlace" type="Node2D" parent="." unique_id=1588798449]
+position = Vector2(115.2, 153.6)
+rotation = 1.5707964
+script = ExtResource("4_iv0yl")
+kind = "hook"
+exact = true

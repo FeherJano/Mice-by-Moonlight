@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_5pjrr"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_wlte6"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="3_38xgo"]
+
+[node name="PoolYard" type="Node2D" unique_id=1289527160]
+script = ExtResource("1_5pjrr")
+size_cells = Vector2i(27, 19)
+
+[node name="WoodenFenceNorthWest1" type="Line2D" parent="." unique_id=1734923274]
+texture_repeat = 2
+points = PackedVector2Array(160, 16, 48, 16)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_wlte6")
+kind = "wooden fence"
+
+[node name="PicketFenceNorthWest" type="Line2D" parent="."]
+texture_repeat = 2
+points = PackedVector2Array(48, 16, 16, 48)
+width = 6.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_wlte6")
+kind = "picket fence"
+
+[node name="WoodenFenceNorthWest2" type="Line2D" parent="."]
+texture_repeat = 2
+points = PackedVector2Array(16, 48, 16, 112)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_wlte6")
+kind = "wooden fence"
+
+[node name="WoodenFenceSouthWest" type="Line2D" parent="." unique_id=1156017299]
+texture_repeat = 2
+points = PackedVector2Array(16, 192, 16, 256, 48, 288, 384, 288)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_wlte6")
+kind = "wooden fence"
+
+[node name="PicketFenceSouthEast" type="Line2D" parent="."]
+texture_repeat = 2
+points = PackedVector2Array(384, 288, 416, 256)
+width = 6.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_wlte6")
+kind = "picket fence"
+
+[node name="WoodenFenceSouthEast" type="Line2D" parent="."]
+texture_repeat = 2
+points = PackedVector2Array(416, 256, 416, 192)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_wlte6")
+kind = "wooden fence"
+
+[node name="WoodenFenceNorthEast" type="Line2D" parent="." unique_id=139980496]
+texture_repeat = 2
+points = PackedVector2Array(416, 112, 416, 48, 384, 16, 272, 16)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_wlte6")
+kind = "wooden fence"
+
+[node name="Water" type="Polygon2D" parent="." unique_id=1508322725]
+texture_repeat = 2
+polygon = PackedVector2Array(128, 80, 192, 80, 208, 96, 240, 96, 256, 80, 304, 80, 336, 112, 336, 176, 304, 208, 128, 208, 96, 176, 96, 112)
+script = ExtResource("3_38xgo")
+kind = "water"
+
+[node name="Furniture" type="Polygon2D" parent="." unique_id=1495759266]
+texture_repeat = 2
+polygon = PackedVector2Array(166.4, 243.2, 217.6, 243.2, 217.6, 259.2, 166.4, 259.2)
+script = ExtResource("3_38xgo")
+kind = "furniture"

@@ -1,0 +1,152 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_b2bic"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_xnm5u"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_6co8x"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="4_mxjvj"]
+
+[node name="Fountain" type="Node2D" unique_id=1228707451]
+script = ExtResource("1_b2bic")
+size_cells = Vector2i(30, 30)
+
+[node name="HedgeNorthWest" type="Line2D" parent="." unique_id=665838296]
+texture_repeat = 2
+points = PackedVector2Array(184, 16, 80, 16, 16, 80, 16, 184)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_xnm5u")
+kind = "hedge"
+
+[node name="PoleNorthWest" type="Node2D" parent="." unique_id=182332208]
+position = Vector2(89.600006, 89.600006)
+script = ExtResource("3_6co8x")
+kind = "pole"
+exact = true
+
+[node name="FurnitureNorth" type="Polygon2D" parent="." unique_id=318340926]
+texture_repeat = 2
+polygon = PackedVector2Array(206.4, 94.399994, 273.6, 94.399994, 273.6, 110.399994, 206.4, 110.399994)
+script = ExtResource("4_mxjvj")
+kind = "furniture"
+
+[node name="HedgeNorthEast" type="Line2D" parent="." unique_id=449971751]
+texture_repeat = 2
+points = PackedVector2Array(464, 184.00002, 464, 80.000015, 400, 16, 296, 16)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_xnm5u")
+kind = "hedge"
+
+[node name="PoleNorthEast" type="Node2D" parent="." unique_id=2011401976]
+position = Vector2(390.4, 89.600006)
+script = ExtResource("3_6co8x")
+kind = "pole"
+exact = true
+
+[node name="FurnitureEast" type="Polygon2D" parent="." unique_id=642591305]
+texture_repeat = 2
+polygon = PackedVector2Array(385.6, 206.4, 385.6, 273.6, 369.6, 273.6, 369.6, 206.4)
+script = ExtResource("4_mxjvj")
+kind = "furniture"
+
+[node name="HedgeSouthEast" type="Line2D" parent="." unique_id=2021236359]
+texture_repeat = 2
+points = PackedVector2Array(295.99997, 464, 400, 464, 464, 400, 464, 296.00003)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_xnm5u")
+kind = "hedge"
+
+[node name="PoleSouthEast" type="Node2D" parent="." unique_id=1897759642]
+position = Vector2(390.39996, 390.40002)
+script = ExtResource("3_6co8x")
+kind = "pole"
+exact = true
+
+[node name="FurnitureSouth" type="Polygon2D" parent="." unique_id=50110096]
+texture_repeat = 2
+polygon = PackedVector2Array(273.59998, 385.6, 206.4, 385.6, 206.4, 369.6, 273.59998, 369.6)
+script = ExtResource("4_mxjvj")
+kind = "furniture"
+
+[node name="HedgeSouthWest" type="Line2D" parent="." unique_id=801034798]
+texture_repeat = 2
+points = PackedVector2Array(16, 296, 16, 400, 80, 464, 184, 464)
+width = 16.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_xnm5u")
+kind = "hedge"
+
+[node name="PoleSouthWest" type="Node2D" parent="." unique_id=686441127]
+position = Vector2(89.600006, 390.4)
+script = ExtResource("3_6co8x")
+kind = "pole"
+exact = true
+
+[node name="FurnitureWest" type="Polygon2D" parent="." unique_id=875670237]
+texture_repeat = 2
+polygon = PackedVector2Array(94.399994, 273.6, 94.399994, 206.4, 110.399994, 206.4, 110.399994, 273.6)
+script = ExtResource("4_mxjvj")
+kind = "furniture"
+
+[node name="Water" type="Polygon2D" parent="." unique_id=619102018]
+texture_repeat = 2
+polygon = PackedVector2Array(299.1283, 264.49173, 264.49173, 299.1283, 215.50827, 299.1283, 180.8717, 264.49173, 180.8717, 215.50826, 215.50826, 180.8717, 264.49176, 180.87172, 299.1283, 215.50826)
+script = ExtResource("4_mxjvj")
+kind = "water"
+
+[node name="LowRockMiddle1" type="Polygon2D" parent="." unique_id=924131867]
+texture_repeat = 2
+polygon = PackedVector2Array(299.1283, 264.49173, 264.49173, 299.1283, 272.45157, 318.34497, 318.34497, 272.45157)
+script = ExtResource("4_mxjvj")
+kind = "low rock"
+
+[node name="LowRockMiddle2" type="Polygon2D" parent="." unique_id=1445327135]
+texture_repeat = 2
+polygon = PackedVector2Array(264.49173, 299.1283, 215.50827, 299.1283, 207.54845, 318.345, 272.45157, 318.34497)
+script = ExtResource("4_mxjvj")
+kind = "low rock"
+
+[node name="LowRockMiddle3" type="Polygon2D" parent="." unique_id=883081815]
+texture_repeat = 2
+polygon = PackedVector2Array(215.50827, 299.1283, 180.8717, 264.49173, 161.65501, 272.45157, 207.54845, 318.345)
+script = ExtResource("4_mxjvj")
+kind = "low rock"
+
+[node name="LowRockMiddle4" type="Polygon2D" parent="." unique_id=65644052]
+texture_repeat = 2
+polygon = PackedVector2Array(180.8717, 264.49173, 180.8717, 215.50826, 161.65501, 207.54845, 161.65501, 272.45157)
+script = ExtResource("4_mxjvj")
+kind = "low rock"
+
+[node name="LowRockMiddle5" type="Polygon2D" parent="." unique_id=92839925]
+texture_repeat = 2
+polygon = PackedVector2Array(180.8717, 215.50826, 215.50826, 180.8717, 207.54843, 161.65501, 161.65501, 207.54845)
+script = ExtResource("4_mxjvj")
+kind = "low rock"
+
+[node name="LowRockMiddle6" type="Polygon2D" parent="." unique_id=1018683498]
+texture_repeat = 2
+polygon = PackedVector2Array(215.50826, 180.8717, 264.49176, 180.87172, 272.45157, 161.65503, 207.54843, 161.65501)
+script = ExtResource("4_mxjvj")
+kind = "low rock"
+
+[node name="LowRockMiddle7" type="Polygon2D" parent="." unique_id=1558682896]
+texture_repeat = 2
+polygon = PackedVector2Array(264.49176, 180.87172, 299.1283, 215.50826, 318.345, 207.54845, 272.45157, 161.65503)
+script = ExtResource("4_mxjvj")
+kind = "low rock"
+
+[node name="LowRockMiddle8" type="Polygon2D" parent="." unique_id=162855593]
+texture_repeat = 2
+polygon = PackedVector2Array(299.1283, 215.50826, 299.1283, 264.49173, 318.345, 272.45154, 318.345, 207.54845)
+script = ExtResource("4_mxjvj")
+kind = "low rock"

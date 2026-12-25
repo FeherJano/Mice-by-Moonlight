@@ -1,0 +1,67 @@
+class_name MatchMusic
+extends Node
+## The music of a match, quietly under the sounds: a calm loop, and another one while
+## this peer's mouse is being chased, or its cat chases one. Settings: Music.
+
+const LOUDNESS := {"calm": -16.0, "chase": -12.0} ## dB
+const FADE_IN := 1.0 ## Seconds.
+const FADE_OUT := 4.0
+const HUSHED := 14.0 ## dB the calm music goes down as a cat comes near: the heartbeat is what counts then.
+
+var characters: Node
+## The match is over: everything fades.
+var over := false
+
+var _players := {}
+var _share := {"calm": 0.0, "chase": 0.0} # how far each has come in, 0..1
+
+
+func _ready() -> void:
+	for which: String in LOUDNESS:
+		var stream: AudioStreamOggVorbis = load("res://assets/sounds/music_%s.ogg" % which)
+		stream.loop = true
+		var player := AudioStreamPlayer.new()
+		player.stream = stream
+		add_child(player)
+		_players[which] = player
+
+
+## What should play now: "calm", "chase" or "" (nothing).
+func wanted() -> String:
+	var me := characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null
+	if over or me == null or Settings.MUSIC_VOLUMES[Settings.music] <= 0.0:
+		return ""
+	if me.role == Rules.Role.MOUSE:
+		return "chase" if me.in_chase and me.can_move() else "calm"
+	for node in characters.get_children():
+		var mouse := node as PlayerCharacter
+		if mouse.role == Rules.Role.MOUSE and mouse.in_chase and mouse.can_move():
+			return "chase"
+	return "calm"
+
+
+## How strongly this peer's mouse feels a cat near (0 for a cat).
+func _terror() -> float:
+	var me := characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null
+	return TerrorRadius.felt(me.terror) if me and me.role == Rules.Role.MOUSE and me.is_in_play() else 0.0
+
+
+func is_playing(which: String) -> bool:
+	return (_players[which] as AudioStreamPlayer).playing
+
+
+func _process(delta: float) -> void:
+	var now := wanted()
+	for which: String in _players:
+		var player: AudioStreamPlayer = _players[which]
+		var goal := 1.0 if which == now else 0.0
+		_share[which] = move_toward(_share[which], goal, delta / (FADE_IN if goal > 0.0 else FADE_OUT))
+		if _share[which] <= 0.0:
+			if player.playing:
+				player.stop()
+			continue
+		player.volume_db = LOUDNESS[which] + linear_to_db(_share[which] * maxf(Settings.MUSIC_VOLUMES[Settings.music], 0.001))
+		if which == "calm":
+			player.volume_db -= HUSHED * _terror()
+		if not player.playing:
+			player.play()

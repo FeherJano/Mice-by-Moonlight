@@ -1,0 +1,78 @@
+# Mice by Moonlight (folder: Top-view DBD)
+
+Top-down asymmetric chase game on the lines of Dead by Daylight: one cat (killer) hunts mice (survivors). Godot 4.7, GDScript, GL Compatibility, pixel art. The user writes Hungarian: answer in Hungarian. Code, comments and commit messages are English; README.md, TODO.md and docs/ are Hungarian.
+
+## Rules
+- No em dash characters anywhere, only the plain hyphen.
+- Local commits when a task is done. The remote is the public repo github.com/FeherJano/Mice-by-Moonlight (`master`); push only when the user asks. Its branches `old-cpp-prototype` and `FreshStart` are the old C++ game: never change them.
+- `../Legacy/` is the old C++ prototype: leave it alone.
+- Do not touch a running Godot editor or game you did not start.
+- DBD is the model for mechanics and numbers (look a value up when unsure), but map layouts are our own, never copies of DBD maps. Jobs (repair, heal, gate, hook) take DBD's times x 0.7; what decides a chase (speeds, cooldowns, stun, pallet break, cat vault, bloodlust) keeps DBD's full times.
+
+## Design decisions of the user
+- Walls, fences and objects only at multiples of 45 degrees. Irregular terrain (rocks, ponds, bushes) is built of square pixel blocks. Wall ends fit exactly at corners.
+- Each wall type has a thickness and texture that suits it. See-through solid walls (glass, picket fence) short and rare. No wall one can walk through but not see through at all: scraps show behind it, and nothing interactable leans on it.
+- No gap too narrow to walk through. At least 4 free cells before stairs. Every vault is two cells wide, every pallet gap three.
+- Interactable things have no outlines or icons: the sprite shows what it is and from which side it is used. They stand against walls and never melt into them or each other.
+- Collision and sight follow the sprites. Shadows start behind an object, not on it.
+- Hills are 2 high with something on top (generator, hook or chest).
+
+## Saving tokens
+- The docs are long: grep them. `docs/jatekmenet.md` the rules of play, `felepites.md` every file, `fejlesztes.md` tests and scenarios, `palyak.md` maps, `grafika.md`, `botok.md`. Keep them true; README.md stays short.
+- Read parts of the big files (`dev_scenario.gd`, `world_map.gd`, `map_canvas.gd`, `player.gd`), found with grep.
+- While working run only the tests concerned; the whole suite once, before the commit, in the background.
+- Pictures: a few, cropped or scaled down.
+
+## Tests
+```
+python tools/test.py kick locker --map test   # scenarios and unit tests by name; prints only failures
+python tools/test.py unit                     # tests/ (half a minute)
+python tools/test.py                          # everything (about 4 minutes)
+```
+After changing maps, map generators or sizes: `tight_gaps eight_directions wall_joints soft_walls stairs_room map_file`. After changing sight or fog: `sight soft_walls hill locker lookdown`. A new mechanic gets a scenario in `scripts/dev/dev_scenario.gd` and a line in `tools/test.py`.
+
+Godot is `C:\Program Files\Godot\Godot.exe`. After adding a `class_name` script, sprite or sound: `Godot --headless --path . --import`. Pictures of the real game (a window, not headless):
+```
+Godot --path . -- --test=mouse --scenario=showcase --map=test --seed=1 --fog --zoom=2 --shot=OUT.png "--spots=41,31;38,31" --other=-7,-2
+```
+Spots are cells; the mouse stands 3 cells below a spot, the cat at `--other` from it. Files are OUT_1.png and so on. Maps: 0 Pine Hollow, 1 Sycamore Street, -1 random, test, -10 and -11 the chase mode's. Speed: `--scenario=perf`, run alone and with the charger in; compare with the old version by running the two in turns.
+
+## Release
+`python tools/release.py` makes `../Game/` (exe, readme, licences: only what players need, put nothing else there) and `../MiceByMoonlight.zip`. This project is in `Source/`. Their readme is `release/README.txt` (Hungarian and English): keep it true when controls or joining change.
+
+## Where things are
+- `scripts/rules.gd`: every number and enum. Cell 16 px, character radius 0.4 cells.
+- `scripts/game/match_rules.gd`: the server's rules for Space and E. `match_objects.gd`: state of generators, pallets, hooks, gates, and its RPCs.
+- `scripts/player/player.gd`: movement, vaults, health, animation. `player_input.gd`: the owner's input.
+- `scripts/game/fog_of_war.gd` (what is drawn), `sight.gd` (who sees whom), `object_highlights.gd` (above the fog), `auras.gd` (mice seen through walls by mice; `Auras.shows()` also decides which positions the server sends), `sound_board.gd`.
+- Whose eyes: what is shown goes by `Network.view_id()` (a mouse out of the match watches another, `spectator.gd`); input, prediction and "is it me" by `Network.local_character_id()`.
+- What a key does here: `MatchRules._space_use()` and `_interact_use()`, the one check behind both the key and its hint (`scripts/ui/interaction_hints.gd`). A new interaction goes in there with a label; the `hints` scenario presses keys all over the map and compares.
+- Items: numbers per quality in `rules.gd`, use in `MatchRules._items_in_use()`, lying around `ground_items.gd`, `toy_mice.gd`, `flashlights.gd` (the blinding) and `scripts/ui/dazzle_overlay.gd`. Item pictures: `tools/item_sprites.py`. Scenarios `items toy socks flashlight itemrow`.
+- Tutorial: `scripts/game/tutorial.gd` runs the lessons of `tutorial_mouse.gd` and `tutorial_cat.gd` (one Dictionary each) on `maps/tutorial/`; `Network.tutorial`. When a mechanic or a key changes, change its lesson, and what the test player does in `tests/tutorial_test.gd` (`python tools/test.py tutorial_mouse tutorial_cat`).
+- Cheats of a sandbox match: `scripts/game/cheats.gd` (asked for by RPC, done on the server), `scripts/ui/cheat_panel.gd`; ghosts are `PlayerCharacter.ghost`: whatever lets characters touch each other must leave them out. Scenario `cheats`.
+- Infection Tag (a mode; until December 2026 the name of the whole game): `scripts/game/infection.gd` (time, squeaks, catches, end), `PlayerCharacter.turn_into_cat()`: a character's `role` may change in a match, so never keep it. Everyone is a mouse in its lobby, `setup["cat"]` says who begins. Test `infection`; a whole match of bots: `--fixed-fps 60 -- --training=infection --autostart=1 --quit-after=700`.
+- Looks: `scripts/match/skins.gd`, pictures by `tools/skin_sprites.py` (run it again after changing characters in `make_sprites.py`). Keys: `scripts/autoload/key_binds.gd` (a new action gets a row in ACTIONS). Tooltips: `scripts/ui/tips.gd`. Rule book: `scripts/ui/rule_book.gd`: change its text when a mechanic changes. Test `menus`.
+- Being healed holds a mouse (`PlayerCharacter.be_healed()`), running breaks away. Scenario `heal`.
+- Edge of the map: `scripts/map/map_edge.gd` (shader), seen into by `FogOfWar._into_edge()`. Scenarios `edge`, `daze` (`PlayerCharacter.sight`).
+- Loading: `Network._goto()` and `scripts/ui/loading_screen.gd`. The main thread is busy while a map is built: call `LoadTick.tick()` in anything new that takes over 50 ms there.
+- Animated actions: `scripts/player/action_motion.gd` (a table per action: poses, offsets, path, doors, sounds) and `scripts/game/object_motion.gd` (doors, lids, pallets, gate parts, drawn from the actions' progress on every machine). A new timed action gets a row there, not a progress ring. Scenario `motions` checks them; with `--shot=OUT.png --only=PART,..` in a window it films them.
+- The little things that live on the map: `scripts/game/ambience.gd` (what lives where, wind, sounds) and `critter.gd` (behaviour and drawing). Purely cosmetic and local: no bodies, no RPC, nothing for the rules or the bots, and they may only react to characters this peer sees. Scenario `ambience`.
+- `scripts/map/`: `map_generator.gd` (seed to grid), `map_canvas.gd`, `themes/`, `world_map.gd` (drawing, collision, sight bodies), `map_pieces.gd`, `map_hill.gd`, `soft_walls.gd`. Editable map scenes in `maps/`. What draws tufts or bushes needs `SoftWalls.material()` on its node (they sway).
+- `scripts/ai/`: bots and path finding. What a bot wants to do goes through `eight_ways.gd`: only the eight directions of the keys (scenario `eightways`). Difficulty: `bot_skill.gd`; chase planning: `chase_map.gd`, `chase_reader.gd`. After changing how bots chase or flee, measure with `python tools/duel.py` (a pair needs 30+ chases, 2-3 s is noise). `scripts/ui/`: `match_hud.gd`, `match_end.gd` (result and scores), dev menu, skill checks. Scores: `scripts/game/match_stats.gd`.
+- `scripts/autoload/network.gd`: connection and lobby (`lan_finder.gd`: joining by code). Server authoritative (ENet), clients predict their own movement: rules run on the server only, state goes out by RPC.
+- `scripts/match/match_setup.gd`: what the lobby can set (mode, map options, sandbox) and the line-up rules. Bots of the lobby are entries of `Network.players`; send things for a character to `home_peer()`, never to its `peer_id`. `tests/lobby_test.gd` walks from the menu through a match and back.
+- Names: cat and mouse everywhere (not killer, survivor). Nodes of map scenes are named after what they are and where: `InteriorWallNorth`, `PondSouthEast`.
+- `tools/make_sprites.py`, `motion_sprites.py` (moving parts and their poses), `ambient_sprites.py` (critters), `make_sounds.py`, `make_ui.py`: the art and sounds are generated; edit these, not the files they write. Recorded sounds and music: `import_sounds.py`, sources in `assets/sounds/CREDITS.md` (CC0 only).
+
+## Speed
+- Nothing slow in a frame of its own: a `print` can take 15 ms on Windows (use `Network.log_line()`), so can a first `load()` (load with the map: `SpriteBank.warm_up()`).
+- Heavy bot plans ask `ChaseMap.my_turn()` first; work for later goes to `WorkerThreadPool` with copies of what it needs, and is waited for before the map goes.
+- What is off the screen or unchanged is not drawn or computed again. `draw_circle()` and `draw_colored_polygon()` are dear: a texture or `draw_primitive()` for what is drawn every frame.
+
+## GDScript traps
+- `:=` cannot infer from an untyped Variant: give the type.
+- A multi-line boolean inside a lambda needs `\`.
+- A `--script` test cannot use classes that need autoloads; make it a scene (.tscn).
+- Some files have CRLF line endings: keep them.
+
+Next things to do are in TODO.md, one point per conversation.

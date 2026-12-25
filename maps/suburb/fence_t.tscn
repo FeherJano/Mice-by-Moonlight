@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_n0qpt"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_ugysr"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_q6237"]
+
+[node name="FenceT" type="Node2D" unique_id=1025034169]
+script = ExtResource("1_n0qpt")
+size_cells = Vector2i(22, 18)
+
+[node name="WoodenFenceMiddle" type="Line2D" parent="." unique_id=1139472555]
+texture_repeat = 2
+points = PackedVector2Array(224, 16, 64, 16, 16, 64, 16, 272, 336, 272)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_ugysr")
+kind = "wooden fence"
+
+[node name="WoodenFenceSouthEast" type="Line2D" parent="." unique_id=828712626]
+texture_repeat = 2
+points = PackedVector2Array(256, 272, 256, 176)
+width = 8.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_ugysr")
+kind = "wooden fence"
+
+[node name="Pallet" type="Node2D" parent="." unique_id=630564304]
+position = Vector2(16, 152)
+rotation = 1.5707964
+script = ExtResource("3_q6237")
+kind = "pallet"
+exact = true

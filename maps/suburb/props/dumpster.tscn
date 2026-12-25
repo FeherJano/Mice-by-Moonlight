@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_fw6t5"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="2_qna0x"]
+
+[node name="Dumpster" type="Node2D" unique_id=1248451099]
+script = ExtResource("1_fw6t5")
+size_cells = Vector2i(4, 3)
+
+[node name="Container" type="Polygon2D" parent="." unique_id=1858795123]
+texture_repeat = 2
+polygon = PackedVector2Array(4.799999, 8, 59.2, 8, 59.2, 40, 4.799999, 40)
+script = ExtResource("2_qna0x")
+kind = "shed"
