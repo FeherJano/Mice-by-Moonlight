@@ -100,7 +100,7 @@ func _reachable(from: Vector2, entry: Dictionary) -> bool:
 	if entry["on_chest"]:
 		var chest := _chest_under(entry)
 		return chest.is_empty() or MatchObjects.in_front(chest, from)
-	return ScratchMarks._open_line(world, from, entry["at"])
+	return ScratchMarks.open_line(world, from, entry["at"])
 
 
 func _chest_under(entry: Dictionary) -> Dictionary:
@@ -122,7 +122,7 @@ func _free_spot(at: Vector2) -> Vector2:
 			var spot := at + Vector2.from_angle(TAU * k / maxf(ring * 6, 1)) * ring * 13.0
 			if items.values().any(func(entry: Dictionary) -> bool: return entry["at"].distance_to(spot) < 12.0):
 				continue
-			if ring == 0 or ScratchMarks._open_line(world, at, spot):
+			if ring == 0 or ScratchMarks.open_line(world, at, spot):
 				return spot
 	return at
 

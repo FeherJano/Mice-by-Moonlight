@@ -1132,6 +1132,66 @@ def canopy(cells):
 
 # --- Ground decals: flat on the floor, no outline or shadow ------------------------
 
+BLOOD_SIDE = 48  # one drawing in blood_drops.png
+BLOOD_SIZES = [8.0, 12.0, 16.0, 21.0]  # about how far a spot of each row reaches from its middle
+
+
+def blood_drops():
+    """What a hurt mouse leaves on the ground: a row for each size, in it six shapes: two
+    puddles, a long smear, a burst with drops flying off, a bunch of small ones, a crescent."""
+    side, looks = BLOOD_SIDE, 6
+    img = np.zeros((side * len(BLOOD_SIZES), side * looks, 4), dtype=np.uint8)
+    for row, size in enumerate(BLOOD_SIZES):
+        for look in range(looks):
+            roll = lambda k, n: _hash(k + look * 17, n + row * 31, 41)
+            turn = roll(0, 0) * math.tau
+            blobs = []
+
+            def blob(along, across, r):
+                blobs.append((math.cos(turn) * along - math.sin(turn) * across,
+                              math.sin(turn) * along + math.cos(turn) * across, max(r, 1.2)))
+            if look in (0, 1):  # a puddle with bays
+                blob(0, 0, size * 0.66)
+                for k in range(1, 7):
+                    a = (k + roll(k, 1) * 0.8) / 6 * math.tau
+                    blob(math.cos(a) * size * 0.45, math.sin(a) * size * 0.45, size * (0.25 + roll(k, 2) * 0.25))
+            elif look == 2:  # dragged along
+                for k in range(7):
+                    blob((k / 6 * 1.3 - 0.62) * size, (roll(k, 1) - 0.5) * size * 0.3, size * (0.45 - k * 0.045))
+            elif look == 3:  # burst
+                blob(0, 0, size * 0.5)
+                for k in range(1, 9):
+                    a = (k + roll(k, 1) * 0.7) / 8 * math.tau
+                    for step in range(3):
+                        d = size * (0.45 + step * (0.16 + roll(k, 2) * 0.12))
+                        blob(math.cos(a) * d, math.sin(a) * d, size * (0.17 - step * 0.035))
+            elif look == 4:  # several beside each other
+                for k in range(1, 7):
+                    a = roll(k, 1) * math.tau
+                    d = size * (0.25 + roll(k, 2) * 0.6)
+                    blob(math.cos(a) * d, math.sin(a) * d, size * (0.16 + roll(k, 3) * 0.26))
+            else:  # crescent
+                for k in range(8):
+                    a = (k / 7 - 0.5) * 3.4
+                    blob(math.cos(a) * size * 0.6 - size * 0.25, math.sin(a) * size * 0.6, size * (0.2 + 0.18 * math.cos(a)))
+            for k in range(10, 14):  # and always a few drops round it
+                a = roll(k, 1) * math.tau
+                d = size * (0.85 + roll(k, 2) * 0.2)
+                blob(math.cos(a) * d, math.sin(a) * d, 1.2 + roll(k, 3) * size * 0.06)
+            for y in range(side):
+                for x in range(side):
+                    px, py = x + 0.5 - side / 2, y + 0.5 - side / 2
+                    # Pixels to the edge of the nearest blob: the rim is as thin on a large spot as on a small one.
+                    inside = max(r - math.hypot(px - bx, py - by) for bx, by, r in blobs)
+                    if inside <= 0.0:
+                        continue
+                    colour = (150, 18, 24, 225) if inside < 1.3 else (112, 9, 15, 235) if inside < 4.5 else (88, 6, 12, 240)
+                    if 1.8 < inside < 4.5 and _hash(x + look * side, y + row * side, 43) > 0.96:
+                        colour = (206, 70, 66, 240)  # a glint
+                    img[y + row * side, x + look * side] = colour
+    return Image.fromarray(img)
+
+
 def blood_pool():
     """A dark red pool around a hook (40 x 40, its middle on the hook), uneven
     and splashed, so a hook is easy to spot."""
@@ -1260,6 +1320,7 @@ def main():
     ground_detail().save(os.path.join(OUT, "ground", "grass.png"))
     os.makedirs(os.path.join(OUT, "decals"), exist_ok=True)
     blood_pool().save(os.path.join(OUT, "decals", "blood_pool.png"))
+    blood_drops().save(os.path.join(OUT, "decals", "blood_drops.png"))
     worn_spot().save(os.path.join(OUT, "decals", "worn_spot.png"))
     worn_wide(True).save(os.path.join(OUT, "decals", "worn_wide_h.png"))
     worn_wide(False).save(os.path.join(OUT, "decals", "worn_wide_v.png"))

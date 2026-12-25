@@ -30,7 +30,6 @@ extends CharacterBody2D
 
 const CAT_COLOR := Color(0.9, 0.2, 0.2)
 const MOUSE_COLOR := Color(0.3, 0.85, 0.35)
-const DYING_COLOR := Color(1.0, 0.6, 0.2)
 const HOOKED_COLOR := Color(0.9, 0.2, 0.2)
 const STUN_COLOR := Color(1.0, 0.95, 0.3)
 const SWIPE_COLOR := Color(1.0, 0.85, 0.85, 0.7)
@@ -976,16 +975,45 @@ func cooldown_speed_factor() -> float:
 	return lerpf(_cooldown_slowdown, 1.0, (done - Rules.COOLDOWN_HOLD) / (1.0 - Rules.COOLDOWN_HOLD))
 
 
+## A bot moves it (one of the lobby, or switched on in the dev menu).
+func played_by_bot() -> bool:
+	return is_bot or _input.bot or _input.cat_brain != null
+
+
+## Cells from this cat's middle to the farthest middle of a mouse it can hit.
+func hit_reach() -> float:
+	return Rules.PLAYER_RADIUS + (Rules.ATTACK_REACH + Rules.PLAYER_RADIUS if played_by_bot() \
+		else Rules.PLAYER_ATTACK_REACH + Rules.MOUSE_HIT_RADIUS)
+
+
+## Is the middle of a mouse, `offset` from here, where the blow goes?
+func _strikes(offset: Vector2) -> bool:
+	return offset.length() <= (Rules.PLAYER_RADIUS * 2.0 + Rules.ATTACK_REACH) * Rules.CELL_SIZE \
+		and absf(rad_to_deg(facing.angle_to(offset))) <= Rules.ATTACK_ARC / 2.0
+
+
+## A person's blow, which only has to touch the rim of the mouse, but not through a wall.
+func _grazes(mouse: PlayerCharacter) -> bool:
+	var offset := mouse.position - position
+	var rim := Rules.MOUSE_HIT_RADIUS * Rules.CELL_SIZE
+	if offset.length() > hit_reach() * Rules.CELL_SIZE:
+		return false
+	var wide := asin(minf(rim / maxf(offset.length(), 0.01), 1.0))
+	if absf(facing.angle_to(offset)) > deg_to_rad(Rules.PLAYER_ATTACK_ARC) / 2.0 + wide:
+		return false
+	var world := get_tree().get_first_node_in_group(WorldMap.GROUP) as WorldMap
+	return world == null or ScratchMarks.open_line(world, position, mouse.position)
+
+
 ## The nearest mouse that can be hit, in front of the cat and within reach.
 func _mouse_in_reach() -> PlayerCharacter:
 	var best: PlayerCharacter = null
-	var reach := (Rules.PLAYER_RADIUS * 2.0 + Rules.ATTACK_REACH) * Rules.CELL_SIZE
 	for node in get_parent().get_children():
 		var other := node as PlayerCharacter
 		if other == self or not other.can_be_hit():
 			continue
 		var offset := other.position - position
-		if offset.length() > reach or absf(rad_to_deg(facing.angle_to(offset))) > Rules.ATTACK_ARC / 2.0:
+		if not _strikes(offset) and (played_by_bot() or not _grazes(other)):
 			continue
 		if best == null or offset.length() < position.distance_to(best.position):
 			best = other
@@ -1323,7 +1351,7 @@ func view_range() -> float:
 	return whole if sight >= 1.0 else lerpf(minf(Rules.CAT_NEAR_SIGHT, whole), whole, sight)
 
 
-## Server: a pallet hit this cat on the head: it hardly sees for a while.
+## Server: a pallet hit this cat on the head, or a mouse broke free: it hardly sees for a while.
 func daze() -> void:
 	_dazed_for = 0.0
 	sight = 0.0
@@ -1448,7 +1476,8 @@ func _ride(delta: float) -> void:
 	if _wiggle >= 1.0:
 		var cat := carried_by
 		cat.release_carried()
-		cat.stun(Rules.WIGGLE_STUN_TIME)
+		cat.stun(Rules.PALLET_STUN_TIME) # as a pallet does
+		cat.daze()
 		did.emit("wiggle free")
 
 
@@ -1770,15 +1799,13 @@ func _draw() -> void:
 	_draw_sprite()
 	if role == Rules.Role.CAT and _animation() == "strike":
 		_draw_claw_marks()
-	if role == Rules.Role.MOUSE and health in [Rules.Health.INJURED, Rules.Health.DYING]:
-		draw_arc(_shift, radius * 1.15, 0.0, TAU, 24, Color(DYING_COLOR, 0.55), 1.0) # bleeding
 
 
 ## Where the claws went, as far as they reach: three streaks across what is in front of it,
 ## behind the paw; a lunge has them all the time.
 func _draw_claw_marks() -> void:
-	var reach := (Rules.PLAYER_RADIUS * 2.0 + Rules.ATTACK_REACH) * Rules.CELL_SIZE
-	var half := deg_to_rad(Rules.ATTACK_ARC) / 2.0
+	var reach := hit_reach() * Rules.CELL_SIZE
+	var half := deg_to_rad(Rules.ATTACK_ARC if played_by_bot() else Rules.PLAYER_ATTACK_ARC) / 2.0
 	var until := clampf((_strike - 0.08) / 0.12, 0.0, 1.0)
 	var fade := 1.0 - maxf(_follow, 0.0) / FOLLOW[-1][0]
 	if until <= 0.0:

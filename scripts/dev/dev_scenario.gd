@@ -3111,7 +3111,8 @@ func _hook() -> void:
 		wiggled += await _seconds(0.2)
 	input.direction = Vector2.ZERO
 	_check("wiggled free in %.1f s, cat stunned" % wiggled, _mouse.carried_by == null and _cat.posture == Rules.Posture.STUNNED)
-	await _seconds(Rules.WIGGLE_STUN_TIME + 0.2)
+	_check("and as dazed as by a pallet", _cat.sight < 0.5 and _cat._stun_left > Rules.PALLET_STUN_TIME - 0.5)
+	await _seconds(Rules.PALLET_STUN_TIME + 0.2)
 
 	await _down_and_hook(hook_spot)
 	_check("third hook kills", _mouse.health == Rules.Health.DEAD)
@@ -3162,7 +3163,7 @@ func _carry() -> void:
 		along = [minf(along[0], share.dot(way)), maxf(along[1], share.dot(way))]
 		across = maxf(across, absf(share.dot(way.orthogonal())))
 	_check("pulled %d times, with pauses" % pulls.size(), pulls.size() >= 6 and rests > 10)
-	_check("each a quarter of its speed", pulls.keys().all(func(pull: Vector2) -> bool: return is_equal_approx(pull.length(), Rules.WIGGLE_PULL)))
+	_check("each %d%% of its speed" % roundi(Rules.WIGGLE_PULL * 100.0), pulls.keys().all(func(pull: Vector2) -> bool: return is_equal_approx(pull.length(), Rules.WIGGLE_PULL)))
 	_check("it keeps going its way: %.2f to %.2f of its speed" % along, along[0] >= 1.0 - Rules.WIGGLE_PULL - 0.01 and along[1] <= 1.0 + Rules.WIGGLE_PULL + 0.01)
 	_check("and is dragged aside (%.2f)" % across, across > 0.1)
 	cat_input.direction = Vector2.ZERO
@@ -4128,6 +4129,49 @@ func _see_out_of_lockers(locker: Dictionary) -> void:
 	_check("looks out all around: sees %d of 48 spots, %d beside or behind its door, %d missed" % [seen, behind, wrong], wrong == 0 and seen > 4 and (behind > 0 or open_behind == 0))
 
 
+## Blood on the move, however slowly, rarer than scratch marks; larger spots, and more of them, from a mouse that is down.
+## With --shot pictures of both trails.
+func _bleeds(tracks: ScratchMarks) -> void:
+	var input: PlayerInput = _mouse.get_node("Input")
+	var start := _open_strip(-2, 24)
+	var drops := {}
+	for how: String in ["run", "walk", "crouch", "crawl"]:
+		_mouse.health = Rules.Health.DYING if how == "crawl" else Rules.Health.INJURED
+		_mouse.bleed_left = Rules.DYING_TIME
+		_mouse.position = start
+		input.set_process(false) # (apply_view() gives it back to the keyboard)
+		input.direction = Vector2.RIGHT
+		input.run = how == "run"
+		input.crouch = how == "crouch"
+		await _seconds(0.3)
+		tracks.clear()
+		await _seconds(2.0)
+		drops[how] = tracks.count(ScratchMarks.Kind.POOL if how == "crawl" else ScratchMarks.Kind.BLOOD)
+		if how == "run":
+			drops["scratches"] = tracks.count(ScratchMarks.Kind.SCRATCH)
+		var before := Network.controlled_id
+		Network.controlled_id = _cat.peer_id
+		_cat.position = _mouse.position + Vector2(0, 1.5) * Rules.CELL_SIZE
+		_cat.facing = Vector2.LEFT
+		_cat.get_node("Input").aim = Vector2.LEFT
+		_game.apply_view()
+		await _hud_shot("blood_" + how, 0.15)
+		Network.controlled_id = before
+		_game.apply_view()
+	var watching := Network.controlled_id
+	for eyes: PlayerCharacter in [_mouse, _cat]:
+		Network.controlled_id = eyes.peer_id
+		await _seconds(0.2)
+		_check("%s sees the blood%s" % [Rules.role_name(eyes.role), ", but no scratch marks" if eyes == _mouse else " and the scratch marks"],
+			tracks.visible and tracks._shows_scratches == (eyes == _cat))
+	Network.controlled_id = watching
+	input.direction = Vector2.ZERO
+	input.run = false
+	input.crouch = false
+	_check("drops in two seconds: %s" % drops, drops["run"] >= 3 and drops["run"] < drops["scratches"] * 0.6
+		and absi(drops["walk"] - drops["run"]) <= 1 and absi(drops["crouch"] - drops["run"]) <= 1 and drops["crawl"] > drops["run"])
+
+
 ## Bloodlust, blood, crows and the hatch (the mouse jumps in; then a new hatch
 ## opening the cat closes).
 func _extras() -> void:
@@ -4149,12 +4193,17 @@ func _extras() -> void:
 	await _seconds(2.0)
 	_check("an injured mouse bleeds while standing (%d drops)" % tracks.count(ScratchMarks.Kind.BLOOD),
 		tracks.count(ScratchMarks.Kind.BLOOD) > 0)
+	await _bleeds(tracks)
 	_mouse.health = Rules.Health.HEALTHY
 
 	var markers: WorldMarkers = _game.get_node("WorldMarkers")
 	_mouse.position = spot + Vector2(0, 3.0 * Rules.CELL_SIZE) # a step: the idle time starts now
 	await _frames(2)
-	await _seconds(Rules.CROW_IDLE_TIME + 1.0)
+	Engine.time_scale = 6.0
+	await _seconds(Rules.CROW_IDLE_TIME - 5.0)
+	_check("no crows yet", markers.crow_count() == 0)
+	await _seconds(6.0)
+	Engine.time_scale = 1.0
 	_check("crows after %.0f s standing still" % Rules.CROW_IDLE_TIME, markers.crow_count() > 0)
 
 	_check("no hatch with one mouse and no generator done", _objects.hatch_state == MatchObjects.HatchState.HIDDEN)
@@ -4280,10 +4329,23 @@ func _attack() -> void:
 	await _frames(2)
 	input.attack_presses += 1
 	await _seconds(Rules.ATTACK_WINDUP * 0.5)
-	_mouse.position += Vector2(0, 1.1 * Rules.CELL_SIZE) # a sidestep during the wind-up
+	_mouse.position += Vector2(0, 2.0 * Rules.CELL_SIZE) # a sidestep during the wind-up
 	await _seconds(0.4)
 	_check("a sidestep at the last moment dodges", _mouse.health == Rules.Health.HEALTHY)
 	await _seconds(Rules.ATTACK_MISS_COOLDOWN)
+
+	# A person hits more easily than a bot, which has to strike the mouse's middle.
+	var cat_input: PlayerInput = _cat.get_node("Input")
+	for how: Array in [[2.1, 0.0], [1.4, 1.0], [2.6, 0.0], [0.6, 2.0]]: # so far ahead and aside
+		_mouse.position = spot + Vector2(how[0], how[1]) * Rules.CELL_SIZE
+		_cat.position = spot
+		_cat.facing = Vector2.RIGHT
+		var by_hand := _cat._mouse_in_reach() == _mouse
+		cat_input.cat_brain = CatBrain.new(_cat, cat_input, CatBrain.Style.BALANCED)
+		var by_bot := _cat._mouse_in_reach() == _mouse
+		cat_input.cat_brain = null
+		_check("%.1f ahead, %.1f aside: a person %s, a bot misses" % [how[0], how[1], "hits" if by_hand else "misses"],
+			by_hand == (how[0] == 2.1 or how[1] == 1.0) and not by_bot)
 
 	_cat.position = spot
 	_mouse.position = spot - Vector2(2.0 * Rules.CELL_SIZE, 0) # right behind the cat
@@ -4841,10 +4903,6 @@ func _daze() -> void:
 		return far
 	await _seconds(0.3)
 	_check("it sees far", _cat.sight == 1.0 and _cat.view_range() == Rules.CAT_VIEW_DISTANCE)
-	_cat.stun(Rules.WIGGLE_STUN_TIME)
-	await _seconds(0.1)
-	_check("a wiggle stun leaves its eyes alone", _cat.sight == 1.0)
-	await _seconds(Rules.WIGGLE_STUN_TIME)
 	var pallet: Dictionary = _objects.pallets[0]
 	_mouse.position = pallet["center"] - pallet["across"] * 1.3 * Rules.CELL_SIZE
 	_cat.position = pallet["center"]

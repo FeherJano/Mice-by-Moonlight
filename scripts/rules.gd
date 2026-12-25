@@ -63,6 +63,12 @@ const LEDGE := 7.0
 # COOLDOWN_HOLD of the cooldown, then the speed climbs back to full by its end.
 const ATTACK_REACH := 1.0 ## Cells between the edges of the cat and the mouse.
 const ATTACK_ARC := 50.0 ## Degrees, centred on where the cat looks.
+## A cat that a person plays hits more easily: a longer and wider blow, and the mouse counts as
+## larger than it is (it is enough to touch its rim). For a bot the mouse's middle must be within
+## ATTACK_REACH and ATTACK_ARC.
+const PLAYER_ATTACK_REACH := 1.2
+const PLAYER_ATTACK_ARC := 60.0
+const MOUSE_HIT_RADIUS := 0.6 ## Cells; only for blows, it still fits through where it did (PLAYER_RADIUS).
 ## The blow only lands after this wind-up: a mouse that sidesteps out of the narrow
 ## arc at the last moment dodges it.
 const ATTACK_WINDUP := 0.12
@@ -144,7 +150,7 @@ const PALLET_WIDTH := 20.0
 ## A cat this close to a dropping pallet's middle line (cells) is stunned.
 const PALLET_STUN_REACH := 2.0
 const PALLET_DROP_TIME := 0.3
-const PALLET_STUN_TIME := 2.0
+const PALLET_STUN_TIME := 2.0 ## Also when a mouse wiggles free.
 const PALLET_BREAK_TIME := 2.6
 const GENERATOR_COUNT := 7
 const GENERATOR_TIME := 90.0 * 0.7 ## One mouse alone.
@@ -176,11 +182,10 @@ const HOOK_TIME := 1.2
 const CARRY_SPEED := 0.7 ## Cat speed multiplier while carrying a mouse (slower than a running mouse).
 ## A wiggling mouse pulls the cat that walks with it to a random side, again and again: this
 ## much of its speed is added that way, for so many seconds, with such pauses (from, to).
-const WIGGLE_PULL := 0.25
+const WIGGLE_PULL := 0.4
 const WIGGLE_PULL_TIME := [0.35, 0.6]
 const WIGGLE_PULL_PAUSE := [0.2, 0.45]
 const WIGGLE_TIME := 16.0 * 0.7 ## Wiggling (alternating A and D) this long frees a carried mouse.
-const WIGGLE_STUN_TIME := 1.5
 const HOOK_STAGE_TIME := 60.0 * 0.7 ## Each of the two hook stages.
 const HOOKS_TO_SACRIFICE := 3 ## The third hook kills at once.
 
@@ -255,12 +260,15 @@ const SCRATCH_SPEED := 0.8 ## Running means at least this share of MOUSE_RUN_SPE
 # A hit, a stun, breaking a pallet or losing the chase resets it.
 const BLOODLUST_TIMES := [15.0, 25.0, 35.0]
 const BLOODLUST_BONUS := [0.2 * 2.5, 0.4 * 2.5, 0.6 * 2.5]
-# Blood: injured, dying or carried mice drip blood only the cat sees.
-const BLOOD_INTERVAL := 0.6
+# Blood: injured, dying or carried mice drip blood, which everyone sees. Seconds between two drops:
+# on the move (however slowly; much rarer than scratch marks), standing still, and down.
+const BLOOD_INTERVAL := 0.42
+const BLOOD_INTERVAL_STILL := 0.8
+const BLOOD_INTERVAL_DOWN := 0.3
 const BLOOD_TIME := 7.0
 # Crows: a mouse standing still too long (not working on anything) startles crows,
 # which everyone sees. Our own values.
-const CROW_IDLE_TIME := 30.0
+const CROW_IDLE_TIME := 120.0
 const CROW_REPEAT := 4.0
 const CROW_SHOW_TIME := 3.0
 const CROW_MOVE := 1.0 ## Moving less than this many cells counts as standing still.

@@ -102,10 +102,9 @@ class Sprint extends Habit:
 			return false
 		if brain._cat and brain._cat.attacking:
 			return true
-		return brain._cat_distance() < last_moment(brain.skill["reaction"])
+		return brain._cat_distance() < last_moment(brain.skill["reaction"], brain._cat.hit_reach() if brain._cat else Rules.ATTACK_REACH + 2.0 * Rules.PLAYER_RADIUS)
 
-	static func last_moment(reaction: float) -> float:
-		var reach: float = Rules.ATTACK_REACH + 2.0 * Rules.PLAYER_RADIUS
+	static func last_moment(reaction: float, reach: float) -> float:
 		var gain := maxf(Rules.CAT_SPEED * Rules.LUNGE_SPEED - Rules.MOUSE_RUN_SPEED * Rules.PERK_SPRINT_SPEED, 0.0) * Rules.LUNGE_TIME
 		return reach + gain + Rules.CAT_SPEED * (reaction + 0.15)
 

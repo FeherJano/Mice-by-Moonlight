@@ -91,6 +91,25 @@ static func picture(texture: Texture2D, tip := "", side := 24.0) -> TextureRect:
 	return shown
 
 
+## A small frame with `texture` in it, or empty, for the line-up.
+static func slot(texture: Texture2D, tip: String) -> Control:
+	var frame := PanelContainer.new()
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color(UITheme.BROWN, 0.16)
+	look.border_color = Color(UITheme.BROWN, 0.6)
+	look.set_border_width_all(1)
+	look.set_content_margin_all(2)
+	frame.add_theme_stylebox_override("panel", look)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.custom_minimum_size = Vector2.ONE * 30.0
+	frame.tooltip_text = tip
+	if texture:
+		var shown := picture(texture, "", 26.0)
+		shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(shown)
+	return frame
+
+
 static func perk_tip(perk: Perks.Perk) -> String:
 	return "%s (%s)\n%s" % [Perks.title(perk), Perks.ABOUT[perk][1], Tips.broken(Perks.text(perk))]
 

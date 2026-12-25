@@ -265,14 +265,16 @@ func _make_row(id: int, entry: Dictionary) -> Control:
 	return box
 
 
-## What the mice of one's own side bring, for all of them to see.
+## What those of one's own side bring, for all of them to see: the perk, and beside it a mouse's
+## item (an empty slot if it brings none, as a bot does).
 func _add_loadout(row: HBoxContainer, id: int) -> void:
 	var seen := Network.loadout_seen(id)
 	if seen.is_empty():
 		return
-	row.add_child(LoadoutPicker.picture(Perks.icon(seen["perk"]), LoadoutPicker.perk_tip(seen["perk"])))
-	if seen["item"] != Rules.Item.NONE:
-		row.add_child(LoadoutPicker.picture(LoadoutPicker.item_icon(seen["item"]), LoadoutPicker.item_tip(seen["item"])))
+	row.add_child(LoadoutPicker.slot(Perks.icon(seen["perk"]), LoadoutPicker.perk_tip(seen["perk"])))
+	if Network.players[id]["role"] == Rules.Role.MOUSE:
+		var item: int = seen["item"]
+		row.add_child(LoadoutPicker.slot(LoadoutPicker.item_icon(item), "Brings no item" if item == Rules.Item.NONE else LoadoutPicker.item_tip(item)))
 
 
 ## Infection Tag: the host is the cat if it likes, the others ask, and the host lets them.

@@ -109,13 +109,13 @@ From the first open gate on the [b]collapse[/b] begins: whoever is still on the 
 
 [b]The hatch:[/b] if only one mouse is left, a hatch opens somewhere. {vault} beside it, and you are out. If the cat closes it, the gates get power and the collapse begins.""",
 
-	"Injured, down, hooked": """A mouse can take one hit: it is [b]injured[/b], moans and leaves blood, but gets a burst of speed for {boost}. The second hit brings it [b]down[/b].
+	"Injured, down, hooked": """A mouse can take one hit: it is [b]injured[/b], moans and leaves blood that everyone sees, but gets a burst of speed for {boost}. The second hit brings it [b]down[/b].
 
 [b]Healing:[/b] hold {interact} beside an injured mouse or one on the ground. It takes {heal}. Whoever is healed is held still, but can break away at any time with {run}. What is healed already stays.
 
 [b]On the ground[/b] you can only crawl, and after {bleed} in all you bleed out.
 
-[b]On the cat's shoulder[/b] press {move_left} and {move_right} by turns: you pull the cat off its way, and after {wiggle} you are free.
+[b]On the cat's shoulder[/b] press {move_left} and {move_right} by turns: you pull the cat off its way, and after {wiggle} you are free, and the cat is stunned as by a pallet.
 
 [b]On the hook:[/b]
   - First hook: wait for your friends. You may try to get off by yourself (hold {interact}), {tries} times, but it works only {chance} times in a hundred, and every try costs {cost}.
@@ -149,7 +149,7 @@ In the match the picture of your perk is at the bottom right. If it has to rest,
 
 [b]{vault}[/b] does everything else, with what you look at: pick up a mouse on the ground, hang it on a hook, break a pallet, kick a generator, search a locker, climb through a window, close the hatch.
 
-[b]Finding them:[/b] tracks of running mice, blood of injured ones, crows, and loud noises, which show you where they came from: medium and fast vaults, falling pallets, failed skill checks, rushing in or out of a locker. You also hear generators that are being repaired.
+[b]Finding them:[/b] tracks of running mice, blood of injured ones (they leave it walking and creeping, too, and far more when they are down), crows, and loud noises, which show you where they came from: medium and fast vaults, falling pallets, failed skill checks, rushing in or out of a locker. You also hear generators that are being repaired.
 
 [b]Kicking a generator[/b] takes {kick_loss}% off at once, and it goes on losing until a mouse takes hold of it again.
 
