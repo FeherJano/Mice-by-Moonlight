@@ -18,7 +18,7 @@ import motion_sprites as motion
 ## Heads that are drawn by themselves around the middle: where they are on the body.
 HEADS = {"cat_head": 20.0, "cat_licking": 20.0}
 ## Drawn with the head at the other end: patches are turned round there.
-TURNED = ("mouse_hang", "mouse_struggle", "mouse_hang_bad", "mouse_impaled", "mouse_hook_death")
+TURNED = ("mouse_hang", "mouse_struggle", "mouse_hang_bad", "mouse_impaled", "mouse_hook_death", "mouse_hook_dead")
 
 
 def hooded(x, y):

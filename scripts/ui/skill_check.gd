@@ -18,14 +18,14 @@ enum Result { FAIL, GOOD, GREAT } # same values as MatchRules.Result
 const WARNING_TIME := 0.45
 const DROPPED_MSEC := 400
 const RING_RADIUS := 46.0
-const RING_PERIOD := 1.1 ## Seconds per sweep at speed 1.
+const RING_PERIOD := 1.1 ## Seconds per sweep.
 const RING_ZONE := 50.0 ## Degrees.
 const RING_GREAT := 12.0
 const ARROWS_COUNT := 4
 const ARROWS_TIME := 2.6
 const ARROWS_GREAT_SHARE := 0.55 ## Finished within this share of the time: great.
 const SLIDER_WIDTH := 260.0
-const SLIDER_PASS := 0.75 ## Seconds per pass at speed 1.
+const SLIDER_PASS := 0.75 ## Seconds per pass.
 const SLIDER_ZONE := 40.0
 const SLIDER_GREAT := 10.0
 const COLOR_FRAME := Color(1, 1, 1, 0.85)
@@ -41,7 +41,7 @@ static var _released_frame := -1
 static var _dropped_at := -DROPPED_MSEC
 
 var _kind := Kind.RING
-var _speed := 1.0
+var _zone := 1.0 # how much of the usual there is to hit (the arrows: time to type them)
 var _answer: Callable
 var _time := 0.0
 var _zone_start := 0.0
@@ -61,12 +61,12 @@ func _ready() -> void:
 	visible = false
 
 
-## Starts a check; `answer` is called once with a Result.
-func start(kind: int, speed: float, answer: Callable) -> void:
+## Starts a check; `answer` is called once with a Result. `zone`: 1 as usual, less is harder.
+func start(kind: int, zone: float, answer: Callable) -> void:
 	if active:
 		_finish(Result.FAIL) # a new check replaces an unanswered one
 	_kind = kind
-	_speed = speed
+	_zone = zone
 	_answer = answer
 	_time = -WARNING_TIME
 	_typed = 0
@@ -116,13 +116,13 @@ func _process(delta: float) -> void:
 	if _time >= 0.0:
 		match _kind:
 			Kind.RING:
-				if _needle_degrees() > _zone_start + RING_ZONE + 8.0:
+				if _needle_degrees() > _zone_start + RING_ZONE * _zone + 8.0:
 					_finish(Result.FAIL)
 			Kind.ARROWS:
-				if _time > ARROWS_TIME / _speed:
+				if _time > _arrows_time():
 					_finish(Result.FAIL)
 			Kind.SLIDER:
-				if _time > SLIDER_PASS / _speed * 2.0:
+				if _time > SLIDER_PASS * 2.0:
 					_finish(Result.FAIL)
 	queue_redraw()
 
@@ -138,14 +138,14 @@ func _input(event: InputEvent) -> void:
 		Kind.RING:
 			if event.is_action("vault"):
 				var degrees := _needle_degrees() - _zone_start
-				_finish(Result.GREAT if degrees >= 0.0 and degrees <= RING_GREAT
-					else Result.GOOD if degrees >= 0.0 and degrees <= RING_ZONE else Result.FAIL)
+				_finish(Result.GREAT if degrees >= 0.0 and degrees <= RING_GREAT * _zone
+					else Result.GOOD if degrees >= 0.0 and degrees <= RING_ZONE * _zone else Result.FAIL)
 		Kind.SLIDER:
 			if event.is_action("vault"):
 				var x := _slider_x() - _zone_start
-				var middle := SLIDER_ZONE / 2.0
-				_finish(Result.GREAT if absf(x - middle) <= SLIDER_GREAT / 2.0
-					else Result.GOOD if x >= 0.0 and x <= SLIDER_ZONE else Result.FAIL)
+				var middle := SLIDER_ZONE * _zone / 2.0
+				_finish(Result.GREAT if absf(x - middle) <= SLIDER_GREAT * _zone / 2.0
+					else Result.GOOD if x >= 0.0 and x <= SLIDER_ZONE * _zone else Result.FAIL)
 		Kind.ARROWS:
 			var arrow := _arrow_of(event)
 			if arrow < 0:
@@ -155,7 +155,7 @@ func _input(event: InputEvent) -> void:
 			else:
 				_typed += 1
 				if _typed == _sequence.size():
-					_finish(Result.GREAT if _time <= ARROWS_TIME / _speed * ARROWS_GREAT_SHARE else Result.GOOD)
+					_finish(Result.GREAT if _time <= _arrows_time() * ARROWS_GREAT_SHARE else Result.GOOD)
 	get_viewport().set_input_as_handled()
 
 
@@ -166,12 +166,16 @@ func _arrow_of(event: InputEvent) -> int:
 	return -1
 
 
+func _arrows_time() -> float:
+	return ARROWS_TIME * lerpf(0.45, 1.0, _zone)
+
+
 func _needle_degrees() -> float:
-	return maxf(_time, 0.0) / (RING_PERIOD / _speed) * 360.0
+	return maxf(_time, 0.0) / RING_PERIOD * 360.0
 
 
 func _slider_x() -> float:
-	var phase := fmod(maxf(_time, 0.0) / (SLIDER_PASS / _speed), 2.0)
+	var phase := fmod(maxf(_time, 0.0) / SLIDER_PASS, 2.0)
 	return (phase if phase <= 1.0 else 2.0 - phase) * SLIDER_WIDTH
 
 
@@ -205,16 +209,16 @@ func _draw() -> void:
 		Kind.RING:
 			var start := deg_to_rad(_zone_start) - PI / 2.0
 			draw_arc(center, RING_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.3), 2.0)
-			draw_arc(center, RING_RADIUS, start, start + deg_to_rad(RING_ZONE), 16, COLOR_FRAME, 6.0)
-			draw_arc(center, RING_RADIUS, start, start + deg_to_rad(RING_GREAT), 8, COLOR_GREAT, 8.0)
+			draw_arc(center, RING_RADIUS, start, start + deg_to_rad(RING_ZONE * _zone), 16, COLOR_FRAME, 6.0)
+			draw_arc(center, RING_RADIUS, start, start + deg_to_rad(RING_GREAT * _zone), 8, COLOR_GREAT, 8.0)
 			var needle := Vector2.from_angle(deg_to_rad(_needle_degrees()) - PI / 2.0)
 			draw_line(center, center + needle * (RING_RADIUS + 8.0), COLOR_NEEDLE, 3.0)
 			draw_string(font, center + Vector2(-60, RING_RADIUS + 26), "Space", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, COLOR_FRAME)
 		Kind.SLIDER:
 			var left := center - Vector2(SLIDER_WIDTH / 2.0, 0)
 			draw_rect(Rect2(left - Vector2(0, 8), Vector2(SLIDER_WIDTH, 16)), Color(1, 1, 1, 0.3), false, 2.0)
-			draw_rect(Rect2(left + Vector2(_zone_start, -8), Vector2(SLIDER_ZONE, 16)), COLOR_FRAME)
-			draw_rect(Rect2(left + Vector2(_zone_start + (SLIDER_ZONE - SLIDER_GREAT) / 2.0, -8), Vector2(SLIDER_GREAT, 16)), COLOR_GREAT)
+			draw_rect(Rect2(left + Vector2(_zone_start, -8), Vector2(SLIDER_ZONE * _zone, 16)), COLOR_FRAME)
+			draw_rect(Rect2(left + Vector2(_zone_start + (SLIDER_ZONE - SLIDER_GREAT) * _zone / 2.0, -8), Vector2(SLIDER_GREAT * _zone, 16)), COLOR_GREAT)
 			draw_line(left + Vector2(_slider_x(), -14), left + Vector2(_slider_x(), 14), COLOR_NEEDLE, 3.0)
 			draw_string(font, center + Vector2(-60, 34), "Space", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, COLOR_FRAME)
 		Kind.ARROWS:
@@ -227,5 +231,5 @@ func _draw() -> void:
 				var side := Vector2(-direction.y, direction.x)
 				draw_colored_polygon(PackedVector2Array([at + direction * 14.0, at - direction * 8.0 + side * 10.0,
 					at - direction * 8.0 - side * 10.0]), color)
-			var share := 1.0 - _time / (ARROWS_TIME / _speed)
+			var share := 1.0 - _time / _arrows_time()
 			draw_rect(Rect2(first + Vector2(-16, 24), Vector2((spacing * (_sequence.size() - 1) + 32) * share, 4)), COLOR_NEEDLE)

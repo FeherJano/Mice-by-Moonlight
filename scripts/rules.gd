@@ -109,6 +109,7 @@ const CRAWL_SPEED_LATE := MOUSE_RUN_SPEED * 0.2625
 # momentum; after the others the mouse starts from standstill.
 const VAULT_REACH := 0.35 ## Cells between the character's edge and the opening.
 const VAULT_BUFFER := 0.25 ## A Space press is remembered this long, in seconds.
+const HIT_PASS_TIME := 0.7 ## Seconds a mouse that was just hit runs through other characters.
 const MOMENTUM_TIME := 0.25
 const VAULT_RUN_MOMENTUM := 0.7 ## Momentum needed to count as running, times MOUSE_RUN_SPEED.
 const VAULT_FAST_ANGLE := 25.0 ## Degrees off the straight line through the opening.
@@ -178,12 +179,14 @@ const SELF_UNHOOK_CHANCE := 0.04
 const SELF_UNHOOK_TRIES := 3
 const SELF_UNHOOK_COST := 20.0 * 0.7 ## Seconds off the hook stage.
 const PICKUP_TIME := 1.5
-## A hooked mouse that throws itself about (A and D by turns) swings: at full swing after
-## SWING_TIME. Then a try to get off is luckier by SWING_LUCK (times its chance), and in the
-## second stage its time runs slower by SWING_HOLD.
-const SWING_TIME := 2.5
-const SWING_LUCK := 2.0
-const SWING_HOLD := 0.2
+## Skill checks in the second hook stage: seconds between two of them at its start and once they
+## are as frequent as they get, and after what share of the stage that is. From there on what has
+## to be hit shrinks, down to this much of it at the end of the stage.
+const HOOK_CHECK_GAP := [8.0, 1.2]
+const HOOK_CHECK_OFTEN := 0.6
+const HOOK_CHECK_ZONE := 0.14
+const HOOK_FAILS := 3 ## So many failed ones on one hook kill,
+const HOOK_FAILS_IN_ROW := 2 ## or so many one after the other.
 const HOOK_DEATH_TIME := 2.4 ## How long a mouse takes to die on a hook; then the hook breaks.
 const HOOK_TIME := 1.2
 const CARRY_SPEED := 0.7 ## Cat speed multiplier while carrying a mouse (slower than a running mouse).

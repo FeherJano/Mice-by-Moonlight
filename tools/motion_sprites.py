@@ -286,11 +286,12 @@ def mouse_pulled(c, frame):
 HOOK_AT = (4.6, 0.0)
 
 
-def hung(c, hips, head, paws, blood, kick=0.0, tail=0.0, feet=0.0):
+def hung(c, hips, head, paws, blood, kick=0.0, tail=0.0, feet=0.0, grip=False):
     """`hips`: how far (x, y) the lower body has swung out from under the shoulders. `head`:
     (how far it is turned to a side, radians, and how much it is lifted, 0 to 1). `paws`: the
     fore paws, [(x, y)] left and right. `blood`: 0 to 3. `kick`: one hind leg ahead, the other
-    back. `tail`: how far its end swings. `feet`: how far the hind legs are spread."""
+    back. `tail`: how far its end swings. `feet`: how far the hind legs are spread. `grip`: the
+    fore paws are up, over the shoulders."""
     hx, hy = hips
     # Lowest first: the tail, the hind legs, the hips.
     c.capsule([(3.4 + hx, 2.0 + hy), (4.4 + hx * 1.3, 6.6 + hy * 1.4), (1.6 + hx * 1.5, 9.8 + hy * 1.5 + tail * 0.5), (-1.8 + hx * 1.6 + tail, 11.0 + hy * 1.6)], 0.9, "pink", 1.2)
@@ -302,8 +303,8 @@ def hung(c, hips, head, paws, blood, kick=0.0, tail=0.0, feet=0.0):
     c.ellipse(1.8 + hx * 0.55, hy * 0.55, 4.6, 4.8, "fur_dark", 4.2)
     # The fore legs, hanging from the shoulders. (A dark rim tells what is above from what is below.)
     for side, paw in zip((-1, 1), paws):
-        c.capsule([(1.4, side * 3.4), paw], 1.2, "fur_dark", 4.8)
-        c.ellipse(*paw, 1.5, 1.3, "pink", 5.0)
+        c.capsule([(1.4, side * 3.4), paw], 1.2, "fur" if grip else "fur_dark", 11.4 if grip else 4.8)
+        c.ellipse(*paw, 1.5, 1.3, "pink", 13.0 if grip else 5.0)
     c.ellipse(1.8, 0.0, 4.4, 4.7, "fur", 6.4)
     # The head: the nape and the ears, and the face only as far as it is lifted.
     turn, lift = head
@@ -341,36 +342,35 @@ def hung(c, hips, head, paws, blood, kick=0.0, tail=0.0, feet=0.0):
 
 
 def mouse_hang(c, frame):
-    """The first hook: quite still, only breathing and turning a little on the hook."""
-    sway = math.sin(frame / 8.0 * math.tau)
-    hung(c, (0.0, sway * 0.6), (0.12 + sway * 0.08, 0.0), [(1.0, -6.6), (1.0, 6.6)], 1, 0.0, sway * 0.8)
+    """The first hook: still, it only breathes."""
+    breath = math.sin(frame / 8.0 * math.tau)
+    hung(c, (0.0, breath * 0.25), (0.12, 0.0), [(1.0, -6.6), (1.0, 6.6)], 1, 0.0, breath * 0.4)
 
 
 def mouse_struggle(c, frame):
-    """Swinging on purpose: it throws its hind legs from side to side."""
-    sway = math.sin(frame / 8.0 * math.tau)
-    pull = math.cos(frame / 8.0 * math.tau)
-    hung(c, (0.4, sway * 2.4), (-sway * 0.3, 0.6), [(1.6 + pull * 0.8, -6.4), (1.6 - pull * 0.8, 6.4)], 1, pull * 1.4, -sway * 1.6, 0.6)
+    """It holds on to the hook over its shoulders with both paws, pulls itself up (0 to 3),
+    trembles there and sinks back, its hind legs kicking for a hold."""
+    up = [0.0, 0.8, 1.6, 2.0, 1.8, 2.0, 1.2, 0.5][frame]
+    shake = [0.0, 0.3, 0.0, 0.5, -0.5, 0.5, -0.3, 0.0][frame]
+    paws = [(7.4 + up * 0.5, -1.5), (6.4 + up * 0.7, 1.6)]
+    hung(c, (up * 0.5, shake), (shake * 0.3, 0.4 + up * 0.25), paws, 3, 1.5 * math.cos(frame / 8.0 * math.tau * 2.0), shake * 1.6, up * 0.5, True)
 
 
 def mouse_hang_bad(c, frame):
-    """The second hook, bloody: 0 to 5 it struggles, its paws after the hook, 6 to 11 it has no
-    strength left and hangs there, a leg twitching once."""
-    if frame < 6:
-        sway = [0.6, 1.3, 0.4, -0.6, -1.3, -0.4][frame]
-        reach = [0.4, 1.0, 1.8, 1.2, 1.8, 0.6][frame]
-        hung(c, (0.2, sway), (-sway * 0.22, 0.6), [(reach, -6.2), (2.0 - reach, 6.2)], 3, sway, -sway, 0.4)
-    else:
-        rest = [-0.3, 0.1, 0.4, 0.4, 0.2, -0.1][frame - 6]
-        hung(c, (0.0, rest), (0.25, 0.0), [(0.6, -6.6), (0.6, 6.6)], 3, 1.2 if frame == 9 else 0.0, rest)
+    """The second hook, bloody: tired, breathing hard; now and then a leg kicks and a paw comes
+    up for the hook, and sinks again."""
+    heave = math.sin(frame / 6.0 * math.tau)
+    kick = [0.0, 0.0, 0.0, 1.0, -0.6, 0.0, 0.0, 0.0, -1.0, 0.8, 0.0, 0.0][frame]
+    reach = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 1.4, 1.8, 1.2, 0.5, 0.0][frame]
+    hung(c, (0.0, heave * 0.4), (0.2 - reach * 0.12, reach * 0.2), [(0.8, -6.6), (0.8 + reach * 1.8, 6.6 - reach * 0.4)], 3, kick, heave * 0.6, abs(kick) * 0.4)
 
 
 def mouse_impaled(c, frame):
     """Hung up: 0 heaved over the hook, 1 it goes in, 2 every limb flies out, 3 to 5 the body
     drops below the shoulders and comes to rest."""
     hips, head, paws, blood, kick, tail, feet = [
-        ((3.6, 0.0), (0.0, 0.9), [(-1.0, -6.4), (-1.0, 6.4)], 0, 0.0, 0.0, 0.0),
-        ((3.0, 0.8), (0.3, 1.0), [(0.0, -7.4), (0.0, 7.4)], 1, 1.4, -1.0, 1.0),
+        ((3.6, 0.0), (0.0, 0.9), [(-1.0, -6.4), (-1.0, 6.4)], 2, 0.0, 0.0, 0.0),
+        ((3.0, 0.8), (0.3, 1.0), [(0.0, -7.4), (0.0, 7.4)], 2, 1.4, -1.0, 1.0),
         ((1.6, 0.0), (-0.2, 1.0), [(0.4, -9.0), (0.4, 9.0)], 2, 0.0, 1.0, 3.2),
         ((0.6, 2.0), (0.35, 0.6), [(-0.6, -7.6), (0.2, 7.2)], 2, 1.4, 2.0, 1.4),
         ((0.2, -1.4), (-0.2, 0.3), [(-1.0, -6.4), (-1.0, 6.6)], 2, -0.8, -1.0, 0.4),
@@ -391,6 +391,16 @@ def mouse_hook_death(c, frame):
     sink = [0.0, 0.0, 0.2, 0.5, 0.9, 1.0, 1.0][frame - 5]
     hung(c, (0.0, [0.5, 0.3, 0.3, 0.1, -0.3, -0.1, 0.0][frame - 5]), (-0.2 + sink * 0.75, 0.8 - sink * 0.8),
          [(0.6, -6.6), (0.6 - reach * 6.0, 6.6 + reach * 4.0)], 3, 0.0, 0.0, 0.0)
+
+
+def mouse_hook_dead(c, frame):
+    """What is left there: nothing holds it any more. The head hangs right down to one side, the
+    fore legs dangle past it, the hind ones apart; soaked in its blood. It turns ever so little."""
+    turn = [0.0, 0.2, 0.0, -0.2][frame]
+    c.ellipse(-0.4, 0.4, 4.0, 3.2, "blood", 6.8)
+    c.capsule([(3.0, -2.0), (0.4, -4.2), (-2.6, -5.4)], 1.0, "blood", 6.9)
+    c.capsule([(3.2, 1.4), (4.6, 4.2)], 1.1, "blood", 6.9)
+    hung(c, (0.8, -1.3 + turn), (0.8 + turn * 0.2, 0.0), [(-3.4, -6.2), (-5.8 + turn, -2.6)], 3, 1.8, -1.6, 1.6)
 
 
 def _cat_arms(c, points, high):
@@ -523,6 +533,7 @@ POSES = {  # name: (drawing(canvas, frame), frames, side)
     "mouse_hang_bad": (mouse_hang_bad, 12, 44),
     "mouse_impaled": (mouse_impaled, 6, 44),
     "mouse_hook_death": (mouse_hook_death, 12, 44),
+    "mouse_hook_dead": (mouse_hook_dead, 4, 44),
     "cat_door": (cat_door, 8, 48),
     "cat_grab": (cat_grab, 8, 48),
     "cat_over": (cat_over, 8, 48),

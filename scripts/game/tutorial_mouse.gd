@@ -214,13 +214,13 @@ func _together() -> Array:
 					if not t.note.has("to") or t.go(t.cat, t.note["to"], false, 0.6):
 						t.note["to"] = t.floor_near(t.cat.position + Vector2.from_angle(randf() * TAU) * 9.0 * Rules.CELL_SIZE),
 			"done": func() -> bool: return t.me.carried_by == null},
-		{"title": "On the hook", "text": "This time it got you there. The first time you may try to pull yourself off: hold {interact}. Swinging with {move_left} and {move_right} first makes you luckier. In a match it works only %d times in a hundred, and every try costs time, so rather wait for your friends. Here it works." % Rules.percent(Rules.SELF_UNHOOK_CHANCE),
+		{"title": "On the hook", "text": "This time it got you there. The first time you may try to pull yourself off: hold {interact}. In a match it works only %d times in a hundred, and every try costs time, so rather wait for your friends. Here it works." % Rules.percent(Rules.SELF_UNHOOK_CHANCE),
 			"start": func() -> void:
 				t.hang(t.me, _at(HOOK))
 				t.me._fit_camera()
 				t.rules.self_unhook_chance = 1.0,
 			"tick": _hold_out, "done": func() -> bool: return t.me.health != Rules.Health.HOOKED},
-		{"title": "The struggle", "text": "On the second hook, or if you hang for long, you have to hold out: pass every skill check until somebody comes. One mistake and you are dead. [b]The third hook is the end.[/b]",
+		{"title": "The struggle", "text": "On the second hook, or if you hang for long, you have to hold out: pass the skill checks until somebody comes. They come faster and get harder, and two mistakes in a row, or three in all, kill you. The bar shows your time. [b]The third hook is the end.[/b]",
 			"start": func() -> void:
 				t.hang(t.me, _at(HOOK), 2)
 				t.me._fit_camera()
@@ -260,6 +260,8 @@ func _heal_me(_delta: float) -> void:
 ## Nobody dies of reading.
 func _hold_out(_delta: float) -> void:
 	t.me._hook_left = maxf(t.me._hook_left, Rules.HOOK_STAGE_TIME / 2.0)
+	t.me.fails_in_row = 0
+	t.me.hook_fails = mini(t.me.hook_fails, 1)
 
 
 # --- Up, down, chased -------------------------------------------------------------------

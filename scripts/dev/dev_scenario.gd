@@ -86,6 +86,8 @@ func _play_scenario() -> void:
 			await _extras()
 		"hooked":
 			await _hooked()
+		"slip":
+			await _slip()
 		"locker":
 			await _locker()
 		"items":
@@ -1881,8 +1883,6 @@ func _hud() -> void:
 	_check("the time is running (%.2f s)" % hud.match_time, hud.match_time > 0.0)
 	_check("clock", MatchHUD.clock(187.4) == "3:07")
 	_check("both mice listed, one's own first", hud.mice()[0] == _mouse and hud.mice()[1] == helper and hud.mice().size() == 2)
-	_check("a mouse knows only its own hooks", MatchHUD.shows_hooks(_mouse, _mouse) and not MatchHUD.shows_hooks(_mouse, helper))
-	_check("the cat knows everyone's", MatchHUD.shows_hooks(_cat, _mouse) and MatchHUD.shows_hooks(_cat, helper))
 	for health: int in Rules.Health.size():
 		helper.health = health as Rules.Health
 		_check("state %s has its icon" % MatchHUD.state_of(helper), MatchHUD.STATE_COLORS.has(MatchHUD.state_of(helper))
@@ -2534,8 +2534,16 @@ func _poses() -> void:
 		_cat.action_name = cat_action
 		var sheet := _cat._animation()
 		_check("cat, %s: %s" % [cat_action, sheet], SpriteBank.character("cat", sheet) != null)
-	for sheet: String in ["hang", "struggle", "hang_bad", "hook_death", "impaled", "carried", "vault_slow", "stagger"]:
+	for sheet: String in ["hang", "struggle", "hang_bad", "hook_death", "hook_dead", "impaled", "carried", "vault_slow", "stagger"]:
 		_check("mouse sheet %s" % sheet, SpriteBank.character("mouse", sheet) != null)
+	var bloodless := [] # every drawing off the hook has its blood, of the same size
+	for file in ResourceLoader.list_directory("res://assets/sprites/characters/"):
+		if file.begins_with("mouse_") and file.ends_with(".png") and file.trim_prefix("mouse_").trim_suffix(".png") not in ["hang", "struggle", "hang_bad", "hook_death", "hook_dead", "impaled"]:
+			for folder in ["blood1/", "blood2/"]:
+				var blood := SpriteBank.texture("characters/" + folder + file)
+				if blood == null or blood.get_size() != SpriteBank.texture("characters/" + file).get_size():
+					bloodless.append(folder + file)
+	_check("blood for every pose, missing: %s" % [bloodless], bloodless.is_empty())
 	_mouse.action_name = ""
 	_cat.action_name = ""
 	for table: Array in [["mouse", ActionMotion.MOUSE], ["cat", ActionMotion.CAT]]: # every phase has its frames
@@ -4161,8 +4169,8 @@ func _hooked() -> void:
 			_check("the hook is used up at once", _objects.hooks.all(func(h: Dictionary) -> bool:
 				return h["center"] != hook["center"] or h["occupant"] == MatchObjects.USED_UP))
 			await _seconds(Rules.HOOK_DEATH_TIME)
-			_check("then it lies below, and the hook is broken (%s)" % hook["piece"]["sprite"],
-				_mouse._animation() == "crawl" and (hook["piece"]["sprite"] as String).ends_with("_used"))
+			_check("then it hangs there dead, and the hook is broken (%s)" % hook["piece"]["sprite"],
+				_mouse._animation() == "hook_dead" and _mouse._shift.length() > 3.0 and (hook["piece"]["sprite"] as String).ends_with("_used"))
 			await _hud_shot("3_end", 0.1)
 			_check("no use to a cat", _objects.hook_near(_objects.hook_spot(index), true) != index)
 			used[index] = true
@@ -4173,20 +4181,15 @@ func _hooked() -> void:
 		await _seconds(2.0)
 		_check("%d: it bleeds a lot (%d pools)" % [time, tracks.count(ScratchMarks.Kind.HOOK)], tracks.count(ScratchMarks.Kind.HOOK) >= 5)
 		await _hud_shot("%d_hangs" % time, 0.0)
-		var before := _mouse._hook_left
-		var side := 1.0
-		var spent := 0.0
-		while spent < Rules.SWING_TIME + 1.0:
-			input.direction = Vector2(side, 0.0)
-			side = -side
-			spent += await _seconds(0.2)
-		_check("%d: it swings (%.2f)" % [time, _mouse.swing], _mouse.swing > 0.9 and _mouse.action_name == "swing" and _mouse._animation() == "struggle")
-		var gone := before - _mouse._hook_left
-		_check("%d: %.1f s on the hook took %.1f s" % [time, spent, gone], gone < spent * 0.95 if time == 2 else absf(gone - spent) < 0.2)
-		await _hud_shot("%d_swings" % time, 0.0)
-		input.direction = Vector2.ZERO
-		await _seconds(Rules.SWING_TIME + 0.3)
-		_check("%d: and hangs still again" % time, _mouse.swing == 0.0 and _mouse.action_name == "")
+		_check("%d: the clock runs (%.2f of %.2f)" % [time, _mouse.hook_left, _mouse._hook_left], absf(_mouse.hook_left - _mouse._hook_left) < 0.3)
+		if time == 1:
+			_check("1: no skill checks yet", not _rules._jobs.has(_mouse.peer_id))
+			_mouse._hook_left = 0.1
+			await _seconds(0.3)
+			_check("1: its time over, it is as if hooked twice", _mouse.hook_stage == 2 and _mouse.hook_count == 2)
+			_mouse.hook_count = 1
+		else:
+			await _holding_on()
 		_mouse.unhook(_mouse.position)
 		_objects.set_hook(index, 0)
 		await _seconds(0.2)
@@ -4194,6 +4197,80 @@ func _hooked() -> void:
 	_objects.dev_reset("hooks")
 	_check("put back it is whole again", used.keys().all(func(i: int) -> bool:
 		return _objects.hooks[i]["occupant"] == 0 and not (_objects.hooks[i]["piece"]["sprite"] as String).ends_with("_used")))
+
+
+## The second stage: skill checks come more and more often, then get harder; what is failed counts.
+func _holding_on() -> void:
+	var gaps := []
+	var zones := []
+	var holds := []
+	for share: float in [0.0, 0.3, 0.6, 0.8, 1.0]:
+		_mouse.hook_left = Rules.HOOK_STAGE_TIME * (1.0 - share)
+		gaps.append(range(40).reduce(func(sum: float, _k: int) -> float: return sum + _rules._struggle_gap(_mouse.peer_id) / 40.0, 0.0))
+		zones.append(_rules._struggle_zone(_mouse.peer_id))
+		holds.append(range(16).filter(func(k: int) -> bool:
+			_mouse.hook_left = Rules.HOOK_STAGE_TIME * (1.0 - share) - k * 0.25
+			return _mouse._holds_on()).size() / 16.0)
+	_check("they come more often: %s s" % [gaps.map(func(gap: float) -> String: return "%.1f" % gap)], gaps[0] > gaps[1] and gaps[1] > gaps[2] and gaps[4] < 2.0)
+	_check("then get smaller: %s" % [zones], zones[0] == 1.0 and zones[2] == 1.0 and zones[3] < 0.7 and is_equal_approx(zones[4], Rules.HOOK_CHECK_ZONE))
+	_check("and it holds on longer: %s" % [holds], holds[0] < 0.5 and holds[4] > 0.8)
+	_mouse._hook_left = Rules.HOOK_STAGE_TIME * 0.3
+	await _seconds(0.5)
+	_check("a skill check is due", _rules._next_check.has(_mouse.peer_id) or _rules._pending.has(_mouse.peer_id))
+	while not _mouse._holds_on():
+		await _frames(1)
+	await _frames(2)
+	_check("it pulls itself up (%s)" % _mouse._animation(), _mouse._animation() == "struggle")
+	await _hud_shot("2_holds", 0.0)
+	# Fail, pass, fail: alive. One more: three in all.
+	for row: Array in [[[false, true, false], false, "two failed, one passed between"], [[false, true, false, false], true, "two in a row"],
+			[[false, true, false, true, false], true, "three in all"]]:
+		_mouse.health = Rules.Health.HOOKED
+		_mouse.hook_stage = 2
+		_mouse.hook_fails = 0
+		_mouse.fails_in_row = 0
+		for passed: bool in row[0]:
+			if _mouse.health == Rules.Health.HOOKED: # (before the rules look at it again)
+				_mouse.hold_on(passed)
+		_check("%s: %s" % [row[2], "dead" if row[1] else "alive"], (_mouse.health == Rules.Health.DEAD) == row[1])
+	_mouse.health = Rules.Health.HOOKED
+	_mouse.hook_stage = 2
+
+
+## Just hit, a mouse runs through the cat that shuts it in, and only for a moment.
+func _slip() -> void:
+	var cell := _open_strip(-1, 12)
+	var input: PlayerInput = _mouse.get_node("Input")
+	for hit in [false, true]:
+		_mouse.dev_reset(Rules.Health.HEALTHY, true)
+		_mouse.position = cell
+		_cat.position = cell + Vector2(1.2 * Rules.CELL_SIZE, 0)
+		_cat.velocity = Vector2.ZERO
+		await _frames(3)
+		if hit:
+			_mouse.take_hit()
+			_check("hit: no body for a moment", _mouse.slips and _mouse.collision_layer == 0)
+		input.set_process(false)
+		input.direction = Vector2.RIGHT
+		input.run = true
+		await _seconds(0.5)
+		input.direction = Vector2.ZERO
+		input.run = false
+		await _frames(2)
+		var past := _mouse.position.x - _cat.position.x
+		_check("%s, %.0f pixels past the cat" % ["just hit it gets by" if hit else "otherwise the cat bars its way", past], (past > 0.0) == hit)
+	await _seconds(Rules.HIT_PASS_TIME)
+	_check("then it is solid again", not _mouse.slips and _mouse.collision_layer != 0)
+	_mouse.take_hit()
+	_mouse.dev_reset(Rules.Health.HEALTHY)
+	_mouse.take_hit()
+	_mouse.position = _cat.position
+	await _seconds(Rules.HIT_PASS_TIME + 0.4)
+	_check("not while it stands in somebody", _mouse.slips)
+	_mouse.position = cell
+	await _seconds(0.2)
+	_check("but as soon as it is out", not _mouse.slips)
+	input.set_process(true)
 
 
 ## Blood on the move, however slowly, rarer than scratch marks; larger spots, and more of them, from a mouse that is down.

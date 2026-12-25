@@ -162,8 +162,28 @@ var carried_by: PlayerCharacter
 ## Server: the hook this mouse hangs on (index in MatchObjects.hooks), or -1.
 var hook_index := -1
 const DEAD_ON_HOOK := 3 ## hook_stage of a mouse that died there.
-## Server: how far it swings on the hook, 0..1 (Rules.SWING_TIME).
-var swing := 0.0
+const DEAD_COLOR := Color(0.5, 0.45, 0.5) ## The tint of one that hangs there dead.
+## Seconds left of the hook stage it is in (in quarters), for everyone to see.
+@export var hook_left := 0.0:
+	set(value):
+		if value != hook_left:
+			hook_left = value
+			queue_redraw()
+## Skill checks failed on this hook, and (server) how many of them were the last ones in a row.
+@export var hook_fails := 0:
+	set(value):
+		if value > hook_fails:
+			_slipped_at = Time.get_ticks_msec()
+		hook_fails = value
+		queue_redraw()
+var fails_in_row := 0
+var _slipped_at := -INF
+## It was just hit: for a moment it runs through others, so that nobody can box it in.
+@export var slips := false:
+	set(value):
+		slips = value
+		_update_body()
+var _slip_left := 0.0
 ## Server: how often it tried to get off this hook by itself.
 var unhook_tries := 0
 ## Server: the locker this mouse hides in (index in MatchObjects.lockers), or -1.
@@ -265,8 +285,8 @@ func _ready() -> void:
 ## Pixel distance per animation frame (a step), by sheet; the actions run by time
 ## instead (frames per second).
 const STEP_PIXELS := {"walk": 9.0, "run": 13.0, "crouch": 6.0, "crawl": 5.0}
-const ACTION_FPS := {"work": 6.0, "heal": 5.0, "self_heal": 3.0, "search": 7.0, "unhook": 5.0, "hang": 2.5,
-	"struggle": 9.0, "hang_bad": 6.0, "carried": 5.0, "stagger": 9.0, "lever": 4.0}
+const ACTION_FPS := {"work": 6.0, "heal": 5.0, "self_heal": 3.0, "search": 7.0, "unhook": 5.0, "hang": 1.5, "hook_dead": 1.0,
+	"struggle": 7.0, "hang_bad": 4.0, "carried": 5.0, "stagger": 9.0, "lever": 4.0}
 const FRAME_COUNT := {"hang": 8, "struggle": 8, "hang_bad": 12} ## (4 if not here)
 ## Actions (action_name) without phases of their own (those: ActionMotion) and the
 ## animation each repeats.
@@ -393,7 +413,7 @@ func _settle(delta: float) -> void:
 			hung = ActionMotion.share([0.25, 0.7], cat.action_progress)
 		to = _over_shoulder(facing).lerp(facing * HANG, hung)
 		size = lerpf(0.8, 1.0, hung) + 0.15 * sin(PI * hung)
-	elif health == Rules.Health.HOOKED or dies_on_hook():
+	elif health == Rules.Health.HOOKED or health == Rules.Health.DEAD and hook_stage == DEAD_ON_HOOK:
 		to = facing * (HANG - (3.0 * action_progress if action_name == "free itself" else 0.0))
 	elif ActionMotion.LIFTS.has(action_name):
 		var up := ActionMotion.share(ActionMotion.LIFTS[action_name], action_progress)
@@ -419,7 +439,7 @@ static func _over_shoulder(way: Vector2) -> Vector2:
 	return way.orthogonal() * -5.0 - way * 2.0
 
 
-## Dead, but still hanging: it takes Rules.HOOK_DEATH_TIME, then the hook breaks and it lies below.
+## In its last spasms: Rules.HOOK_DEATH_TIME, then the hook is broken and it hangs there dead.
 func dies_on_hook() -> bool:
 	return health == Rules.Health.DEAD and hook_stage == DEAD_ON_HOOK \
 		and (_shown_animation != "hook_death" and not _fell or _shown_animation == "hook_death" and _animation_time < Rules.HOOK_DEATH_TIME)
@@ -477,10 +497,14 @@ func _animation() -> String:
 		return "impaled" if cat and cat.action_name == "hook" and cat.action_progress > IMPALED else "carried"
 	if dies_on_hook():
 		return "hook_death"
+	if health == Rules.Health.DEAD and hook_stage == DEAD_ON_HOOK:
+		return "hook_dead"
 	if health in [Rules.Health.DYING, Rules.Health.DEAD]:
 		return "crawl"
 	if health == Rules.Health.HOOKED:
-		return "struggle" if action_name in ["free itself", "swing"] else "hang_bad" if hook_stage == 2 else "hang"
+		if action_name == "free itself" or hook_stage == 2 and _holds_on():
+			return "struggle"
+		return "hang_bad" if hook_stage == 2 else "hang"
 	if MOUSE_ACTIONS.has(action_name):
 		return MOUSE_ACTIONS[action_name]
 	if posture == Rules.Posture.HIDING:
@@ -488,6 +512,16 @@ func _animation() -> String:
 	if posture in [Rules.Posture.CROUCH, Rules.Posture.ACTION]:
 		return "crouch"
 	return "run" if running else "walk"
+
+
+## In the second stage it pulls itself up by the hook again and again, longer and longer.
+func _holds_on() -> bool:
+	return fposmod(hook_left, 4.0) < 4.0 * lerpf(0.3, 0.95, hook_share())
+
+
+## How much of the hook stage is over, 0..1.
+func hook_share() -> float:
+	return 1.0 - clampf(hook_left / Rules.HOOK_STAGE_TIME, 0.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -517,10 +551,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		var trying: bool = health == Rules.Health.HOOKED and _input.interact and interact_handler.is_valid() \
 			and interact_handler.call(self, delta)
-		if health == Rules.Health.HOOKED:
-			_swing(delta)
 		if not trying:
-			show_action("swing" if swing > 0.02 else "", swing)
+			show_action("", 0.0)
 		return
 	if locker_index >= 0 and _action_left <= 0.0:
 		posture = Rules.Posture.HIDING
@@ -1055,9 +1087,15 @@ func _update_body() -> void:
 		return
 	var down := role == Rules.Role.MOUSE and (health not in [Rules.Health.HEALTHY, Rules.Health.INJURED] \
 		or posture == Rules.Posture.CARRIED or posture == Rules.Posture.HIDING)
-	collision_layer = 0 if down else BODY_LAYER
-	collision_mask = 1 if down else 1 | BODY_LAYER
+	collision_layer = 0 if down or slips else BODY_LAYER
+	collision_mask = 1 if down or slips else 1 | BODY_LAYER
 	_watch_hills()
+
+
+## Whether it stands in another character that has a body.
+func _is_in_somebody() -> bool:
+	return get_parent().get_children().any(func(c: PlayerCharacter) -> bool:
+		return c != self and c.collision_layer != 0 and c.position.distance_to(position) < Rules.PLAYER_RADIUS * Rules.CELL_SIZE * 2.0)
 
 
 ## The edge of a hill stops one on the ground, not on the hill (or its ramp).
@@ -1267,6 +1305,8 @@ func take_hit() -> void:
 		Rules.Health.HEALTHY:
 			health = Rules.Health.INJURED
 			_boost_time = Rules.MOUSE_BOOST_TIME
+			_slip_left = Rules.HIT_PASS_TIME
+			slips = true
 		Rules.Health.INJURED:
 			health = Rules.Health.DYING # the bleed-out timer goes on where it stopped
 	_break_off() # a hit interrupts whatever the mouse was doing
@@ -1433,8 +1473,9 @@ func hang_on_hook(index: int, at: Vector2) -> void:
 	hook_count += 1
 	did.emit("was hooked")
 	unhook_tries = 0
-	swing = 0.0
-	_wiggle_window = 0.0
+	hook_fails = 0
+	fails_in_row = 0
+	hook_left = Rules.HOOK_STAGE_TIME
 	show_action("", 0.0) # (no more wiggling)
 	health = Rules.Health.HOOKED
 	posture = Rules.Posture.STAND
@@ -1450,14 +1491,15 @@ func lose_hook_time(seconds: float) -> void:
 	_hook_left = maxf(_hook_left - seconds, 0.0)
 
 
-## Server: hanging there it throws itself from side to side (A and D by turns).
-func _swing(delta: float) -> void:
-	var side := signi(roundi(_input.direction.x))
-	if side != 0 and side != _wiggle_side:
-		_wiggle_side = side
-		_wiggle_window = 0.4
-	_wiggle_window = maxf(_wiggle_window - delta, 0.0)
-	swing = move_toward(swing, 1.0 if _wiggle_window > 0.0 else 0.0, delta / Rules.SWING_TIME)
+## Server: a skill check of the second stage was answered. Too many failed ones kill.
+func hold_on(passed: bool) -> void:
+	if passed:
+		fails_in_row = 0
+		return
+	hook_fails += 1
+	fails_in_row += 1
+	if hook_fails >= Rules.HOOK_FAILS or fails_in_row >= Rules.HOOK_FAILS_IN_ROW:
+		die("could not hold on to the hook")
 
 
 ## Server: off the hook (another mouse helped, or it freed itself); injured, next to it.
@@ -1492,7 +1534,6 @@ func turn_into_cat() -> void:
 
 func die(reason: String) -> void:
 	hook_stage = DEAD_ON_HOOK if health == Rules.Health.HOOKED else 0
-	swing = 0.0
 	health = Rules.Health.DEAD
 	action_name = ""
 	action_progress = 0.0
@@ -1549,13 +1590,19 @@ func _tick_timers(delta: float) -> void:
 		if bleed_left <= 0.0:
 			die("bled out")
 	if health == Rules.Health.HOOKED:
-		_hook_left -= delta * (1.0 - Rules.SWING_HOLD * swing if hook_stage == 2 else 1.0)
+		_hook_left -= delta
 		if _hook_left <= 0.0:
-			if hook_stage == 1:
+			if hook_stage == 1: # as if it had been hooked a second time
 				hook_stage = 2
+				hook_count = maxi(hook_count, 2)
 				_hook_left = Rules.HOOK_STAGE_TIME
 			else:
 				die("sacrificed at the end of the hook")
+		hook_left = snappedf(clampf(_hook_left, 0.0, Rules.HOOK_STAGE_TIME), 0.25)
+	if slips:
+		_slip_left -= delta
+		if _slip_left <= 0.0 and not _is_in_somebody():
+			slips = false
 
 
 # --- Vaulting (server) ----------------------------------------------------------
@@ -1834,13 +1881,34 @@ func _draw() -> void:
 			var star := facing_row(_body_way) * NECK * 0.7 + (Vector2.from_angle(TAU * k / 3.0 + _animation_time * 5.0) * Vector2(1.0, 0.7) * radius * 1.2)
 			draw_rect(Rect2((star - Vector2(2.5, 0.5)).round(), Vector2(5, 1)), STUN_COLOR)
 			draw_rect(Rect2((star - Vector2(0.5, 2.5)).round(), Vector2(1, 5)), STUN_COLOR)
-	if health == Rules.Health.HOOKED or _shown_animation == "hook_death": # its shadow on the ground, well below it
+	if health == Rules.Health.HOOKED or _shown_animation in ["hook_death", "hook_dead"]: # its shadow on the ground, well below it
 		for row in [[-5, 4], [-4, 6], [-3, 7], [-2, 8], [-1, 8], [0, 8], [1, 8], [2, 7], [3, 6], [4, 4]]:
 			draw_rect(Rect2((_shift + Vector2(5 - row[1], 7 + row[0])).round(), Vector2(row[1] * 2, 1)), Color(0, 0, 0, 0.35))
 	_draw_sprite()
 	_draw_hook_blood()
+	if health == Rules.Health.HOOKED:
+		_draw_hook_clock()
 	if role == Rules.Role.CAT and _animation() == "strike":
 		_draw_claw_marks()
+
+
+## Below it: how long the stage it is in lasts yet, and in the second one the failed skill checks.
+func _draw_hook_clock() -> void:
+	var bar := Rect2(-12, 21, 24, 3)
+	var left := 1.0 - hook_share()
+	draw_rect(bar.grow(1), Color(0, 0, 0, 0.75))
+	draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * left), bar.size.y)), hook_color())
+	if hook_stage == 2:
+		for k in Rules.HOOK_FAILS:
+			var pip := Rect2(-7 + k * 5, 26, 4, 3)
+			draw_rect(pip.grow(1), Color(0, 0, 0, 0.75))
+			draw_rect(pip, BLOOD_COLORS[0].lightened(0.25) if k < hook_fails else Color(1, 1, 1, 0.3))
+
+
+## The colour of its hook clock: gold, red in the second stage, flashing in the last quarter.
+func hook_color() -> Color:
+	var color := Color(0.95, 0.75, 0.3) if hook_stage < 2 else Color(0.9, 0.22, 0.18)
+	return color.lightened(0.45) if hook_share() > 0.75 and fposmod(hook_left, 1.0) < 0.5 else color
 
 
 ## Blood on the hook: it sprays when the hook goes in (more the second and the third time) and
@@ -1855,6 +1923,7 @@ func _draw_hook_blood() -> void:
 				_draw_spray(wound, (_animation_time - k * 0.38) / 0.5, 16, k)
 	if health != Rules.Health.HOOKED and _shown_animation != "hook_death":
 		return
+	_draw_spray(wound, (Time.get_ticks_msec() - _slipped_at) / 600.0, 12) # (it slipped)
 	for k in 3 if hook_stage < 2 else 6: # seen from above: a drop gets smaller, then splashes beside the body
 		var clock := _animation_time * 1.1 + k * 0.37
 		var fallen := fposmod(clock, 1.0)
@@ -1916,15 +1985,17 @@ func _draw_sprite() -> void:
 	var tint := Color.WHITE
 	match health:
 		Rules.Health.INJURED:
-			tint = Color(1.0, 0.84, 0.84)
+			tint = Color(1.0, 0.94, 0.94)
 		Rules.Health.DYING:
-			tint = Color(1.0, 0.7, 0.7)
+			tint = Color(1.0, 0.86, 0.86)
 		Rules.Health.HOOKED: # (bloody enough by itself)
 			tint = Color(1.0, 0.9, 0.9)
 		Rules.Health.DEAD:
 			tint = Color(0.45, 0.45, 0.5, 0.85)
 			if dies_on_hook(): # (its colour goes with it)
-				tint = Color(1.0, 0.9, 0.9).lerp(Color(0.5, 0.45, 0.5), smoothstep(0.45, 1.0, _animation_time / Rules.HOOK_DEATH_TIME))
+				tint = Color(1.0, 0.9, 0.9).lerp(DEAD_COLOR, smoothstep(0.45, 1.0, _animation_time / Rules.HOOK_DEATH_TIME))
+			elif animation == "hook_dead":
+				tint = DEAD_COLOR
 	if posture == Rules.Posture.HIDING:
 		tint.a = 0.5
 	elif action_name == "jump in the hatch":
@@ -1937,6 +2008,17 @@ func _draw_sprite() -> void:
 			if action_progress * 36.0 >= GHOST_GAP * (k - 0.5):
 				draw_texture_rect_region(sheet, Rect2(place.position - action_way * GHOST_GAP * k, place.size), region, Color(tint, 0.45 / k))
 	draw_texture_rect_region(sheet, place, region, tint)
+	var wounds := _wounds(animation)
+	if wounds:
+		draw_texture_rect_region(wounds, place, region, tint)
+
+
+## The blood on the fur of a hurt mouse, drawn over any fur (tools/blood_sprites.py): claw
+## marks when injured, far more when it is down. On the hook it is in the drawings themselves.
+func _wounds(animation: String) -> Texture2D:
+	if role != Rules.Role.MOUSE or health not in [Rules.Health.INJURED, Rules.Health.DYING, Rules.Health.DEAD]:
+		return null
+	return SpriteBank.character("mouse", animation, "blood1" if health == Rules.Health.INJURED else "blood2")
 
 
 func _sheet(role_name: String, animation: String) -> Texture2D:

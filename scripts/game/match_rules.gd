@@ -240,8 +240,7 @@ func hints(c: PlayerCharacter) -> Array:
 	if c.carried_by:
 		return [["move_left/move_right", "wiggle free", Vector2.ZERO, c.peer_id]]
 	if c.health == Rules.Health.HOOKED:
-		list.append(["move_left/move_right", "swing", Vector2.ZERO, c.peer_id])
-		if _may_free_itself(c) and c.action_name in ["", "swing"]:
+		if _may_free_itself(c) and c.action_name == "":
 			list.append(["interact", "try to get off", Vector2.ZERO, c.peer_id])
 		return list
 	if c.is_being_healed():
@@ -729,7 +728,7 @@ func _try_self_unhook(c: PlayerCharacter, delta: float) -> bool:
 	if progress >= 1.0:
 		_self_unhook[c.peer_id] = -1.0
 		c.unhook_tries += 1
-		if randf() < self_unhook_chance * lerpf(1.0, Rules.SWING_LUCK, c.swing):
+		if randf() < self_unhook_chance:
 			var hook := c.hook_index
 			c.unhook(c.position)
 			objects.set_hook(hook, 0)
@@ -1036,20 +1035,33 @@ func _skill_checks(delta: float) -> void:
 				_apply_result(id, result)
 			continue
 		if not _next_check.has(id):
-			_next_check[id] = 2.5 if Network.tutorial else randf_range(Rules.SKILL_CHECK_MIN_GAP, Rules.SKILL_CHECK_MAX_GAP)
+			_next_check[id] = 2.5 if Network.tutorial else _struggle_gap(id) if job["kind"] == "struggle" \
+				else randf_range(Rules.SKILL_CHECK_MIN_GAP, Rules.SKILL_CHECK_MAX_GAP)
 		_next_check[id] -= delta
 		if _next_check[id] <= 0.0:
 			_next_check.erase(id)
 			_check_counter += 1
 			var what := [job["kind"], job["target"]]
 			_pending[id] = {"id": _check_counter, "left": Rules.SKILL_CHECK_ANSWER_TIME, "job": what}
+			var zone := _struggle_zone(id) if job["kind"] == "struggle" else 1.0
 			var brain := _brain_of(id)
 			if brain: # a bot on this peer: it answers after a human-like moment
-				_pending[id] = {"id": _check_counter, "left": randf_range(0.4, 0.9), "bot": brain.skill_result(job["kind"]), "job": what}
+				_pending[id] = {"id": _check_counter, "left": randf_range(0.4, 0.9), "bot": brain.skill_result(job["kind"], zone), "job": what}
 				continue
 			var kind := SkillCheckUI.Kind.RING if job["kind"] == "struggle" else randi_range(0, SkillCheckUI.Kind.size() - 1)
-			var speed := 1.4 if job["kind"] == "struggle" else 1.0
-			_begin_skill_check.rpc_id(_player_of(id), id, _check_counter, kind, speed)
+			_begin_skill_check.rpc_id(_player_of(id), id, _check_counter, kind, zone)
+
+
+## On the hook: seconds until the next skill check, fewer and fewer ...
+func _struggle_gap(id: int) -> float:
+	var often := minf((characters.get_node(str(id)) as PlayerCharacter).hook_share() / Rules.HOOK_CHECK_OFTEN, 1.0)
+	return lerpf(Rules.HOOK_CHECK_GAP[0], Rules.HOOK_CHECK_GAP[1], often) * randf_range(0.8, 1.2)
+
+
+## ... and how much there is to hit, less and less once they are at their most frequent.
+func _struggle_zone(id: int) -> float:
+	var share := (characters.get_node(str(id)) as PlayerCharacter).hook_share()
+	return remap(maxf(share, Rules.HOOK_CHECK_OFTEN), Rules.HOOK_CHECK_OFTEN, 1.0, 1.0, Rules.HOOK_CHECK_ZONE)
 
 
 ## The peer that answers the skill checks of character `id`.
@@ -1075,13 +1087,13 @@ func _brain_of(id: int) -> MouseBrain:
 
 
 @rpc("authority", "call_local", "reliable")
-func _begin_skill_check(character_id: int, check_id: int, kind: int, speed: float) -> void:
+func _begin_skill_check(character_id: int, check_id: int, kind: int, zone: float) -> void:
 	var answer := func(result: int) -> void: _skill_check_result.rpc_id(1, character_id, check_id, result)
 	if character_id != Network.local_character_id():
 		answer.call(Result.GOOD) # one nobody controls (dev test, a bot just waking up) passes
 		return
 	_shown_check = check_id
-	skill_checks.start(Settings.skill_check_kind(), speed, answer) # the player's chosen minigame
+	skill_checks.start(Settings.skill_check_kind(), zone, answer) # the player's chosen minigame
 
 
 @rpc("authority", "call_local", "reliable")
@@ -1131,5 +1143,5 @@ func _apply_result(character_id: int, result: int) -> void:
 				else:
 					_heal(patient, amount)
 		"struggle":
-			if result == Result.FAIL and c and c.health == Rules.Health.HOOKED:
-				c.die("failed to struggle on the hook")
+			if c and c.health == Rules.Health.HOOKED:
+				c.hold_on(result != Result.FAIL)

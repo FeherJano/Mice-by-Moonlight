@@ -12,7 +12,7 @@ extends Control
 ## Only synced state is shown, so it is the same on every peer.
 
 const JOBS := {"repair": "Repairing", "heal": "Healing", "medkit": "Healing yourself", "unhook": "Unhooking", "open gate": "Opening the gate",
-	"search chest": "Searching", "free itself": "Pulling free", "wiggle": "Wiggling", "swing": "Swinging"}
+	"search chest": "Searching", "free itself": "Pulling free", "wiggle": "Wiggling"}
 const MARGIN := 16.0
 const ROW := Vector2(200, 42)
 const ICON := 36.0 ## The icons are 12 px art, 3 times as large.
@@ -72,11 +72,6 @@ func mice() -> Array[PlayerCharacter]:
 	list.sort_custom(func(a: PlayerCharacter, b: PlayerCharacter) -> bool:
 		return a.peer_id == me if (a.peer_id == me) != (b.peer_id == me) else a.peer_id < b.peer_id)
 	return list
-
-
-## Whether `me` may know how often `mouse` was hooked.
-static func shows_hooks(me: PlayerCharacter, mouse: PlayerCharacter) -> bool:
-	return me.role == Rules.Role.CAT or me == mouse
 
 
 func _draw() -> void:
@@ -178,16 +173,20 @@ func _draw_sides(mice_left: int, y: float) -> void:
 func _draw_mouse(me: PlayerCharacter, mouse: PlayerCharacter, at: Vector2, height := ROW.y) -> void:
 	draw_rect(Rect2(at, Vector2(ROW.x, height)), MINE if mouse == me else BACKING)
 	var state := state_of(mouse)
+	var hooked := mouse.health == Rules.Health.HOOKED and infection == null
+	if hooked: # how long this stage of the hook lasts yet
+		draw_rect(Rect2(at + Vector2(0, height - 4), Vector2(ROW.x, 4)), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(at + Vector2(0, height - 4), Vector2(ROW.x * (1.0 - mouse.hook_share()), 4)), mouse.hook_color())
 	if height < ROW.y:
 		_icon(state, at + Vector2(4, 1), 24.0)
 		draw_string(_bold, at + Vector2(36, 18), mouse.display_name, HORIZONTAL_ALIGNMENT_LEFT, ROW.x - 42, 14, STATE_COLORS[state])
 		return
 	_icon(state, at + Vector2(4, 3), ICON)
 	draw_string(_bold, at + Vector2(48, 18), mouse.display_name, HORIZONTAL_ALIGNMENT_LEFT, ROW.x - 54, 14, UITheme.CREAM)
-	draw_string(_font, at + Vector2(48, 35), state.capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, STATE_COLORS[state])
-	if shows_hooks(me, mouse) and not Network.is_chase() and infection == null:
+	draw_string(_font, at + Vector2(48, 34), state.capitalize() + ("  " + clock(ceilf(mouse.hook_left)) if hooked else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, STATE_COLORS[state])
+	if not Network.is_chase() and infection == null:
 		for k in Rules.HOOKS_TO_SACRIFICE:
-			draw_rect(Rect2(at + Vector2(ROW.x - 50 + k * 15, 25), Vector2(11, 9)), HOOK_DONE if k < mouse.hook_count else HOOK_LEFT)
+			draw_rect(Rect2(at + Vector2(ROW.x - 50 + k * 15, 23), Vector2(11, 9)), HOOK_DONE if k < mouse.hook_count else HOOK_LEFT)
 
 
 func _draw_counters(me: PlayerCharacter, list: Array[PlayerCharacter], y: float) -> void:

@@ -126,6 +126,7 @@ godot --headless --path . -- --test=cat --scenario=sway --map=test [--shot=C:/tm
 godot --headless --path . -- --test=cat --scenario=chase --map=-10 [--shot=C:/tmp/chase.png]   # chase mód (-10, -11: a pályái)
 godot --headless --path . -- --test=mouse --scenario=hook
 godot --headless --path . -- --test=mouse --scenario=hooked
+godot --headless --path . -- --test=mouse --scenario=slip
 godot --headless --path . -- --test=mouse --scenario=cues
 godot --headless --path . -- --test=cat --scenario=aim
 godot --headless --path . -- --test=cat --scenario=attack

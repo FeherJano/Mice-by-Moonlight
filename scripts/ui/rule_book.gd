@@ -118,9 +118,9 @@ From the first open gate on the [b]collapse[/b] begins: whoever is still on the 
 [b]On the cat's shoulder[/b] press {move_left} and {move_right} by turns: you pull the cat off its way, and after {wiggle} you are free, and the cat is stunned as by a pallet.
 
 [b]On the hook:[/b]
-  - First hook: wait for your friends. You may try to get off by yourself (hold {interact}), {tries} times, but it works only {chance} times in a hundred, and every try costs {cost}. Swing first with {move_left} and {move_right} by turns: at full swing you are twice as lucky.
-  - Second hook, or after {stage} on the first: you have to pass skill checks to stay alive. Swinging gives you a little more time.
-  - Third hook: you are dead. A hook somebody died on breaks and is of no more use to the cat.
+  - First hook: wait for your friends. You may try to get off by yourself (hold {interact}), {tries} times, but it works only {chance} times in a hundred, and every try costs {cost}.
+  - Second hook, or after {stage} on the first: you have to hold on. Skill checks come, more and more often, and at last there is hardly anything left to hit. Two failed ones in a row, or three in all, and you are dead. So you are when the time runs out.
+  - Third hook: you are dead. The bars below the hook and on the mouse's card show how long the stage lasts, the red squares on the card how many hooks a mouse has behind it. A hook somebody died on breaks and is of no more use to the cat.
 
 To [b]save[/b] a friend go to the hook and hold {interact}. You see the outlines of friends in trouble through walls.""",
 

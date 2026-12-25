@@ -31,7 +31,7 @@ static func texture(path: String) -> Texture2D:
 ## Loads every picture of the characters (in the furs worn in this match: `worn`, the "looks" of Network.players) and the moving parts now: one loaded only when somebody first swings,
 ## vaults or falls would hold the game up at just that moment.
 static func warm_up(worn: Array) -> void:
-	var folders := ["characters/", "motion/"]
+	var folders := ["characters/", "characters/blood1/", "characters/blood2/", "motion/"]
 	for looks: Dictionary in worn: # (Network itself is out of reach of the tests that run without autoloads)
 		for role: int in looks:
 			var skin := Skins.folder(role, looks[role])

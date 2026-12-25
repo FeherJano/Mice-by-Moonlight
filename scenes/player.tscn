@@ -100,6 +100,15 @@ properties/29/replication_mode = 2
 properties/30/path = NodePath(".:perk_rest")
 properties/30/spawn = true
 properties/30/replication_mode = 2
+properties/31/path = NodePath(".:hook_left")
+properties/31/spawn = true
+properties/31/replication_mode = 2
+properties/32/path = NodePath(".:hook_fails")
+properties/32/spawn = true
+properties/32/replication_mode = 2
+properties/33/path = NodePath(".:slips")
+properties/33/spawn = true
+properties/33/replication_mode = 2
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_input"]
 properties/0/path = NodePath(".:direction")
