@@ -134,6 +134,11 @@ var cat_height := Rules.CAT_HEIGHT
 		ghost = value
 		self_modulate.a = 0.5 if ghost else 1.0
 		_update_body()
+## Its perk (Perks), from the spawn data: every peer knows it, but only its player is told.
+var perk := Perks.Perk.NONE
+## The perk is at work (Perks.Perk.SPRING), and the seconds until it can be again.
+@export var perk_active := false
+@export var perk_rest := 0
 ## The cat's bloodlust tier, 0 to 3 (see Rules.BLOODLUST_TIMES).
 @export var bloodlust := 0
 ## Times this mouse has been hooked, and the current hook stage (1 or 2).
@@ -217,6 +222,8 @@ var _wiggle_side := 0
 var _wiggle_window := 0.0
 var _tug_left := 0.0 # seconds until the pull or the pause ends
 var _blind_left := 0.0
+var _perk_left := 0.0
+var _perk_rest_left := 0.0
 var _attack_presses_seen := 0
 var _attack_time := -1.0 # seconds into the current swipe or lunge, -1 when not attacking
 var _attack_held := false # the button has been down ever since the current attack began
@@ -840,6 +847,8 @@ func dev_reset(new_health: Rules.Health, full := false) -> void:
 		_blind_left = 0.0
 		blind = false
 		reset_bloodlust()
+		_perk_left = 0.0
+		_perk_rest_left = 0.0
 		_blocked_until.clear()
 		_reblock_until.clear()
 		_window_vaults.clear()
@@ -937,7 +946,7 @@ func _end_attack(cooldown: float, slowdown: float) -> void:
 	_attack_time = -1.0
 	aftermath = Aftermath.HIT if slowdown == Rules.CAT_HIT_SLOWDOWN else Aftermath.MISS
 	attacking = false
-	_hit_cooldown = cooldown
+	_hit_cooldown = cooldown * (Rules.PERK_CLAWS if perk == Perks.Perk.CLAWS else 1.0)
 	_cooldown_total = _hit_cooldown
 	_cooldown_slowdown = slowdown
 
@@ -1048,6 +1057,8 @@ func _walking_speed() -> float:
 	if posture == Rules.Posture.CROUCH:
 		return Rules.MOUSE_CROUCH_SPEED
 	var speed := Rules.MOUSE_RUN_SPEED if _input.run and not wants_light() else Rules.MOUSE_WALK_SPEED
+	if perk_active and _input.run:
+		speed *= Rules.PERK_SPRING_SPEED
 	return speed + (Rules.MOUSE_HIT_SPEED_BOOST if _boost_time > 0.0 else 0.0)
 
 
@@ -1152,6 +1163,7 @@ func height() -> int:
 
 ## Server only: the cat landed a hit on this mouse.
 func take_hit() -> void:
+	did.emit("was hit")
 	match health:
 		Rules.Health.HEALTHY:
 			health = Rules.Health.INJURED
@@ -1320,6 +1332,7 @@ func hang_on_hook(index: int, at: Vector2) -> void:
 	carried_by = null
 	hook_index = index
 	hook_count += 1
+	did.emit("was hooked")
 	unhook_tries = 0
 	show_action("", 0.0) # (no more wiggling)
 	health = Rules.Health.HOOKED
@@ -1411,6 +1424,10 @@ func _tick_timers(delta: float) -> void:
 	if aftermath != Aftermath.NONE and (_hit_cooldown <= _cooldown_total * 0.25 or posture != Rules.Posture.STAND or action_name != ""):
 		aftermath = Aftermath.NONE
 	_boost_time = maxf(_boost_time - delta, 0.0)
+	_perk_left = maxf(_perk_left - delta, 0.0)
+	_perk_rest_left = maxf(_perk_rest_left - delta, 0.0)
+	perk_active = _perk_left > 0.0
+	perk_rest = ceili(_perk_rest_left)
 	_watch_running(delta)
 	_vault_request = maxf(_vault_request - delta, 0.0)
 	_stun_left = maxf(_stun_left - delta, 0.0)
@@ -1455,6 +1472,7 @@ func _try_start_vault() -> bool:
 	facing = across
 	action_way = across
 	velocity = Vector2.ZERO
+	did.emit("vault")
 	Network.log_line("%s vaults: %s" % [display_name, _last_vault])
 	var loud := role == Rules.Role.MOUSE and _vault_duration < Rules.VAULT_TIME_SLOW
 	_make_sounds()
@@ -1643,8 +1661,9 @@ func _track_run_up(real_velocity: Vector2, delta: float) -> void:
 func _vault_duration_for(across: Vector2) -> float:
 	_fast_vault = false
 	if role == Rules.Role.CAT:
-		_last_vault = "cat %.2fs" % Rules.VAULT_TIME_CAT
-		return Rules.VAULT_TIME_CAT
+		var time := Rules.VAULT_TIME_CAT * (Rules.PERK_BULLDOZER if perk == Perks.Perk.BULLDOZER else 1.0)
+		_last_vault = "cat %.2fs" % time
+		return time
 	var speed := _momentum.length()
 	var angle := _degrees_between(_momentum, across) if speed > 0.01 else 180.0
 	var straight := _run_direction != Vector2.ZERO and _degrees_between(_run_direction, across) <= Rules.VAULT_FAST_ANGLE
@@ -1679,6 +1698,9 @@ func _continue_vault(delta: float) -> void:
 	position = _vault_from.lerp(_vault_to, ActionMotion.along(ActionMotion.CROSSINGS[action_name], t) if ActionMotion.CROSSINGS.has(action_name) else t)
 	if t >= 1.0:
 		posture = Rules.Posture.STAND
+		if perk == Perks.Perk.SPRING and _vault_duration < Rules.VAULT_TIME_SLOW and _perk_rest_left <= 0.0:
+			_perk_left = Rules.PERK_SPRING_TIME
+			_perk_rest_left = Rules.PERK_SPRING_TIME + Rules.PERK_SPRING_REST
 		if _fast_vault:
 			# A fast vault keeps the momentum (and the run-up) for the next opening.
 			_momentum = facing * _momentum.length()

@@ -88,6 +88,7 @@ Parancssoros debug kapcsolók (a `--` után):
 |---|---|
 | `--host` | azonnal hostol (port 8085) |
 | `--code=NNNN` | a hostolt lobby kódja (enélkül véletlen) |
+| `--noray=HOST[:PORT[:REGISTRAR]]` | másik közvetítő szerver az internetes kódhoz |
 | `--join=KÓD` vagy `--join=IP[:port]` | azonnal csatlakozik |
 | `--name=NÉV` | játékosnév |
 | `--role=cat` / `--role=mouse` | ezt az oldalt kéri a lobbyban (enélkül azt kapja, ami hiányzik) |
@@ -114,6 +115,7 @@ python tools/test.py [kick locker ...] [--map test]   # több teszt párhuzamosa
 godot --headless --path . -- --test=mouse --scenario=pallet
 godot --headless --path . -- --test=mouse --scenario=objectives
 godot --headless --path . -- --test=cat --scenario=kick [--shot=C:/tmp/kick.png]   # generátor rúgása, visszafejlődés
+godot --headless --path . -- --test=mouse --scenario=perks   # mit ér egy-egy perk
 godot --headless --path . -- --test=mouse --scenario=generator   # dugattyúk, hang, lámpák
 godot --headless --path . -- --test=mouse --scenario=hud --map=test [--shot=C:/tmp/hud.png]   # HUD és a meccs vége
 godot --headless --path . -- --test=mouse --scenario=poses --map=test [--shot=C:/tmp/poses.png]   # animációk

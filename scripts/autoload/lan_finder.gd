@@ -23,6 +23,8 @@ var busy := false
 
 var _socket: PacketPeerUDP
 var _code := ""
+var _other_code := "" # (the one of the same game for the internet: OnlineFinder)
+var _patience := GIVE_UP_AFTER
 var _game_port := 0
 var _searching := false
 var _waited := 0.0
@@ -46,15 +48,23 @@ func announce(code: String, game_port: int) -> Error:
 	for k in PORTS:
 		if _socket.bind(FIRST_PORT + k) == OK:
 			_code = code
+			_other_code = ""
 			_game_port = game_port
 			return OK
 	_socket = null
 	return ERR_ALREADY_IN_USE
 
 
-## Asks the network for the game with `code`; found or not_found follows.
-func find(code: String) -> void:
+## Host: whoever asks for `code` gets an answer, too ("": no longer).
+func answer_to(code: String) -> void:
+	_other_code = code
+
+
+## Asks the network for the game with `code`; found or not_found follows, not_found after
+## `patience` seconds.
+func find(code: String, patience := GIVE_UP_AFTER) -> void:
 	stop()
+	_patience = patience
 	_socket = PacketPeerUDP.new()
 	_socket.bind(0)
 	_socket.set_broadcast_enabled(true)
@@ -82,11 +92,11 @@ func _process(delta: float) -> void:
 			_ask()
 	while _socket and _socket.get_available_packet_count() > 0:
 		var words := _socket.get_packet().get_string_from_utf8().split(" ")
-		if words.size() >= 3 and words[0] == MAGIC and words[2] == _code:
+		if words.size() >= 3 and words[0] == MAGIC and words[2] != "" and words[2] in [_code, _other_code]:
 			_heard(words, _socket.get_packet_ip(), _socket.get_packet_port())
 	if _searching:
 		_waited += delta
-		if _waited >= GIVE_UP_AFTER:
+		if _waited >= _patience:
 			var code := _code
 			stop()
 			not_found.emit("No game found with code %s on this network." % code)
@@ -96,7 +106,7 @@ func _heard(words: PackedStringArray, ip: String, port: int) -> void:
 	if not _searching:
 		if words[1] == "find":
 			_socket.set_dest_address(ip, port)
-			_socket.put_packet(("%s %s %s %d" % [MAGIC, "busy" if busy else "here", _code, _game_port]).to_utf8_buffer())
+			_socket.put_packet(("%s %s %s %d" % [MAGIC, "busy" if busy else "here", words[2], _game_port]).to_utf8_buffer())
 	elif words[1] == "busy":
 		stop()
 		not_found.emit("That game has already started.")

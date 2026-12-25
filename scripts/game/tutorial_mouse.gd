@@ -106,7 +106,7 @@ func _objectives() -> Array:
 				t.give(t.me, Rules.Item.NONE)
 				t.rules.next_find = Rules.Item.MEDKIT,
 			"done": func() -> bool: return t.objects.chests[Tutorial.nearest(t.objects.chests, _at(CHEST))]["opened"]},
-		{"title": "Taking an item", "text": "A medkit! Press {interact} to take it. You can carry one item. The colour tells its [b]quality[/b]: grey, green, blue and purple, the best.",
+		{"title": "Taking an item", "text": "A medkit! Press {interact} to take it. You can carry one item. The colour tells its [b]quality[/b]: grey, green, blue and red, the best.",
 			"at": _at(CHEST) + Vector2(0, 16), "start": func() -> void:
 				if t.ground_items.near(_at(CHEST) + Vector2(0, 16)).is_empty():
 					t.ground_items.put(Rules.Item.MEDKIT, Rules.Quality.COMMON, 1.0, t.me.position),

@@ -4,7 +4,7 @@ extends Control
 ## the settings and the bots, everyone their own side. The host starts once the line-up
 ## is right and every other human is ready. After a match its scores open here first. Under
 ## the settings the players can talk (ChatBox), under the line-up each chooses its look
-## (LookPicker). In Infection Tag there is one list, and the host may say who begins as the cat.
+## (LookPicker) and what it brings into a match (LoadoutPicker). In Infection Tag there is one list, and the host may say who begins as the cat.
 
 const MOST_SIZE := Vector2(1080, 610)
 
@@ -12,7 +12,10 @@ var _options := {} # setup key -> OptionButton
 var _advanced_labels := {} # setup key -> Label
 var _shown_line_up := "" # what the rows show now (they are only made again when it changes)
 var _scores: MatchEnd
+var _copy_button: Button # (only for the host of a game others can join)
+var _copied := false
 var _looks := LookPicker.new()
+var _loadout := LoadoutPicker.new()
 var _cat_choices: Array = [0] # what the entries of the option "First cat" stand for
 
 @onready var _panel: PanelContainer = %Panel
@@ -30,7 +33,7 @@ var _cat_choices: Array = [0] # what the entries of the option "First cat" stand
 
 func _ready() -> void:
 	%Title.text = "Training" if Network.training else "Lobby"
-	%CodeLabel.text = "Code:  %s" % Network.join_code if Network.join_code != "" else ""
+	_add_codes()
 	%LeaveButton.pressed.connect(func() -> void: Network.leave())
 	_ready_button.toggled.connect(Network.send_ready)
 	_start_button.pressed.connect(Network.start_match)
@@ -50,8 +53,9 @@ func _ready() -> void:
 	_cheats_check.toggled.connect(func(on: bool) -> void: Network.change_setup("cheats", on))
 	_advanced_check.toggled.connect(func(_on: bool) -> void: _refresh_setup())
 	var footer := %LeaveButton.get_parent()
-	footer.get_parent().add_child(_looks)
-	footer.get_parent().move_child(_looks, footer.get_index())
+	for picker: Control in [_looks, _loadout]:
+		footer.get_parent().add_child(picker)
+		footer.get_parent().move_child(picker, footer.get_index())
 	if ChatBox.has_company():
 		var chat := ChatBox.new()
 		chat.custom_minimum_size.y = 230
@@ -73,6 +77,37 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _scores and _scores.visible:
 		_scores.hide()
 		get_viewport().set_input_as_handled()
+
+
+## Host: the code for players anywhere, with a button that copies it, and the short one for
+## those on the same network.
+func _add_codes() -> void:
+	%CodeLabel.text = "On this network:  %s" % Network.join_code if Network.join_code != "" else ""
+	%CodeLabel.add_theme_font_size_override("font_size", 18)
+	%CodeLabel.tooltip_text = Tips.broken(Tips.LAN_CODE)
+	%CodeLabel.mouse_filter = MOUSE_FILTER_STOP
+	if Network.join_code == "" and Network.online_code == "" or Network.training or not multiplayer.is_server():
+		return
+	_copy_button = Button.new()
+	_copy_button.pressed.connect(func() -> void:
+		DisplayServer.clipboard_set(Network.online_code)
+		_copied = true
+		_refresh_code()
+		await get_tree().create_timer(2.0).timeout
+		_copied = false
+		_refresh_code())
+	_copy_button.custom_minimum_size.x = 300
+	%CodeLabel.get_parent().add_child(_copy_button)
+	_refresh_code()
+
+
+func _refresh_code() -> void:
+	if _copy_button == null:
+		return
+	_copy_button.disabled = Network.online_code == ""
+	_copy_button.text = "Copied! Send it to the others" if _copied else "Copy the code for friends" if Network.online_code != "" \
+		else "Getting a code..." if Network.is_looking_for_online_code() else "No code for the internet"
+	_copy_button.tooltip_text = Tips.broken(Tips.ONLINE_CODE if Network.online_code != "" or Network.is_looking_for_online_code() else Tips.NO_ONLINE_CODE)
 
 
 ## Also fits a small window or a large interface scale (the two halves scroll).
@@ -100,7 +135,9 @@ func _make_option(grid: GridContainer, key: String, title: String, names: Array)
 
 
 func _refresh() -> void:
+	_refresh_code()
 	_looks.refresh()
+	_loadout.refresh()
 	_refresh_setup()
 	_refresh_line_up()
 	var mine: Dictionary = Network.players.get(multiplayer.get_unique_id(), {})

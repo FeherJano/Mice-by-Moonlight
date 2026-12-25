@@ -6,8 +6,8 @@ All of these are CC0 (public domain, https://creativecommons.org/publicdomain/ze
 |---|---|---|
 | mouse_hurt, mouse_down, mouse_hooked | Squeaky Rat (Pain, Death), by qubodup | https://opengameart.org/content/squeaky-rat |
 | cat_stunned, cat_purr | Cat Purr & Meow | https://opengameart.org/content/cat-purr-meow |
-| footstep_*, hit_*, pallet, pallet_break, attack_blocked, generator_kick | Impact Sounds, by Kenney (www.kenney.nl) | https://kenney.nl/assets/impact-sounds |
-| door_open, door_close, lid, grab_*, hook | RPG Audio, by Kenney (www.kenney.nl) | https://kenney.nl/assets/rpg-audio |
+| footstep_*, hit_*, pallet, pallet_break, attack_blocked, generator_kick, part of vault_* and gate | Impact Sounds, by Kenney (www.kenney.nl) | https://kenney.nl/assets/impact-sounds |
+| door_open, door_close, lid, grab_*, hook, vault, part of vault_* and gate | RPG Audio, by Kenney (www.kenney.nl) | https://kenney.nl/assets/rpg-audio |
 | amb_cricket | Crickets Ambient Noise | https://opengameart.org/content/crickets-ambient-noise-loopable |
 | amb_forest | Forest Ambience | https://opengameart.org/content/forest-ambience |
 | music_calm | Insistent | https://opengameart.org/content/insistent-background-loop |

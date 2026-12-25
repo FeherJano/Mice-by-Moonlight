@@ -21,6 +21,8 @@ func _ready() -> void:
 	%HostButton.pressed.connect(_on_host_pressed)
 	%JoinPageButton.pressed.connect(func() -> void:
 		_open(%JoinPage)
+		if OnlineFinder.is_code(DisplayServer.clipboard_get().strip_edges()): # (just copied from a message)
+			_address_edit.text = DisplayServer.clipboard_get().strip_edges()
 		_address_edit.grab_focus())
 	%TrainingPageButton.pressed.connect(_open.bind(%TrainingPage))
 	%TutorialButton.pressed.connect(_open.bind(%TutorialPage))
@@ -32,6 +34,7 @@ func _ready() -> void:
 	%TrainInfectionButton.pressed.connect(func() -> void:
 		Network.start_training(_player_name(), MatchSetup.Mode.INFECTION))
 	%RulesButton.pressed.connect(func() -> void: add_child(RuleBook.new()))
+	%StatsButton.pressed.connect(func() -> void: add_child(StatsPage.new()))
 	%TutorialBackButton.pressed.connect(_back)
 	%PlayBackButton.pressed.connect(_back)
 	%JoinBackButton.pressed.connect(_back)
@@ -91,14 +94,14 @@ func _on_join_pressed() -> void:
 		return
 	var address := _address_edit.text.strip_edges()
 	if address.is_empty():
-		_status_label.text = "Enter the code the host sees in the lobby (or an IP address)."
+		_status_label.text = "Paste the code the host sent you (or type the short one, or an IP address)."
 		return
 	var err := Network.join_game(_player_name(), address)
 	if err != OK:
 		_status_label.text = "Could not connect: %s" % error_string(err)
 		return
 	_join_button.disabled = true
-	Network.loading.wait_for("Looking for the game..." if LanFinder.is_code(address) else "Connecting...", func() -> void:
+	Network.loading.wait_for("Looking for the game..." if LanFinder.is_code(address) or OnlineFinder.is_code(address) else "Connecting...", func() -> void:
 		Network.stop_joining()
 		_join_button.disabled = false)
 

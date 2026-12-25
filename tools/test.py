@@ -26,15 +26,15 @@ SHOWN = 6  # failed lines printed for a run
 
 # Scenario -> the character it is played with.
 SCENARIOS = {name: "cat" for name in "aim aimatch attack devswitch extras falls generator hud motions poses ambience sway chase daze indicators kick wits".split()}
-SCENARIOS.update({name: "mouse" for name in """auras eightways carry cheats heal news spectate cues devmenu dying edge editor free freemap hints hook items locker toy socks flashlight itemrow
+SCENARIOS.update({name: "mouse" for name in """auras eightways carry cheats heal news spectate cues devmenu dying edge editor free freemap hints hook items locker perks toy socks flashlight itemrow
     ledges lookdown objectives pallet reveal snap sounds stain stairs start""".split()})
 ONLY_ON = {"free": ["test"], "freemap": ["0", "1", "test"], "hud": ["test"], "itemrow": ["test"], "poses": ["test"], "sway": ["test"], "chase": ["-10", "-11"], "wits": ["-10", "-11"], "start": ["-10", "-11"], "stain": ["0", "1", "-1"]}
 
 # Unit test -> how it is started.
 UNITS = {name: ["--script", "tests/%s_test.gd" % name] for name in
-         "eight_directions map_file start_spots soft_walls stairs_room tight_gaps wall_heights wall_joints".split()}
+         "eight_directions map_file start_spots soft_walls stairs_room tight_gaps wall_heights wall_joints online".split()}
 UNITS.update({name: ["res://tests/%s_test.tscn" % name] for name in
-              "diagonal infection lobby map_options menus sight vault wall_speed window_block".split()})
+              "diagonal infection loadout lobby map_options menus sight vault wall_speed window_block".split()})
 UNITS.update({"tutorial_" + side: ["res://tests/tutorial_test.tscn", "--", "--only=" + side] for side in ("mouse", "cat")})
 UNITS["hill"] = ["--fixed-fps", "60", "res://tests/hill_test.tscn"]
 UNITS["ledge"] = ["--fixed-fps", "60", "res://tests/ledge_test.tscn"]

@@ -5,7 +5,7 @@ extends Control
 ## - left: the mice with the state of each; the cat also sees how often each was
 ##   hooked, a mouse only its own hooks;
 ## - bottom left: the generators still to do, and for the cat the hooks so far;
-## - bottom right, for a mouse: the item it has with the charge left.
+## - bottom right: the perk (Perks), and for a mouse the item it has with the charge left;
 ## - bottom middle: how far along one's own long job is (repairing, healing ...), and
 ##   that of the one who heals this mouse; the short actions show it by themselves
 ##   (ActionMotion).
@@ -18,6 +18,7 @@ const ROW := Vector2(200, 42)
 const ICON := 36.0 ## The icons are 12 px art, 3 times as large.
 const BACKING := Color(0.13, 0.09, 0.06, 0.72)
 const MINE := Color(0.36, 0.25, 0.15, 0.85)
+const PERK_NAME_TIME := 8.0 ## Seconds the name of the perk shows at the start.
 const COLLAPSE_COLOR := Color(0.85, 0.2, 0.15)
 const HOOK_DONE := Color(0.88, 0.25, 0.2)
 const HOOK_LEFT := Color(1, 1, 1, 0.22)
@@ -98,6 +99,7 @@ func _draw() -> void:
 		y += row + 4.0
 	if me.role == Rules.Role.MOUSE and not Network.is_chase():
 		_draw_item(me)
+	_draw_perk(me)
 	var under_way := jobs_of(me, characters)
 	for k in under_way.size():
 		_draw_job(under_way[k][0], under_way[k][1], (k - (under_way.size() - 1) / 2.0) * 264.0)
@@ -204,6 +206,24 @@ func _draw_counters(me: PlayerCharacter, list: Array[PlayerCharacter], y: float)
 			hooks += mouse.hook_count
 		_icon("hook", at + Vector2(120, 3), ICON)
 		draw_string(_bold, at + Vector2(162, 30), str(hooks), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UITheme.CREAM)
+
+
+## Its picture in the corner (over the item of a mouse), bright while it is at work, with the
+## seconds until it can be again; its name while the match is young.
+func _draw_perk(me: PlayerCharacter) -> void:
+	if me.perk == Perks.Perk.NONE:
+		return
+	var up := 0.0 if me.role == Rules.Role.CAT else 72.0 + 26.0
+	var slot := Rect2(size - Vector2(MARGIN + 48.0, MARGIN + 48.0 + up), Vector2(48, 48))
+	draw_rect(slot, BACKING)
+	draw_rect(slot.grow(-1), UITheme.GOLD if me.perk_active else UITheme.BROWN, false, 2.0)
+	var resting := me.perk_rest > 0 and not me.perk_active
+	draw_texture_rect(Perks.icon(me.perk), slot.grow(-6), false, Color(1, 1, 1, 0.35) if resting else Color.WHITE)
+	if resting:
+		draw_string(_bold, slot.position + Vector2(0, 32), str(me.perk_rest), HORIZONTAL_ALIGNMENT_CENTER, slot.size.x, 20, UITheme.CREAM)
+	if match_time < PERK_NAME_TIME:
+		draw_string(_bold, Vector2(slot.position.x - 308.0, slot.get_center().y + 5.0), Perks.title(me.perk), HORIZONTAL_ALIGNMENT_RIGHT, 300.0, 14,
+			Color(UITheme.CREAM, minf(PERK_NAME_TIME - match_time, 1.0)))
 
 
 func _draw_item(me: PlayerCharacter) -> void:

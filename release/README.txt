@@ -21,14 +21,16 @@ Először:           Tutorial, az egér és a macska minden lehetősége lépés
 Egyedül:           Play > Training, a többiek helyére botok kerülnek.
 Egy hálózaton:     valaki: Play > Host Lobby, a többiek: Play > Join Lobby, és a
                    lobbyban látható négyjegyű kód.
-Interneten:        a kód helyett a házigazda IP-címe kell, és a házigazda
-                   routerén továbbítani kell a 8085-ös UDP portot.
+Interneten:        a házigazda a lobbyban a "Copy the code for friends" gombbal
+                   kimásolja a kódot és elküldi; a többiek: Play > Join Lobby,
+                   és beillesztik. Ha nem jön létre a kapcsolat (mobilnet, céges
+                   vagy vendég wifi), próbáljátok más házigazdával.
 
 Ha a Windows tűzfal rákérdez, a házigazda engedélyezze a játékot. Mindenkinek
 ugyanaz a változat kell.
 
-A lobbyban választható a mód (Match, Chase, Infection Tag), a pálya, a botok és a
-saját kinézeted; ha valami fölé állsz az egérrel, a játék leírja, mi az.
+A lobbyban választható a mód (Match, Chase, Infection Tag), a pálya, a botok, a
+saját kinézeted, és a Matchben egy képesség (perk) meg egy tárgy; ha valami fölé állsz az egérrel, a játék leírja, mi az.
 Az összes szabály elolvasható: Tutorial > Read the rules.
 
 Kísérletezéshez a lobbyban a Sandbox mellett bekapcsolható a Cheats (a meccsben
@@ -75,14 +77,16 @@ First:             Tutorial, all that a mouse or a cat can do, step by step.
 Alone:             Play > Training, bots take the other places.
 On one network:    one player: Play > Host Lobby, the others: Play > Join Lobby
                    and the four digit code shown in the lobby.
-Over the internet: the host's IP address instead of the code, and UDP port 8085
-                   forwarded on the host's router.
+Over the internet: the host presses "Copy the code for friends" in the lobby and
+                   sends the code; the others: Play > Join Lobby, and paste it.
+                   If no connection comes about (mobile, company or guest
+                   networks), try it with another host.
 
 If Windows Firewall asks, the host has to allow the game. Everyone needs the same
 version.
 
-In the lobby you choose the mode (Match, Chase, Infection Tag), the map, the bots and
-your own look; rest the pointer on something and the game explains it.
+In the lobby you choose the mode (Match, Chase, Infection Tag), the map, the bots,
+your own look, and in a Match an ability (perk) and an item; rest the pointer on something and the game explains it.
 All the rules can be read under Tutorial > Read the rules.
 
 To experiment, switch on Cheats beside Sandbox in the lobby (F1 in the match). In

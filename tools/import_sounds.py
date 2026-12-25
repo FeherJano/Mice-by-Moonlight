@@ -1,6 +1,7 @@
 """Cuts the recorded sounds and the music in assets/sounds/ from their originals.
 
     python tools/import_sounds.py FOLDER     (needs ffmpeg)
+    python tools/import_sounds.py FOLDER gate vault    only these
     python tools/import_sounds.py            only those made of others of ours (DERIVED)
 
 FOLDER holds the originals under the names below (assets/sounds/CREDITS.md says where each
@@ -25,7 +26,7 @@ EFFECTS = {
     "amb_cricket": ("crickets_1.mp3", 2.0, 1.6, 14, 0.25, 0.5),
 }
 # Kenney's RPG Audio and Impact Sounds, from where each begins to sound: name -> original (or several:
-# [original, delay in ms] each), length (seconds), how loud (dB, its loudest 50 ms). The loudness is that of the generated sound it took over
+# [original, delay in ms, and what ffmpeg does to it first] each), length (seconds), how loud (dB, its loudest 50 ms). The loudness is that of the generated sound it took over
 # from: how far a step is heard is part of the game.
 MATCHED = {"footstep_%s_%d" % (ground, k): ("footstep_%s_00%d.ogg" % (ground, k), 0.22, -26)
            for ground in ["grass", "wood", "concrete"] for k in range(5)}
@@ -43,6 +44,13 @@ MATCHED.update({
     "grab_1": ("cloth2.ogg", 0.4, -16),
     "grab_2": ("cloth3.ogg", 0.45, -16),
     "hook": ("metalPot1.ogg", 1.1, -9),
+    "vault": ("cloth4.ogg", 0.3, -20),
+    "vault_clatter": ([["impactPlank_medium_004.ogg", 0], ["impactWood_light_000.ogg", 70], ["impactWood_medium_000.ogg", 130]], 0.32, -12),
+    "vault_land": ([["impactSoft_medium_001.ogg", 0, "acompressor=threshold=-24dB:ratio=8:attack=0.5:release=60"], ["footstep_wood_002.ogg", 0, "acompressor=threshold=-24dB:ratio=8:attack=0.5:release=60"], ["dropLeather.ogg", 60, "volume=-9dB"]], 0.35, -7),
+    "vault_dash": ([["cloth1.ogg", 0, "volume=8dB,atempo=1.7"], ["impactWood_light_002.ogg", 50, "volume=-7dB,acompressor=threshold=-24dB:ratio=8:attack=0.5:release=60"]], 0.25, -13),
+    # The latch lets go, the bars creak along, and it falls against its post.
+    "gate": ([["metalLatch.ogg", 0], ["creak2.ogg", 160, "asetrate=44100*0.62,aresample=44100,volume=7dB"], ["creak1.ogg", 620, "asetrate=44100*0.7,aresample=44100,volume=3dB"],
+              ["impactPlate_heavy_001.ogg", 1350], ["impactMetal_heavy_002.ogg", 1350], ["metalPot3.ogg", 1370, "asetrate=44100*0.6,aresample=44100,volume=-8dB"]], 2.1, -10),
 })
 # Made of another one of ours, no original needed: name -> source, what ffmpeg does to it.
 # On the hook a mouse cries longer than when it goes down, a little higher at first, wavering.
@@ -76,21 +84,23 @@ def derive():
                "-ac", "1", "-ar", "22050", "-c:a", "pcm_s16le", os.path.join(OUT, name + ".wav"))
 
 
-def main(folder):
-    for name, (source, length, loud) in MATCHED.items():
+def main(folder, only):
+    def wanted(table):
+        return [(name, how) for name, how in table.items() if not only or name in only]
+    for name, (source, length, loud) in wanted(MATCHED):
         path = os.path.join(OUT, name + ".wav")
         cut = "silenceremove=start_periods=1:start_threshold=-32dB:start_silence=0.004,atrim=0:%g,afade=t=out:st=%g:d=0.06" % (length, length - 0.06)
         def write(gain):
             parts = [[source, 0]] if isinstance(source, str) else source
             files = [argument for part in parts for argument in ["-i", os.path.join(folder, part[0])]]
-            mixed = "".join("[%d]volume=-12dB,adelay=%d:all=1[p%d];" % (k, part[1], k) for k, part in enumerate(parts)) \
+            mixed = "".join("[%d]%s,volume=-12dB,adelay=%d:all=1[p%d];" % (k, part[2] if len(part) > 2 else "anull", part[1], k) for k, part in enumerate(parts)) \
                 + "".join("[p%d]" % k for k in range(len(parts))) + "amix=inputs=%d:normalize=0,volume=12dB," % len(parts)
             ffmpeg(*files, "-filter_complex", "%s%s,volume=%gdB" % (mixed, cut, gain), "-map_metadata", "-1",
                    "-ac", "1", "-ar", "22050", "-c:a", "pcm_s16le", path)
         write(-12)
         now, peak = loudest(path)
         write(-12 + min(loud - 20 * math.log10(now), 20 * math.log10(0.95 / peak)))
-    for name, (source, start, length, gain, rise, fall, *more) in EFFECTS.items():
+    for name, (source, start, length, gain, rise, fall, *more) in wanted(EFFECTS):
         filters = more + ["volume=%ddB" % gain]
         if rise:
             filters.append("afade=t=in:d=%g" % rise)
@@ -98,12 +108,12 @@ def main(folder):
             filters.append("afade=t=out:st=%g:d=%g" % (length - fall, fall))
         ffmpeg("-ss", str(start), "-t", str(length), "-i", os.path.join(folder, source), "-af", ",".join(filters),
                "-map_metadata", "-1", "-ac", "1", "-ar", "22050", "-c:a", "pcm_s16le", os.path.join(OUT, name + ".wav"))
-    for name, (source, channels, gain, quality) in LOOPS.items():
+    for name, (source, channels, gain, quality) in wanted(LOOPS):
         ffmpeg("-i", os.path.join(folder, source), "-vn", "-af", "volume=%ddB" % gain, "-map_metadata", "-1", "-ac", str(channels),
                "-ar", "44100", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", str(quality), os.path.join(OUT, name + ".ogg"))
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
-        main(sys.argv[1])
+        main(sys.argv[1], sys.argv[2:])
     derive()

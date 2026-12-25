@@ -59,6 +59,8 @@ var self_unhook_chance := Rules.SELF_UNHOOK_CHANCE # (tests change it)
 var next_find := Rules.Item.NONE
 ## What everyone did, for the score screen.
 var stats := MatchStats.new()
+var _chased_for := {} # mouse id -> seconds its chase has lasted
+var _chasing_for := 0.0
 var _sent_hints := {} # character id -> what its player was told last, see hints()
 var _holding := {} # mouse id -> it held E last frame (an item takes a new press)
 var _drops_seen := {} # mouse id -> presses of G dealt with
@@ -121,6 +123,7 @@ func _physics_process(delta: float) -> void:
 	_look_in_lockers()
 	_skill_checks(delta)
 	_score_chases(delta)
+	_count_ways(delta)
 	_check_end()
 	if _frame % HINTS_EVERY == 0:
 		_send_hints()
@@ -211,7 +214,8 @@ func _on_space(c: PlayerCharacter) -> bool:
 			dying.action_way = c.action_way
 		"break pallet":
 			_snap_to_pallet(c, index)
-			c.start_action("break pallet", Rules.PALLET_BREAK_TIME, _break_pallet.bind(c, index))
+			c.start_action("break pallet", Rules.PALLET_BREAK_TIME * (Rules.PERK_BULLDOZER if c.perk == Perks.Perk.BULLDOZER else 1.0),
+				_break_pallet.bind(c, index))
 		"open locker":
 			_snap_to_locker(c, index)
 			c.start_action("open locker", Rules.LOCKER_SEARCH_TIME, _search_locker.bind(c, index))
@@ -422,6 +426,7 @@ func _drop_pallet(mouse: PlayerCharacter, index: int) -> void:
 	var mouse_side := 1.0 if (mouse.position - center).dot(across) >= 0.0 else -1.0
 	_push_off_pallet(mouse, center, across, mouse_side)
 	markers.report_loud_noise(center)
+	stats.add(mouse.peer_id, "pallet")
 	Network.log_line("%s dropped a pallet" % mouse.display_name)
 	# Stunned: a cat in the gap's length, near enough to the pallet's middle line.
 	var along := across.orthogonal()
@@ -455,7 +460,8 @@ func _break_pallet(cat: PlayerCharacter, index: int) -> void:
 
 func _kick_generator(cat: PlayerCharacter, index: int) -> void:
 	if objects.can_kick(index):
-		objects.kick_generator(index)
+		var heavy := cat.perk == Perks.Perk.PAWS
+		objects.kick_generator(index, Rules.PERK_PAWS_LOSS if heavy else Rules.GENERATOR_KICK_LOSS, Rules.PERK_PAWS_REGRESS if heavy else 1.0)
 		stats.add(cat.peer_id, "kick")
 		cat.reset_bloodlust()
 		Network.log_line("%s kicked a generator, now at %d%%" % [cat.display_name, roundi(objects.generators[index]["progress"] * 100.0)])
@@ -569,11 +575,15 @@ func _on_interact(c: PlayerCharacter, delta: float) -> bool:
 	var use := _interact_use(c)
 	var index: int = use.get("index", -1)
 	var other: PlayerCharacter = use.get("who")
-	delta *= hurry(use.get("do", ""))
+	delta *= hurry(use.get("do", "")) * Perks.job_speed(c.perk, use.get("do", ""))
 	match use.get("do", ""):
 		"":
 			return false
 		"unhook":
+			if _cats().any(func(cat: PlayerCharacter) -> bool: return cat.perk == Perks.Perk.POSSESSIVE):
+				delta /= Rules.PERK_POSSESSIVE
+				if not _unhook_progress.has(other.peer_id):
+					markers.report_loud_noise(other.position)
 			var progress: float = _unhook_progress.get(other.peer_id, 0.0) + delta / Rules.UNHOOK_TIME
 			_unhook_progress[other.peer_id] = progress
 			c.show_action("unhook", progress)
@@ -871,6 +881,14 @@ func _crows(delta: float) -> void:
 		_idle[mouse.peer_id] = idle
 
 
+## What is only counted, for the players' own statistics: the way each went, in cells.
+func _count_ways(delta: float) -> void:
+	for node in characters.get_children():
+		var c := node as PlayerCharacter
+		if c.can_move() and not c.ghost and c.start_wait <= 0.0:
+			stats.add(c.peer_id, "way", c.velocity.length() * delta / Rules.CELL_SIZE)
+
+
 ## Chases are worth points every second, to the mouse and to the cat (once,
 ## however many mice it chases).
 func _score_chases(delta: float) -> void:
@@ -881,9 +899,15 @@ func _score_chases(delta: float) -> void:
 		if mouse.in_chase and mouse.can_move() and mouse.carried_by == null and mouse.locker_index < 0:
 			chased = true
 			stats.add(mouse.peer_id, "evade", delta)
+			_chased_for[mouse.peer_id] = _chased_for.get(mouse.peer_id, 0.0) + delta
+			stats.longest(mouse.peer_id, "chase", _chased_for[mouse.peer_id])
+		else:
+			_chased_for.erase(mouse.peer_id)
+	_chasing_for = _chasing_for + delta if chased else 0.0
 	if chased:
 		for cat in _cats():
 			stats.add(cat.peer_id, "chase", delta)
+			stats.longest(cat.peer_id, "chase", _chasing_for)
 
 
 func _has_begun(id: int) -> bool:

@@ -61,6 +61,8 @@ var match_seed := 0
 var in_match := false
 ## The code others on the same network can join this game with (host; LanFinder), or "".
 var join_code := ""
+## The code others anywhere can join it with (host; OnlineFinder), or "" as long as there is none.
+var online_code := ""
 var local_name := "Player"
 var bot_mode := false
 ## A dev test run on a map from the editor instead of a generated one:
@@ -102,6 +104,8 @@ var controlled_id := DEV_CAT_ID
 
 var _status_message := ""
 var _finder := LanFinder.new()
+var _online := OnlineFinder.new()
+var _online_wanted := "" # the code of a game that is first looked for on this network
 ## The scenes that take long to load, and what the loading screen says. (The menus, the lobby
 ## and the map editor are there at once.)
 const LOADING_TITLES := {GAME_SCENE: "Loading the map..."}
@@ -125,7 +129,11 @@ func _ready() -> void:
 	add_child(_finder)
 	add_child(loading)
 	_finder.found.connect(_connect_to)
-	_finder.not_found.connect(func(reason: String) -> void: leave(reason))
+	_finder.not_found.connect(_on_not_on_this_network)
+	add_child(_online)
+	_online.found.connect(_connect_to)
+	_online.not_found.connect(func(reason: String) -> void: leave(reason))
+	_online.code_changed.connect(_on_online_code)
 	_apply_command_line.call_deferred()
 
 
@@ -144,6 +152,8 @@ func host_game(player_name: String, port := DEFAULT_PORT, code := LanFinder.rand
 	players[1] = _new_entry(player_name, _side_for(_preferred_role))
 	join_code = code if _finder.announce(code, port) == OK else ""
 	log_line("hosting on port %d, code %s" % [port, join_code])
+	if _may_go_online():
+		_online.host(peer)
 	_goto(LOBBY_SCENE)
 	players_changed.emit()
 	return OK
@@ -160,10 +170,39 @@ func start_training(player_name: String, mode: MatchSetup.Mode) -> void:
 	_goto(LOBBY_SCENE)
 
 
-## Starts connecting; the lobby opens when the server answers. `address` is "ip",
-## "ip:port", or the code of a game on the same network.
+## Tests do not bother the server of OnlineFinder, unless they bring their own (--noray=HOST).
+func _may_go_online() -> bool:
+	return DisplayServer.get_name() != "headless" or _online.server != OnlineFinder.SERVER
+
+
+func is_looking_for_online_code() -> bool:
+	return _online.is_busy()
+
+
+func _on_online_code(code: String) -> void:
+	online_code = code
+	_finder.answer_to(code)
+	log_line("others can join over the internet" if code != "" else "no code for the internet")
+	players_changed.emit()
+
+
+func _on_not_on_this_network(reason: String) -> void:
+	if _online_wanted == "":
+		leave(reason)
+		return
+	log_line("not on this network, asking further away")
+	_online.join(_online_wanted)
+	_online_wanted = ""
+
+
+## Starts connecting; the lobby opens when the server answers. `address` is the code of a game
+## on the same network (LanFinder) or anywhere (OnlineFinder), or "ip" or "ip:port".
 func join_game(player_name: String, address: String) -> Error:
 	local_name = player_name
+	if OnlineFinder.is_code(address): # (next door the way over the internet may be closed)
+		_online_wanted = address
+		_finder.find(address, 1.0)
+		return OK
 	if LanFinder.is_code(address):
 		log_line("looking for the game with code %s" % address)
 		_finder.find(address)
@@ -171,18 +210,20 @@ func join_game(player_name: String, address: String) -> Error:
 	return _connect_to(address)
 
 
-func _connect_to(address: String) -> Error:
+## `local_port`: the port of this machine that has to be used, 0: any.
+func _connect_to(address: String, local_port := 0) -> Error:
+	_online_wanted = ""
 	var host := address
 	var port := DEFAULT_PORT
 	if address.contains(":"):
 		host = address.get_slice(":", 0)
 		port = address.get_slice(":", 1).to_int()
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_client(host, port)
+	var err := peer.create_client(host, port, 0, 0, 0, local_port)
 	if err != OK:
 		return err
 	multiplayer.multiplayer_peer = peer
-	log_line("connecting to %s:%d" % [host, port])
+	log_line("connecting to %s:%d" % [host, port] if local_port == 0 else "connecting over the internet")
 	return OK
 
 
@@ -266,7 +307,10 @@ func view_id() -> int:
 
 func _reset_session() -> void:
 	_finder.stop()
+	_online.stop()
+	_online_wanted = ""
 	join_code = ""
+	online_code = ""
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -308,6 +352,18 @@ func send_look(role: Rules.Role, look: int) -> void:
 	Settings.looks[role] = look
 	Settings.save_settings()
 	_set_looks.rpc_id(1, Settings.looks)
+
+
+## Bring this into the next match (Perks): only what is in `change` is changed. Remembered for next time.
+func send_loadout(change: Dictionary) -> void:
+	Settings.loadout = Perks.checked(Settings.loadout.merged(change, true))
+	Settings.save_settings()
+	_set_loadout.rpc_id(1, Settings.loadout)
+
+
+## Perks and items are brought only into the usual match.
+func has_loadouts() -> bool:
+	return setup["mode"] == MatchSetup.Mode.MATCH and not test_mode and not tutorial
 
 
 func send_ready(is_ready: bool) -> void:
@@ -483,7 +539,8 @@ static func _other_side(role: int) -> int:
 func _new_entry(player_name: String, role: int, bot := false) -> Dictionary:
 	return {"name": player_name, "role": role, "ready": false, "swap": false,
 		"bot": bot, "level": _new_bot_level, "style": 0,
-		"looks": Skins.rare(players) if bot else Settings.looks.duplicate()}
+		"looks": Skins.rare(players) if bot else Settings.looks.duplicate(),
+		"loadout": Perks.plain() if bot else Settings.loadout.duplicate()}
 
 
 func _put_bot(role: int) -> void:
@@ -567,20 +624,20 @@ func _side_for(wanted: int) -> int:
 # --- RPCs ---------------------------------------------------------------------
 
 @rpc("any_peer", "call_remote", "reliable")
-func _register(player_name: String, role_pref: int, looks: Dictionary) -> void:
+func _register(player_name: String, role_pref: int, looks: Dictionary, loadout: Dictionary) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if in_match:
-		# Joining a running match is not supported yet.
-		multiplayer.multiplayer_peer.disconnect_peer(id)
+	if in_match: # (joining a running match is not supported yet)
+		_turn_away(id, "That game has already started.")
 		return
 	if players.size() >= MatchSetup.most_players(setup) and not _drop_bot(Rules.Role.MOUSE) and not _drop_bot(Rules.Role.CAT):
-		multiplayer.multiplayer_peer.disconnect_peer(id) # full
+		_turn_away(id, "That game is full.")
 		return
 	var clean_name := _free_name(player_name)
 	players[id] = _new_entry(clean_name, _side_for(clampi(role_pref, -1, Rules.Role.size() - 1)))
 	players[id]["looks"] = Skins.checked(looks)
+	players[id]["loadout"] = Perks.checked(loadout)
 	if not players.has(setup["cat"]): # (it may have been a bot that made room)
 		_forget_cat(setup["cat"])
 	log_line("%s joined (peer %d)" % [clean_name, id])
@@ -590,6 +647,19 @@ func _register(player_name: String, role_pref: int, looks: Dictionary) -> void:
 	_sync_chat.rpc_id(id, chat)
 	if _autostart_players > 0 and _humans().size() >= _autostart_players:
 		start_match.call_deferred()
+
+
+## Tells somebody who can't join why; it leaves by itself, or else is put out.
+func _turn_away(id: int, reason: String) -> void:
+	_turned_away.rpc_id(id, reason)
+	await get_tree().create_timer(2.0).timeout
+	if multiplayer.is_server() and id in multiplayer.get_peers():
+		multiplayer.multiplayer_peer.disconnect_peer(id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _turned_away(reason: String) -> void:
+	leave(reason)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -639,6 +709,14 @@ func _set_looks(looks: Dictionary) -> void:
 	var id := _sender_id()
 	if multiplayer.is_server() and players.has(id) and not in_match:
 		players[id]["looks"] = Skins.checked(looks)
+		_sync_players.rpc(players)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _set_loadout(loadout: Dictionary) -> void:
+	var id := _sender_id()
+	if multiplayer.is_server() and players.has(id) and not in_match:
+		players[id]["loadout"] = Perks.checked(loadout)
 		_sync_players.rpc(players)
 
 
@@ -767,7 +845,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 func _on_connected_to_server() -> void:
 	log_line("connected to server")
-	_register.rpc_id(1, local_name, _preferred_role, Settings.looks)
+	_register.rpc_id(1, local_name, _preferred_role, Settings.looks, Settings.loadout)
 	_goto(LOBBY_SCENE)
 
 
@@ -857,6 +935,11 @@ func _apply_command_line() -> void:
 
 	if args.has("name"):
 		local_name = args["name"]
+	if args.get("noray", "") != "": # (HOST or HOST:PORT; the port after it is its registrar if PORT is given)
+		_online.server = String(args["noray"]).get_slice(":", 0)
+		if String(args["noray"]).contains(":"):
+			_online.port = String(args["noray"]).get_slice(":", 1).to_int()
+			_online.registrar = String(args["noray"]).get_slice(":", 2).to_int() if String(args["noray"]).count(":") > 1 else OnlineFinder.REGISTRAR
 	if args.get("role", "") == "cat":
 		_preferred_role = Rules.Role.CAT
 	elif args.get("role", "") == "mouse":

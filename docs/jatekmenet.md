@@ -6,11 +6,36 @@ A szabályok és mechanikák részletesen, a kód neveivel. A játékosoknak sz�
 
 ### Menü
 
-a főmenüben Play, Tutorial, Settings és Exit van; a jobb alsó sarokban a Dev Test és a Map Editor (a kiadott változatban is). A Play alatt a név, Host Lobby, Join Lobby (a host kódjával vagy IP-címmel) és Training választható. A Training offline: egy ember és botok, 1v4 meccs, 1v1 chase vagy Infection Tag. Az Esc mindenhol visszalép.
+a főmenüben Play, Tutorial, Statistics, Settings és Exit van; a jobb alsó sarokban a Dev Test és a Map Editor (a kiadott változatban is). A Play alatt a név, Host Lobby, Join Lobby (a host kódjával vagy IP-címmel; egy vágólapra másolt `MICE-` kódot magától beír) és Training választható. A Training offline: egy ember és botok, 1v4 meccs, 1v1 chase vagy Infection Tag. Az Esc mindenhol visszalép.
 
 ### Lobby
 
 (hostolt játéknál és Trainingben ugyanaz): bal oldalon a macska és az egerek névsora, emberek és botok. Mindenki kérheti a másik oldalt ("Play as cat"): ha ott nincs hely, egy bot cserél vele, ember csak akkor, ha ő is cserélni szeretne. A host mindkét oldalra tehet botot ("+ Bot"), és botonként állítja a nehézséget és a stratégiát. Jobb oldalon a meccs beállításai (`MatchSetup`): mód (Match, Chase, Infection Tag), pálya (preset vagy Random), Sandbox, és "Advanced settings" alatt a javítandó generátorok száma, véletlen pályánál a méret, a helyszín (vegyes, kültéri, beltéri), a raklapok, dombok és ládák mennyisége. Szokásosan 1 macska és 1-4 egér játszhat (chase: 1-1); Sandboxban bármilyen felállás, összesen legfeljebb 8 fő, akár csak az egyik oldalon. A host akkor indíthat, ha a felállás jó és minden más ember Ready. Meccs közben az Esc menüjéből lehet kilépni (Trainingben ez meg is állítja a játékot), a host onnan mindenkit visszavihet a lobbyba.
+
+### Kódok
+
+A host a lobby tetején két kódot lát. A négyjegyű a saját hálózaton való (`LanFinder`). A "Copy the code for friends" gomb egy `MICE-` kezdetű kódot másol: azzal bárhonnan lehet csatlakozni, port továbbítás nélkül (`OnlineFinder`). Ha nincs net, vagy a közvetítő szerver nem elérhető, csak a négyjegyű él; a játék 20 mp-enként újra próbálja.
+
+### Perkek és tárgy
+
+csak a Match módban. A lobby alján mindenki választ egy perket egérnek, egyet macskának, és egy tárgyat, amit egérként magával visz (common vagy uncommon, vagy semmit; `Perks`, `LoadoutPicker`). A játék megjegyzi, a többiek nem látják. Egy-egy perk jut minden játékstílusra; a botok a stílusukét kapják, tárgyat nem hoznak. A számok: `Rules.PERK_*`.
+
+| Perk | Stílus | Mit tud |
+|---|---|---|
+| All-rounder | egér, kiegyensúlyozott | javítás, gyógyítás, kapu és láda 8%-kal gyorsabb |
+| Tinkerer | egér, generátorok | javítás 15%-kal gyorsabb |
+| Good neighbour | egér, segítő | mások gyógyítása 40%-kal, a kampóról levétel kétszer gyorsabb |
+| Spring heels | egér, üldözött | közepes vagy gyors vault után 2 mp-ig 30%-kal gyorsabb futás, aztán 40 mp pihenő |
+| Sharp claws | macska, kiegyensúlyozott | ütés és mellényúlás után 15%-kal rövidebb lassulás |
+| Heavy paws | macska, generátorőrző | a rúgás 12%-ot vesz el 5% helyett, és kétszer gyorsabban fejlődik vissza |
+| Bulldozer | macska, üldöző | raklaptörés és vault 25%-kal gyorsabb |
+| Possessive | macska, kampóőrző | a kampóról levétel 2,5-szer annyi ideig tart, és a kezdetéről hangos zaj szól |
+
+Meccs közben a perk képe a jobb alsó sarokban van; ha pihen, a hátralévő mp-ekkel.
+
+### Statisztika
+
+a főmenü Statistics gombja (`StatsPage`): összesen, egérként, macskaként, Infection Tag, Chase. Minden gép a saját játékosáét gyűjti (`PlayerStats`, `user://stats.cfg`), csak a végigjátszott meccsekből; a csalásos, a tutorial és a Dev Test nem számít.
 
 ### Kinézetek
 
@@ -98,7 +123,7 @@ egy lobbyban nincs két egyforma név: a második Player neve Player 1, a harmad
 - Szekrények (lockerek): a főépületben (2), a shackben (1) és a tile-ok kb. 30%-án. Egy szekrény két cella széles, a hátával a falnak (a pályagenerálás utolsó lépése, `MapGenerator.pair_lockers()`, párba rendezi őket a fal mentén, vagy a szomszéd szabad cellával egészíti ki; ahol nincs hely kettőnek, ott elmarad). Csak az ajtajuk felől használhatók (a nyitott oldal felé néznek). Az egér Space-szel bebújik (1,2 mp, csendben), Space-szel kijön oda, ahonnan bement (1,5 mp, csendben, előbb kikukucskál); a futás gombot tartva mindkettő egyetlen ugrás (0,2 mp), de hangos. Bent láthatatlan, nem üthető, nem vérzik, de a terror radiust érzi, és körben, 360 fokban kilát: a saját szekrénye nem takar előle (külön látástestje van, `WorldMap.bodies_under()`), a falak igen. A macska Space-szel kinyitja és átnézi (1,2 mp); ha bent talál egeret, amint az ajtó kinyílt (kb. 0,5 mp), megragadja, kihúzza és a vállára veszi (1,4 mp). Ha az egeret bebújás vagy kimászás közben ütik meg, a szekrény elé esik vissza.
 - Ládák: pályánként 3 láda, mindig egy fal mellé téve (zárral a szabad oldal felé); csak ha sehol nincs hely fal mellett, akkor a nyílt terepre. Az egér E-t nyomva tartva 7 mp alatt kinyitja, csak elölről (a zár felől) (a DBD 10 mp-e x0,7). A talált tárgy a ládán marad, amíg valaki fel nem veszi.
 - Tárgyak a földön (`GroundItems`): az E egy új lenyomásával lehet felvenni egy tárgyat (a felirat írja a minőségét és hogy hány százalékos), G-vel letenni; akinél már van, az kicseréli. Egynél több egér is használhatja így ugyanazt, a töltete megmarad. A lemerült tárgy nem tűnik el, 0%-kal megmarad. A földön és a ládán csak az ikonja látszik; a ritkasága színe és a százaléka akkor jelenik meg, amikor az egér ott áll, ahonnan felveheti. A kézben lévőé a jobb alsó sarokban van. A Test map bal felső részén minden tárgy minden minőségben ott van egymás mellett.
-- Tárgyak: a jobb egérgombot nyomva tartva használja az egér. Négy minőség van (`Rules.Quality`): common (barna), uncommon (zöld), rare (kék), epic (lila), a ládából 45 / 30 / 18 / 7% eséllyel. A számok saját értékek:
+- Tárgyak: a jobb egérgombot nyomva tartva használja az egér. Négy minőség van (`Rules.Quality`): common (barna), uncommon (zöld), rare (kék), epic (piros), a ládából 45 / 30 / 18 / 7% eséllyel. A számok saját értékek:
 
 | Tárgy | Common | Uncommon | Rare | Epic |
 |---|---|---|---|---|
@@ -116,9 +141,9 @@ egy lobbyban nincs két egyforma név: a második Player neve Player 1, a harmad
 
 ### Hangok és jelzések
 
-- Hangok (a többségüket a `tools/make_sounds.py` generálja az `assets/sounds/` mappába; bármelyik lecserélhető azonos nevű valódi felvételre): lépések a látható karakterektől (3 cellánként, futva hangosabban, guggolva nincs), vault, ütés, raklap ledöntése és törése, kampó, szekrény, varjak, kész generátor, kapunyitás szirénája, elrontott skill check durranása (ezek a szerverről mindenkihez eljutnak, és távolsággal halkulnak), a javítás alatt álló generátor zúgása (egyre hangosabb), a skill check figyelmeztetése és eredménye, valamint a terror radius szívverése (az egérnek, a közelséggel erősödik).
+- Hangok (a többségüket a `tools/make_sounds.py` generálja az `assets/sounds/` mappába; bármelyik lecserélhető azonos nevű valódi felvételre): lépések a látható karakterektől (3 cellánként, futva hangosabban, guggolva nincs), vault, ütés, raklap ledöntése és törése, kampó, szekrény, varjak, kész generátor, a nyíló kapu, elrontott skill check durranása (ezek a szerverről mindenkihez eljutnak, és távolsággal halkulnak), a javítás alatt álló generátor zúgása (egyre hangosabb), a skill check figyelmeztetése és eredménye, valamint a terror radius szívverése (az egérnek, a közelséggel erősödik).
 - Tárgyak a ködben: a használható tárgyaknak nincs kiemelő körvonaluk vagy ikonjuk, maguk a sprite-ok mutatják, mi az és melyik oldaláról lehet használni (lásd a pixel art részt). Az állapotuk (a javítás haladása) csak ott látszik, ahol a karakter lát. A macska a ködön át is halványan látja a generátorokat, kampókat, szekrényeket, álló raklapokat és a ki nem nyitott ládákat, a saját sprite-jukkal (a pálya része). Az egerek viszont, mint a DBD-ben az aurákat, csak rövid ideig: a meccs elején 5 mp-ig a generátorokat (a ködön át, a saját színükben izzva), a kapuk áram alá kerülésekor 5 mp-ig a kijárati kapukat (zöld derengés a kapu hosszában), képernyőszéli "G" és "E" nyilakkal; egyébként csak azt, amire a karakterük ránéz, a többire emlékezniük kell. A lépcsők megtartják a fokvonalaikat és a bejáratnál az UP vagy DOWN nyilat.
-- Felvett hangok és zene (mind CC0, a forrásuk: `assets/sounds/CREDITS.md`): a lépések talaj szerint (fű, fapadló, beton; öt-öt változat), az ütés, a raklap, a generátor rúgása, a szekrény és a láda ajtaja, a felkapás és a kampó; az egér felnyikkan, ha megütik; a macska nyávog, ha elkábul, és dorombol, ha felakasztott valakit; a pályán erdőzúgás és tücskök szólnak. Meccs közben halk zene megy (`MatchMusic`), üldözéskor átúszik egy feszültebbre. A Settings "Music" és "World sounds" pontjával halkíthatók vagy kikapcsolhatók.
+- Felvett hangok és zene (mind CC0, a forrásuk: `assets/sounds/CREDITS.md`): a lépések talaj szerint (fű, fapadló, beton; öt-öt változat), az ütés, a vault, a raklap, a nyíló kapu, a generátor rúgása, a szekrény és a láda ajtaja, a felkapás és a kampó; az egér felnyikkan, ha megütik; a macska nyávog, ha elkábul, és dorombol, ha felakasztott valakit; a pályán erdőzúgás és tücskök szólnak. Meccs közben halk zene megy (`MatchMusic`), üldözéskor átúszik egy feszültebbre. A Settings "Music" és "World sounds" pontjával halkíthatók vagy kikapcsolhatók.
 - Képernyőszéli nyilak a macskának: a képernyőn kívüli, nem kész generátorok felé sárga "G", cipelés közben a 4 legközelebbi szabad kampó felé piros "H", friss hangos zaj felé villogó narancs "!", varjak felé "v". Minél közelebb van a cél, annál nagyobb a nyíl és rajta az ikon (14 cellán belül 1,7-szeres, 100-tól 0,75-szörös). A nyíl ott ül, ahol a képernyő közepéből a cél felé húzott vonal kilép a képből, és közelebbi célnál erősebb.
 - A karmolásnyomokat és a vérnyomokat a szerver állítja elő, és csak a macska gépére küldi.
 - Generátorok: a tetejükön négy dugattyú a haladással egyre több és egyre gyorsabban pumpál, a zakatolásuk egyre hangosabb. A kész generátor környékén felgyulladnak a lámpák: a ház lámpái, vagy a szabadban a sajátja és a közeli oszlopoké (`GeneratorLights`).

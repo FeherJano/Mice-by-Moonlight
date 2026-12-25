@@ -181,6 +181,21 @@ const WIGGLE_STUN_TIME := 1.5
 const HOOK_STAGE_TIME := 60.0 * 0.7 ## Each of the two hook stages.
 const HOOKS_TO_SACRIFICE := 3 ## The third hook kills at once.
 
+# Perks (Perks): what each one's number means is said in Perks.ABOUT. Kept small: a perk is to
+# suit a way of playing, not to decide the match.
+const PERK_HANDY := 1.08 ## Times the speed of every job.
+const PERK_TINKERER := 1.15 ## Times the speed of repairing.
+const PERK_NEIGHBOUR_HEAL := 1.4
+const PERK_NEIGHBOUR_UNHOOK := 2.0
+const PERK_SPRING_SPEED := 1.3 ## Times MOUSE_RUN_SPEED.
+const PERK_SPRING_TIME := 2.0
+const PERK_SPRING_REST := 40.0
+const PERK_CLAWS := 0.85 ## Times the cooldown after an attack.
+const PERK_PAWS_LOSS := 0.12 ## In the place of GENERATOR_KICK_LOSS.
+const PERK_PAWS_REGRESS := 2.0 ## Times GENERATOR_REGRESS.
+const PERK_BULLDOZER := 0.75 ## Times PALLET_BREAK_TIME and VAULT_TIME_CAT.
+const PERK_POSSESSIVE := 2.5 ## Times UNHOOK_TIME.
+
 # Skill checks (minigames) while repairing, healing and struggling on the hook.
 const SKILL_CHECK_MIN_GAP := 4.0
 const SKILL_CHECK_MAX_GAP := 12.0
@@ -294,7 +309,7 @@ const LOCKER_GRAB_TIME := 1.4 ## Pulling a mouse out of it onto the shoulder, on
 const CHEST_COUNT := 3
 const CHEST_TIME := 10.0 * 0.7
 const QUALITY_NAMES: Array[String] = ["common", "uncommon", "rare", "epic"]
-const QUALITY_COLORS: Array[Color] = [Color(0.72, 0.53, 0.35), Color(0.38, 0.82, 0.35), Color(0.35, 0.62, 1.0), Color(0.78, 0.42, 1.0)]
+const QUALITY_COLORS: Array[Color] = [Color(0.72, 0.53, 0.35), Color(0.38, 0.82, 0.35), Color(0.35, 0.62, 1.0), Color(0.93, 0.2, 0.2)]
 const QUALITY_CHANCES: Array[float] = [45.0, 30.0, 18.0, 7.0] ## Of what is in a chest.
 const MEDKIT_SPEED: Array[float] = [1.1, 1.25, 1.4, 1.6]
 const MEDKIT_HEALS: Array[float] = [1.0, 1.5, 2.0, 3.0] ## Whole self heals in a full one, exactly (MatchRules._heal_self()).

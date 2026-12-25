@@ -79,7 +79,7 @@ func _ready() -> void:
 		_rules.match_finished.connect(_on_match_finished)
 		if infection:
 			infection.finished.connect(_on_infection_finished)
-		_rules.chase_finished.connect(func(caught: bool) -> void: _end_chase.rpc(caught, _match_time))
+		_rules.chase_finished.connect(func(caught: bool) -> void: _end_chase.rpc(caught, _match_time, _rules.stats.deeds()))
 	Network.notify_scene_loaded()
 
 
@@ -696,7 +696,7 @@ func _spawn_all() -> void:
 		Network.log_line("mice in groups of %s, %.0f cells or more from the cat" % [spots["groups"], spots["radius"]])
 	for i in ids.size():
 		var id: int = ids[i]
-		_spawner.spawn({
+		_spawner.spawn(_loadout_of(id).merged({
 			"peer_id": id,
 			"role": Network.roles[id],
 			"name": Network.players[id]["name"] if Network.players.has(id) else "Player",
@@ -704,11 +704,25 @@ func _spawn_all() -> void:
 			"wait": start_wait_for(Network.roles[id]),
 			"bot": Network.is_bot(id) and not Network.test_mode,
 			"looks": Network.players[id]["looks"] if Network.players.has(id) else Skins.plain(),
-		})
+		}))
 	_spawned = true
 	_show_items()
 	_rules.start()
 	Network.log_line("spawned %d characters at cells %s" % [ids.size(), cells.values()])
+
+
+## What it brings into a match: {perk, item, quality}, or nothing where there are no loadouts.
+## A bot has the perk of its style, and no item.
+func _loadout_of(id: int) -> Dictionary:
+	if not Network.has_loadouts() or not Network.players.has(id):
+		return {}
+	var role: int = Network.roles[id]
+	var entry: Dictionary = Network.players[id]
+	if entry["bot"]:
+		return {"perk": Perks.LISTS[role][entry["style"]]}
+	if role == Rules.Role.CAT:
+		return {"perk": entry["loadout"]["cat"]}
+	return {"perk": entry["loadout"]["mouse"], "item": entry["loadout"]["item"], "quality": entry["loadout"]["quality"]}
 
 
 ## How long a character waits at the start. A dev test only counts down on the chase maps,
@@ -739,6 +753,10 @@ func _spawn_character(data: Dictionary) -> Node:
 	character.start_wait = data.get("wait", 0.0)
 	character.is_bot = data.get("bot", false)
 	character.looks = data.get("looks", Skins.plain())
+	character.perk = data.get("perk", Perks.Perk.NONE)
+	character.item = data.get("item", Rules.Item.NONE)
+	character.item_quality = data.get("quality", Rules.Quality.COMMON)
+	character.item_charge = 0.0 if character.item == Rules.Item.NONE else 1.0
 	character.position = (Vector2(data["cell"]) + Vector2(0.5, 0.5)) * Rules.CELL_SIZE
 	if multiplayer.is_server():
 		character.loud_noise.connect(_markers.report_loud_noise)
@@ -848,7 +866,10 @@ func _on_peer_left(peer_id: int) -> void:
 
 ## The mouse of a chase went down after `seconds` (or someone left: not `caught`).
 @rpc("authority", "call_local", "reliable")
-func _end_chase(caught: bool, seconds: float) -> void:
+func _end_chase(caught: bool, seconds: float, deeds: Dictionary) -> void:
+	var me := Network.local_character_id()
+	if caught and deeds.has(me) and PlayerStats.counts():
+		PlayerStats.after_chase(Network.roles.get(me, Rules.Role.MOUSE), seconds, deeds[me])
 	_game_over = true
 	_music.over = true
 	_spectator.over = true
@@ -868,6 +889,8 @@ func _end_chase(caught: bool, seconds: float) -> void:
 ## Infection Tag is over; `held_out`: the winners were never caught. `table`: MatchStats.infection_results().
 @rpc("authority", "call_local", "reliable")
 func _end_infection(held_out: bool, seconds: float, table: Array) -> void:
+	for row in _my_row(table):
+		PlayerStats.after_infection(seconds, row)
 	_game_over = true
 	_music.over = true
 	_spectator.over = true
@@ -879,6 +902,11 @@ func _end_infection(held_out: bool, seconds: float, table: Array) -> void:
 		", ".join(table.filter(func(row: Dictionary) -> bool: return row["winner"]).map(func(row: Dictionary) -> String: return row["name"]))])
 
 
+## The row of this player in a score table, if this match counts for its statistics; or nothing.
+func _my_row(table: Array) -> Array:
+	return table.filter(func(row: Dictionary) -> bool: return row["id"] == Network.local_character_id()) if PlayerStats.counts() else []
+
+
 func _close_pause_menu() -> void:
 	if _pause_menu:
 		_pause_menu.close()
@@ -887,6 +915,8 @@ func _close_pause_menu() -> void:
 ## `winner` is a Rules.Role, or -1 for a draw; `table` the scores (MatchStats).
 @rpc("authority", "call_local", "reliable")
 func _end_match(winner: int, summary: String, seconds: float, table: Array) -> void:
+	for row in _my_row(table):
+		PlayerStats.after_match(winner, seconds, row)
 	_game_over = true
 	_music.over = true
 	_spectator.over = not Network.test_mode # (which goes on)

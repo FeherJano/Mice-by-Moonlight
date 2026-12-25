@@ -1,80 +1,15 @@
 class_name RuleBook
-extends Control
-## Everything that matters about the game, to read: a large window with the chapters on the left.
-## Opened from the Tutorial page of the main menu. The keys in it are the player's own, the
-## numbers those of Rules.
-
-var _text := RichTextLabel.new()
-var _chapters := VBoxContainer.new()
+extends BookWindow
+## Everything that matters about the game, to read. Opened from the Tutorial page of the main
+## menu. The keys in it are the player's own, the numbers those of Rules.
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.55)
-	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(shade)
-	var window := PanelContainer.new()
-	window.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 28)
-	add_child(window)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	window.add_child(box)
-	box.add_child(UITheme.title("How to play"))
-	var body := HBoxContainer.new()
-	body.size_flags_vertical = SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 16)
-	box.add_child(body)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.x = 230
-	body.add_child(scroll)
-	_chapters.size_flags_horizontal = SIZE_EXPAND_FILL
-	scroll.add_child(_chapters)
-	var paper := PanelContainer.new()
-	paper.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "ItemList"))
-	paper.size_flags_horizontal = SIZE_EXPAND_FILL
-	body.add_child(paper)
-	_text.bbcode_enabled = true
-	_text.add_theme_color_override("default_color", UITheme.INK)
-	_text.add_theme_font_size_override("normal_font_size", 18)
-	_text.add_theme_font_size_override("bold_font_size", 18)
-	_text.add_theme_constant_override("line_separation", 4)
-	_text.add_theme_font_override("bold_font", get_theme_font("font", "SectionLabel"))
-	var margin := MarginContainer.new()
-	for side: String in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
-	margin.add_child(_text)
-	paper.add_child(margin)
-	var close := Button.new()
-	close.text = "Close"
-	close.size_flags_horizontal = SIZE_SHRINK_CENTER
-	close.custom_minimum_size.x = 170
-	close.pressed.connect(queue_free)
-	box.add_child(close)
-	var group := ButtonGroup.new()
-	var pages := chapters()
-	for title: String in pages:
-		var button := Button.new()
-		button.text = title
-		button.toggle_mode = true
-		button.button_group = group
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.pressed.connect(_show.bind(title, pages[title]))
-		_chapters.add_child(button)
-	(_chapters.get_child(0) as Button).button_pressed = true
-	_show(pages.keys()[0], pages.values()[0])
+func _title() -> String:
+	return "How to play"
 
 
-func _show(title: String, text: String) -> void:
-	_text.text = "[font_size=28][b]%s[/b][/font_size]\n\n%s" % [title, text]
-	_text.scroll_to_line(0)
-
-
-func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		queue_free()
-		get_viewport().set_input_as_handled()
+func _pages() -> Dictionary:
+	return chapters()
 
 
 ## title -> text, with every key and number in its place.
@@ -99,6 +34,10 @@ static func chapters() -> Dictionary:
 	var pages := {}
 	for title: String in TEXTS:
 		pages[title] = TutorialPanel.with_keys((TEXTS[title] as String).format(numbers))
+	for role: Rules.Role in Perks.LISTS:
+		pages["Perks"] += "\n\n[b]Perks of the %s:[/b]" % ("mice" if role == Rules.Role.MOUSE else "cat")
+		for perk: Perks.Perk in Perks.LISTS[role]:
+			pages["Perks"] += "\n  - [b]%s[/b], %s: %s" % [Perks.title(perk), Perks.ABOUT[perk][1], Perks.text(perk)]
 	return pages
 
 
@@ -187,7 +126,7 @@ To [b]save[/b] a friend go to the hook and hold {interact}. You see the outlines
 
 	"Items": """There is an item in every chest. Hold {interact} for {chest} to open one. Press {interact} to take an item, {drop_item} to put it down, and hold {use_item} to use it. You can carry one at a time.
 
-The colour tells the quality: grey, green, blue, and purple, the best. The better it is, the longer it lasts or the more it does.
+The colour tells the quality: brown, green, blue, and red, the best. The better it is, the longer it lasts or the more it does.
 
 [b]Medkit:[/b] heal yourself, standing still.
 [b]Toolbox:[/b] repair faster. Hold {use_item} while you repair.
@@ -197,6 +136,12 @@ The colour tells the quality: grey, green, blue, and purple, the best. The bette
 [b]Flashlight:[/b] keep the light on the bright spot on the cat's face, and it is blind for {blind}.
 
 What is left in it stays: half a medkit that you put down is half a medkit for whoever takes it.""",
+
+	"Perks": """In a [b]Match[/b] everyone brings along one ability, a [b]perk[/b]. You choose it in the lobby, under your look: one for when you are a mouse, one for when you are the cat. There is one for every way to play. Nobody else sees which one you have.
+
+As a mouse you can also bring an [b]item[/b], common or uncommon. Better ones are only found in the chests.
+
+In the match the picture of your perk is at the bottom right. If it has to rest, the seconds are on it. The other modes have no perks.""",
 
 	"Playing the cat": """You look with the mouse pointer, and see only what is in front of you: {cat_sight} cells far, {cat_angle} degrees wide.
 

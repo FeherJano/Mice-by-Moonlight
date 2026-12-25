@@ -27,6 +27,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 |---|---|
 | `key_binds.gd` | melyik gomb mit csinál, átállítás, alapértékek |
 | `lan_finder.gd` | lobby keresése kóddal a helyi hálózaton |
+| `online_finder.gd` | csatlakozás kóddal az interneten, egy noray szerver segítségével |
 | `network.gd` | kapcsolat, lobby állapot, meccs és dev teszt indítás (autoload: Network) |
 | `settings.gd` | ablak mód, méret, skála, név mentése (autoload: Settings) |
 
@@ -35,6 +36,8 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | Fájl | Mire való |
 |---|---|
 | `match_setup.gd` | a lobbyban állítható dolgok és a felállás szabályai |
+| `perks.gd` | a perkek és a meccsre vitt tárgy |
+| `player_stats.gd` | a játékos statisztikája, fájlban |
 | `skins.gd` | a választható kinézetek |
 
 ## A meccs (`scripts/game/`)
@@ -153,7 +156,10 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `interaction_hints.gd` | a gombok azon, amit a játékos épp használni tud |
 | `loading_screen.gd` | töltőképernyő: pálya betöltése, várakozás a többiekre, csatlakozás |
 | `lobby.gd` | lobby: névsor, meccs beállításai |
+| `book_window.gd` | nagy olvasóablak fejezetekkel (a szabálykönyv és a statisztika alapja) |
+| `loadout_picker.gd` | perk- és tárgyválasztó a lobbyban |
 | `look_picker.gd` | kinézetválasztó a lobbyban |
+| `stats_page.gd` | a statisztika lapja |
 | `main_menu.gd` | főmenü |
 | `match_end.gd` | eredmény, utána pontszámok |
 | `match_hud.gd` | óra, collapse-sáv, állapotok, számlálók, tárgyhely |
@@ -189,6 +195,8 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `hill_test.gd` | dombok: feljárók, lelépés, megtántorodás, látás, tárgyak a tetején, botok útja, mentés (mind a 4 irányban) |
 | `infection_test.gd` | az Infection Tag mód: lobby, átváltozás, idő, cincogás, mindkét befejezés |
 | `ledge_test.gd` | a kiálló párkányok nem akasztják meg a futót |
+| `loadout_test.gd` | perkek és tárgy a lobbyból a meccsbe, statisztika |
+| `online_test.gd` | csatlakozás kóddal egy saját kis noray szerveren át (`-- --real`: az igazin) |
 | `lobby_test.gd` | a menüből meccsbe és vissza |
 | `map_file_test.gd` | minden pálya elmentve és újraépítve ugyanaz (--script tests/map_file_test.gd) |
 | `map_options_test.gd` | a véletlen pályák beállításai |
@@ -227,7 +235,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 
 ## Hálózati modell
 
-- A host egyben szerver is (peer 1). Godot high-level multiplayer, ENet, UDP 8085-ös port. A lobby 4 számjegyű kódját a `LanFinder` a 8086-8089-es UDP portok egyikén hirdeti: a csatlakozó broadcasttal kérdezi meg a helyi hálózatot, és a kód gazdája válaszol. Futó meccsbe így sem lehet belépni. Más hálózatról továbbra is IP-cím kell.
+- A host egyben szerver is (peer 1). Godot high-level multiplayer, ENet, UDP 8085-ös port. A lobby 4 számjegyű kódját a `LanFinder` a 8086-8089-es UDP portok egyikén hirdeti: a csatlakozó broadcasttal kérdezi meg a helyi hálózatot, és a kód gazdája válaszol. Futó meccsbe így sem lehet belépni. Más hálózatról a `MICE-` kóddal (`OnlineFinder`): a host és a csatlakozó is bejelentkezik egy noray szerverre (alapból a nyilvános `foxssake.studio`; másik: `-- --noray=HOST[:PORT[:REGISTRAR]]`), az megmondja nekik egymás külső címét, és egyszerre küldenek egymásnak csomagot, így a routerek átengedik őket. Ha ez nem megy, a szerver továbbítja a csomagokat. A host az ENet saját socketjéről jelentkezik be, mert a routernek azt a portot kell ismernie. A két fél látja egymás IP-címét. Szimmetrikus NAT mögül egyik út sem járható. IP-címmel továbbra is lehet csatlakozni.
 - A lobby állapotát a szerver tartja és küldi szét; a kliensek csak kéréseket küldenek (szerep, ready). A botok is a `Network.players` tagjai (kis azonosítóval), a karakterüket a szerver irányítja (`PlayerCharacter.is_bot`, `home_peer()`). A beállítások (`Network.setup`) a seeddel együtt jutnak el a pályagenerálásig.
 - A meccs elején csak a pálya seedje és az elrendezés megy át, minden gép ugyanazt a pályát generálja belőle.
 - Szerver-authoritatív: a kliens csak az inputot küldi (`PlayerInput`: irány, futás, guggolás, célzás, támadás, E, jobb egérgomb, a Space-lenyomások száma és a képkocka-sorszám), a szerver mozgat és dönt mindenről (ütés, raklap, kampó, generátor, skill check eredménye).

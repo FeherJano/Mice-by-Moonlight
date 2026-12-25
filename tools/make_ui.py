@@ -205,6 +205,111 @@ owwwwwwwwwwo
 .owwwwwwwwo.
 ..oowwwwoo..
 ....oooo....""",
+    # Perks (Perks.ABOUT).
+    "perk_handy": """
+.....oo.....
+....oyyo....
+....oyyo....
+.oooyyyyooo.
+oyyyyyyyyyyo
+.oyyyyyyyyo.
+..oyyyyyyo..
+..oyyyyyyo..
+.oyyyooyyyo.
+.oyyo..oyyo.
+.ooo....ooo.
+............""",
+    "perk_tinkerer": """
+..ooo..ooo..
+.oslo..olso.
+.oslo..olso.
+.osllooolso.
+.osslllssso.
+..osssssso..
+...oosso....
+....osso....
+....osso....
+....osso....
+....osso....
+.....oo.....""",
+    "perk_neighbour": """
+............
+..ooo..ooo..
+.orrrooprro.
+orrrrrprrrro
+orrrrrrrrrro
+orrrwwrrrrro
+.orwwwwrrro.
+..orwwrrro..
+...orrrro...
+....orro....
+.....oo.....
+............""",
+    "perk_spring": """
+.........oo.
+.oooooo.ony.
+ossssssoon..
+.oooooosnno.
+ossssssonno.
+osoooooonnno
+.osssssso.oo
+.ooooooso...
+osssssso....
+.oooooooo...
+otttttttto..
+oooooooooo..""",
+    "perk_claws": """
+............
+.oo..oo..oo.
+.owo.owo.owo
+.owo.owo.owo
+..owoowoowo.
+..owoowoowo.
+..owoowoowo.
+.owoowoowo..
+.owoowoowo..
+owoowoowo...
+oo.oo.oo....
+............""",
+    "perk_paws": """
+...oo..oo...
+..oggooggo..
+..oggooggo..
+.ooggooggoo.
+oggoo..ooggo
+oggooooooggo
+.ooogggggoo.
+..oggppggo..
+.oggppppggo.
+.oggppppggo.
+..oggooggo..
+...oo..oo...""",
+    "perk_bulldozer": """
+......oo....
+ooo..ooboo..
+obbooobbto..
+otbbboobbo..
+.ootbbo.o...
+...ooo.r....
+..r...r.oo..
+....oo.otbo.
+.oootbo.otbo
+obbbbtbo.obo
+ottttbbo..oo
+.oooooo.....""",
+    "perk_possessive": """
+............
+....oooo....
+..ooyyyyoo..
+.oyywwwwyyo.
+oywwwoowwwyo
+oywwoooowwyo
+oywwoooowwyo
+oywwwoowwwyo
+.oyywwwwyyo.
+..ooyyyyoo..
+....oooo....
+............""",
 }
 
 

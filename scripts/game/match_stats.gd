@@ -4,7 +4,8 @@ extends RefCounted
 ## the characters, through PlayerCharacter.did) report deeds by name; each is worth
 ## points in one category (Rules.SCORES), up to Rules.SCORE_CAP a category.
 
-## character id -> {"id", "name", "role", "fate", "points": {category: float}}
+## character id -> {"id", "name", "role", "perk", "fate", "points": {category: float},
+## "deeds": {deed: how many times or how much}, for the player's own statistics (PlayerStats)}
 var _entries := {}
 
 
@@ -16,16 +17,35 @@ func join(character: PlayerCharacter) -> void:
 		points[category] = 0.0
 	var id := str(character.name).to_int() # (peer_id is only set in the tree)
 	_entries[id] = {"id": id, "name": character.display_name,
-		"role": character.role, "fate": "Left", "points": points}
+		"role": character.role, "perk": character.perk, "fate": "Left", "points": points, "deeds": {}}
 
 
 ## `id` did `deed`, `amount` times (or seconds, or shares of a whole job).
 func add(id: int, deed: String, amount := 1.0) -> void:
 	if not _entries.has(id) or amount <= 0.0:
 		return
+	var deeds: Dictionary = _entries[id]["deeds"]
+	deeds[deed] = deeds.get(deed, 0.0) + amount
+	if not Rules.SCORES.has(deed): # (worth nothing, only counted)
+		return
 	var worth: Array = Rules.SCORES[deed]
 	var points: Dictionary = _entries[id]["points"]
 	points[worth[0]] = minf(points[worth[0]] + worth[1] * amount, Rules.SCORE_CAP)
+
+
+## `id` did something for `amount` (seconds) at a stretch: the longest is kept.
+func longest(id: int, deed: String, amount: float) -> void:
+	if _entries.has(id):
+		var deeds: Dictionary = _entries[id]["deeds"]
+		deeds[PlayerStats.BEST + deed] = maxf(deeds.get(PlayerStats.BEST + deed, 0.0), amount)
+
+
+## character id -> its deeds.
+func deeds() -> Dictionary:
+	var all := {}
+	for id: int in _entries:
+		all[id] = _entries[id]["deeds"]
+	return all
 
 
 ## The table of Infection Tag, the winners first, then by points: {"id", "name", "first" (it
@@ -35,7 +55,7 @@ func infection_results(infection: Infection, winners: Array) -> Array:
 	var table: Array = []
 	for entry: Dictionary in _entries.values():
 		var row := {"id": entry["id"], "name": entry["name"], "first": entry["id"] in infection.first_cats,
-			"caught": infection.caught_at.get(entry["id"], -1.0), "winner": entry["id"] in winners}
+			"caught": infection.caught_at.get(entry["id"], -1.0), "winner": entry["id"] in winners, "deeds": entry["deeds"].duplicate()}
 		for side: Array in [["mouse", Rules.Role.MOUSE], ["cat", Rules.Role.CAT]]:
 			row[side[0]] = 0
 			for category: String in Rules.SCORE_CATEGORIES[side[1]]:

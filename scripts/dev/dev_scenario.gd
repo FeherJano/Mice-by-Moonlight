@@ -58,6 +58,8 @@ func _play_scenario() -> void:
 			await _objectives()
 		"kick":
 			await _kick()
+		"perks":
+			await _perks()
 		"hook":
 			await _hook()
 		"hints":
@@ -1500,6 +1502,106 @@ func _pallet_at(index: int) -> void:
 
 ## The cat kicks a generator that is begun but not done: 5% off at once, then it loses
 ## progress until a mouse touches it. Not an untouched one, a done one, or twice.
+## What each perk does, against the same without it.
+func _perks() -> void:
+	var gen: Dictionary = _objects.generators[0]
+	var input: PlayerInput = _mouse.get_node("Input")
+	_cat.position = Vector2.ONE * Rules.CELL_SIZE * 1.5
+	# Repairing.
+	_mouse.position = _objects.generator_spot(0, gen["sides"][0])
+	var speeds := {}
+	for perk: Perks.Perk in [Perks.Perk.NONE, Perks.Perk.HANDY, Perks.Perk.TINKERER, Perks.Perk.NEIGHBOUR]:
+		_mouse.perk = perk
+		_objects.add_generator_progress(0, -1.0)
+		input.interact = true
+		var waited := await _seconds(1.5)
+		speeds[perk] = gen["progress"] / waited
+		input.interact = false
+		await _seconds(0.2)
+	var plain: float = speeds[Perks.Perk.NONE]
+	for expected: Array in [[Perks.Perk.HANDY, Rules.PERK_HANDY], [Perks.Perk.TINKERER, Rules.PERK_TINKERER], [Perks.Perk.NEIGHBOUR, 1.0]]:
+		_check("%s repairs %.2f times as fast" % [Perks.title(expected[0]), speeds[expected[0]] / plain], plain > 0.0 and absf(speeds[expected[0]] / plain - expected[1]) < 0.03)
+	# The kick.
+	_mouse.position = Vector2.ONE * Rules.CELL_SIZE * 1.5
+	var losses := []
+	for perk: Perks.Perk in [Perks.Perk.NONE, Perks.Perk.PAWS]:
+		_cat.perk = perk
+		_objects._reset_state.rpc("generator", 0)
+		_objects.add_generator_progress(0, -1.0)
+		_objects.add_generator_progress(0, 0.5)
+		_rules._kick_generator(_cat, 0)
+		losses.append(0.5 - gen["progress"])
+		var before: float = gen["progress"]
+		var waited := await _seconds(1.0)
+		losses.append((before - gen["progress"]) / waited / Rules.GENERATOR_REGRESS)
+	_check("a kick takes %.2f, regressing %.1f times; with heavy paws %.2f, %.1f times" % losses, absf(losses[0] - Rules.GENERATOR_KICK_LOSS) < 0.002
+		and absf(losses[1] - 1.0) < 0.1 and absf(losses[2] - Rules.PERK_PAWS_LOSS) < 0.002 and absf(losses[3] - Rules.PERK_PAWS_REGRESS) < 0.1)
+	# The hook: freeing, and what the cat hears of it.
+	var helper := _spawn_helper_mouse()
+	var markers: WorldMarkers = _game._markers
+	var frees := {}
+	for case: Array in [["plain", Perks.Perk.NONE, Perks.Perk.NONE], ["neighbour", Perks.Perk.NEIGHBOUR, Perks.Perk.NONE], ["possessive", Perks.Perk.NONE, Perks.Perk.POSSESSIVE]]:
+		_mouse.dev_reset(Rules.Health.HEALTHY, true)
+		_mouse.hang_on_hook(0, _objects.hook_spot(0))
+		_objects.set_hook(0, _mouse.peer_id)
+		helper.position = _objects.hook_spot(0)
+		helper.perk = case[1]
+		_cat.perk = case[2]
+		markers._noises.clear()
+		_rules._unhook_progress.clear()
+		helper.get_node("Input").interact = true
+		await _frames(12)
+		frees[case[0]] = [_rules._unhook_progress.get(_mouse.peer_id, 0.0), markers.noise_count()]
+		helper.get_node("Input").interact = false
+		await _frames(3)
+	_check("freeing %s" % [frees], frees["plain"][0] > 0.05 and frees["plain"][1] == 0 and absf(frees["neighbour"][0] / frees["plain"][0] - Rules.PERK_NEIGHBOUR_UNHOOK) < 0.3
+		and absf(frees["plain"][0] / frees["possessive"][0] - Rules.PERK_POSSESSIVE) < 0.4 and frees["possessive"][1] == 1)
+	_mouse.unhook(_mouse.position)
+	_objects.set_hook(0, 0)
+	_mouse.health = Rules.Health.HEALTHY
+	_characters.remove_child(helper)
+	helper.queue_free()
+	# The cat's claws and windows.
+	_cat.perk = Perks.Perk.CLAWS
+	_cat._end_attack(Rules.ATTACK_HIT_COOLDOWN, 1.0)
+	_check("sharp claws: %.2f s after a hit" % _cat._hit_cooldown, is_equal_approx(_cat._hit_cooldown, Rules.ATTACK_HIT_COOLDOWN * Rules.PERK_CLAWS))
+	_cat._hit_cooldown = INF
+	_cat.perk = Perks.Perk.BULLDOZER
+	_check("bulldozer: a window in %.2f s" % _cat._vault_duration_for(Vector2.RIGHT), is_equal_approx(_cat._vault_duration_for(Vector2.RIGHT), Rules.VAULT_TIME_CAT * Rules.PERK_BULLDOZER))
+	_cat.position = Vector2.ONE * Rules.CELL_SIZE * 1.5
+	await _spring()
+	await _hud_shot("perk", 0.2)
+
+
+## Spring heels: after a medium vault a mouse runs faster for a moment, then not again for a while.
+func _spring() -> void:
+	_mouse.perk = Perks.Perk.SPRING
+	var input: PlayerInput = _mouse.get_node("Input")
+	for vault: Dictionary in _objects.vaults:
+		var across: Vector2 = vault["across"]
+		var start: Vector2 = vault["center"] - across * 1.1 * Rules.CELL_SIZE
+		if not _game._world_map.has_room(start) or not _game._world_map.has_room(vault["center"] + across * Rules.CELL_SIZE):
+			continue
+		for expected: Array in [["slow", false], ["medium", true], ["medium", false]]:
+			_mouse.position = start
+			input.run = false
+			await _seconds(0.3)
+			_mouse._momentum = across * Rules.MOUSE_RUN_SPEED if expected[0] == "medium" else Vector2.ZERO
+			_mouse._run_up = 0.0
+			_press(_mouse)
+			await _seconds((Rules.VAULT_TIME_MEDIUM if expected[0] == "medium" else Rules.VAULT_TIME_SLOW) + 0.1)
+			input.run = true
+			var speed := _mouse._walking_speed()
+			_check("a %s vault: %s, %.1f cells a second" % [_mouse._last_vault, "a spring" if _mouse.perk_active else "none", speed], _mouse._last_vault.begins_with(expected[0])
+				and _mouse.perk_active == expected[1] and is_equal_approx(speed, Rules.MOUSE_RUN_SPEED * (Rules.PERK_SPRING_SPEED if expected[1] else 1.0)))
+			if expected[1]:
+				await _seconds(Rules.PERK_SPRING_TIME)
+				_check("over after %.0f s, now it rests for %d" % [Rules.PERK_SPRING_TIME, _mouse.perk_rest], not _mouse.perk_active and absf(_mouse.perk_rest - Rules.PERK_SPRING_REST) <= 1.0)
+		input.run = false
+		return
+	_check("an opening to vault", false)
+
+
 func _kick() -> void:
 	var gen := 0
 	var generator: Dictionary = _objects.generators[gen]
@@ -3081,7 +3183,10 @@ func _items() -> void:
 	_check("it shows what is far around: %s" % [kinds.call()], kinds.call().count("generator") == gens.size() and gens.size() > 0
 		and kinds.call().count("chest") == left.size() and kinds.call().count("gate") == gates.size())
 	_check("a hidden hatch it does not give away", "hatch" not in kinds.call())
-	_objects.hatch_cell = Vector2i((_mouse.position / Rules.CELL_SIZE).floor()) + Vector2i(40, 0)
+	for aside: int in [40, -40, 20, -20, 10, -10]: # (not onto another floor, which lies elsewhere on the grid)
+		_objects.hatch_cell = Vector2i((_mouse.position / Rules.CELL_SIZE).floor()) + Vector2i(aside, 0)
+		if reach.call(NavGrid.center_of(_objects.hatch_cell)):
+			break
 	_objects.set_hatch(MatchObjects.HatchState.OPEN)
 	await _frames(3)
 	_check("an open one it shows", "hatch" in kinds.call())

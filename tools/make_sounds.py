@@ -17,7 +17,8 @@ random.seed(7)
 
 
 # Recorded by now (import_sounds.py). Still computed, or the noise of those after them would change.
-RECORDED = ["footstep", "door_open", "door_close", "lid", "grab", "hook", "pallet", "pallet_break", "hit", "attack_blocked", "generator_kick"]
+RECORDED = ["footstep", "door_open", "door_close", "lid", "grab", "hook", "pallet", "pallet_break", "hit", "attack_blocked", "generator_kick",
+            "vault", "vault_clatter", "vault_land", "vault_dash", "gate"]
 
 
 def save(name, samples):

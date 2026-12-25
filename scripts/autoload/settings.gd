@@ -29,6 +29,7 @@ var window_size_index := 0
 var ui_scale_index := 1
 var player_name := ""
 var looks := Skins.plain() ## The furs last chosen in the lobby.
+var loadout := Perks.plain() ## What was last chosen to bring into a match.
 var skill_check := 0 ## Index into SKILL_CHECK_NAMES; the ring by default.
 var world_sounds := 2 ## Index into WORLD_SOUND_NAMES.
 var music := 2 ## Index into MUSIC_NAMES.
@@ -102,6 +103,7 @@ func load_settings() -> void:
 	ui_scale_index = clampi(config.get_value("display", "ui_scale", ui_scale_index), 0, UI_SCALES.size() - 1)
 	player_name = config.get_value("player", "name", player_name)
 	looks = Skins.checked({Rules.Role.MOUSE: config.get_value("player", "mouse_look", 0), Rules.Role.CAT: config.get_value("player", "cat_look", 0)})
+	loadout = Perks.checked(config.get_value("player", "loadout", {}))
 	KeyBinds.load_from(config)
 	skill_check = clampi(config.get_value("game", "skill_check", skill_check), 0, SKILL_CHECK_NAMES.size() - 1)
 	interaction_hints = config.get_value("game", "interaction_hints", interaction_hints)
@@ -117,6 +119,7 @@ func save_settings() -> void:
 	config.set_value("player", "name", player_name)
 	config.set_value("player", "mouse_look", looks[Rules.Role.MOUSE])
 	config.set_value("player", "cat_look", looks[Rules.Role.CAT])
+	config.set_value("player", "loadout", loadout)
 	KeyBinds.save_to(config)
 	config.set_value("game", "skill_check", skill_check)
 	config.set_value("game", "interaction_hints", interaction_hints)

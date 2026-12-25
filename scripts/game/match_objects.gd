@@ -449,11 +449,13 @@ func add_generator_progress(index: int, amount: float) -> bool:
 	return false
 
 
-## Server: the cat kicked generator `index`: it loses some progress and regresses.
-func kick_generator(index: int) -> void:
+## Server: the cat kicked generator `index`: it loses `loss` of the whole job and regresses,
+## `times` as fast as usual.
+func kick_generator(index: int, loss := Rules.GENERATOR_KICK_LOSS, times := 1.0) -> void:
 	if not can_kick(index):
 		return
-	add_generator_progress(index, -Rules.GENERATOR_KICK_LOSS)
+	add_generator_progress(index, -loss)
+	generators[index]["regress_times"] = times
 	SoundBoard.event_from(self, "generator_kick", generators[index]["center"])
 	if generators[index]["progress"] > 0.0:
 		_generator_regress.rpc(index, true)
@@ -469,7 +471,7 @@ func hold_generator(index: int) -> void:
 func _regress(delta: float) -> void:
 	for i in generators.size():
 		if generators[i]["regressing"]:
-			add_generator_progress(i, -Rules.GENERATOR_REGRESS * delta)
+			add_generator_progress(i, -Rules.GENERATOR_REGRESS * generators[i].get("regress_times", 1.0) * delta)
 			if generators[i]["progress"] <= 0.0:
 				_generator_regress.rpc(i, false)
 
