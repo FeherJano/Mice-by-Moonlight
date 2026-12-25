@@ -1504,30 +1504,41 @@ func _pallet_at(index: int) -> void:
 ## progress until a mouse touches it. Not an untouched one, a done one, or twice.
 ## What each perk does, against the same without it.
 func _perks() -> void:
+	var corner := Vector2.ONE * Rules.CELL_SIZE * 1.5
 	var gen: Dictionary = _objects.generators[0]
-	var input: PlayerInput = _mouse.get_node("Input")
-	_cat.position = Vector2.ONE * Rules.CELL_SIZE * 1.5
-	# Repairing.
-	_mouse.position = _objects.generator_spot(0, gen["sides"][0])
-	var speeds := {}
-	for perk: Perks.Perk in [Perks.Perk.NONE, Perks.Perk.HANDY, Perks.Perk.TINKERER, Perks.Perk.NEIGHBOUR]:
-		_mouse.perk = perk
-		_objects.add_generator_progress(0, -1.0)
-		input.interact = true
+	_cat.position = corner
+	var helper := _spawn_helper_mouse()
+	var pair: Array[PlayerCharacter] = [_mouse, helper]
+	# Repairing alone and together.
+	var speeds := []
+	for case: Array in [[Perks.Perk.NONE, false], [Perks.Perk.NONE, true], [Perks.Perk.TEAMWORK, false], [Perks.Perk.TEAMWORK, true]]:
+		helper.perk = case[0]
+		for k in 2:
+			pair[k].position = _objects.generator_spot(0, gen["sides"][k]) if k == 0 or case[1] else corner
+			pair[k].get_node("Input").interact = k == 0 or case[1]
+		if not case[1]: # (alone, but the one with the perk)
+			_mouse.perk = case[0]
+		await _frames(3)
+		_rules._jobs.clear()
+		_rules._next_check = {_mouse.peer_id: 99.0, helper.peer_id: 99.0}
+		_objects._reset_state.rpc("generator", 0)
 		var waited := await _seconds(1.5)
-		speeds[perk] = gen["progress"] / waited
-		input.interact = false
+		speeds.append(gen["progress"] / waited * Rules.GENERATOR_TIME)
+		_mouse.perk = Perks.Perk.NONE
+		for mouse in pair:
+			mouse.get_node("Input").interact = false
 		await _seconds(0.2)
-	var plain: float = speeds[Perks.Perk.NONE]
-	for expected: Array in [[Perks.Perk.HANDY, Rules.PERK_HANDY], [Perks.Perk.TINKERER, Rules.PERK_TINKERER], [Perks.Perk.NEIGHBOUR, 1.0]]:
-		_check("%s repairs %.2f times as fast" % [Perks.title(expected[0]), speeds[expected[0]] / plain], plain > 0.0 and absf(speeds[expected[0]] / plain - expected[1]) < 0.03)
+	_check("repairing: alone %.2f, two %.2f; with teamwork alone %.2f, two %.2f" % speeds, absf(speeds[0] - 1.0) < 0.03
+		and absf(speeds[1] - 2.0 * Rules.REPAIR_TOGETHER[1]) < 0.05 and absf(speeds[2] - 1.0) < 0.03 and absf(speeds[3] - 2.0 * (1.0 + Rules.PERK_TEAMWORK)) < 0.05)
+	await _gone_checks(gen)
+	helper.perk = Perks.Perk.NONE
 	# The kick.
-	_mouse.position = Vector2.ONE * Rules.CELL_SIZE * 1.5
+	_mouse.position = corner
+	helper.position = corner
 	var losses := []
 	for perk: Perks.Perk in [Perks.Perk.NONE, Perks.Perk.PAWS]:
 		_cat.perk = perk
 		_objects._reset_state.rpc("generator", 0)
-		_objects.add_generator_progress(0, -1.0)
 		_objects.add_generator_progress(0, 0.5)
 		_rules._kick_generator(_cat, 0)
 		losses.append(0.5 - gen["progress"])
@@ -1536,31 +1547,6 @@ func _perks() -> void:
 		losses.append((before - gen["progress"]) / waited / Rules.GENERATOR_REGRESS)
 	_check("a kick takes %.2f, regressing %.1f times; with heavy paws %.2f, %.1f times" % losses, absf(losses[0] - Rules.GENERATOR_KICK_LOSS) < 0.002
 		and absf(losses[1] - 1.0) < 0.1 and absf(losses[2] - Rules.PERK_PAWS_LOSS) < 0.002 and absf(losses[3] - Rules.PERK_PAWS_REGRESS) < 0.1)
-	# The hook: freeing, and what the cat hears of it.
-	var helper := _spawn_helper_mouse()
-	var markers: WorldMarkers = _game._markers
-	var frees := {}
-	for case: Array in [["plain", Perks.Perk.NONE, Perks.Perk.NONE], ["neighbour", Perks.Perk.NEIGHBOUR, Perks.Perk.NONE], ["possessive", Perks.Perk.NONE, Perks.Perk.POSSESSIVE]]:
-		_mouse.dev_reset(Rules.Health.HEALTHY, true)
-		_mouse.hang_on_hook(0, _objects.hook_spot(0))
-		_objects.set_hook(0, _mouse.peer_id)
-		helper.position = _objects.hook_spot(0)
-		helper.perk = case[1]
-		_cat.perk = case[2]
-		markers._noises.clear()
-		_rules._unhook_progress.clear()
-		helper.get_node("Input").interact = true
-		await _frames(12)
-		frees[case[0]] = [_rules._unhook_progress.get(_mouse.peer_id, 0.0), markers.noise_count()]
-		helper.get_node("Input").interact = false
-		await _frames(3)
-	_check("freeing %s" % [frees], frees["plain"][0] > 0.05 and frees["plain"][1] == 0 and absf(frees["neighbour"][0] / frees["plain"][0] - Rules.PERK_NEIGHBOUR_UNHOOK) < 0.3
-		and absf(frees["plain"][0] / frees["possessive"][0] - Rules.PERK_POSSESSIVE) < 0.4 and frees["possessive"][1] == 1)
-	_mouse.unhook(_mouse.position)
-	_objects.set_hook(0, 0)
-	_mouse.health = Rules.Health.HEALTHY
-	_characters.remove_child(helper)
-	helper.queue_free()
 	# The cat's claws and windows.
 	_cat.perk = Perks.Perk.CLAWS
 	_cat._end_attack(Rules.ATTACK_HIT_COOLDOWN, 1.0)
@@ -1568,38 +1554,148 @@ func _perks() -> void:
 	_cat._hit_cooldown = INF
 	_cat.perk = Perks.Perk.BULLDOZER
 	_check("bulldozer: a window in %.2f s" % _cat._vault_duration_for(Vector2.RIGHT), is_equal_approx(_cat._vault_duration_for(Vector2.RIGHT), Rules.VAULT_TIME_CAT * Rules.PERK_BULLDOZER))
-	_cat.position = Vector2.ONE * Rules.CELL_SIZE * 1.5
-	await _spring()
-	await _hud_shot("perk", 0.2)
+	_cat.perk = Perks.Perk.NONE
+	await _self_care()
+	await _sprint_burst()
+	await _insidious()
+	await _kindred(helper)
 
 
-## Spring heels: after a medium vault a mouse runs faster for a moment, then not again for a while.
-func _spring() -> void:
-	_mouse.perk = Perks.Perk.SPRING
+## A skill check whose job is done before it is answered goes away and does no harm.
+func _gone_checks(gen: Dictionary) -> void:
 	var input: PlayerInput = _mouse.get_node("Input")
-	for vault: Dictionary in _objects.vaults:
-		var across: Vector2 = vault["across"]
-		var start: Vector2 = vault["center"] - across * 1.1 * Rules.CELL_SIZE
-		if not _game._world_map.has_room(start) or not _game._world_map.has_room(vault["center"] + across * Rules.CELL_SIZE):
-			continue
-		for expected: Array in [["slow", false], ["medium", true], ["medium", false]]:
-			_mouse.position = start
-			input.run = false
-			await _seconds(0.3)
-			_mouse._momentum = across * Rules.MOUSE_RUN_SPEED if expected[0] == "medium" else Vector2.ZERO
-			_mouse._run_up = 0.0
-			_press(_mouse)
-			await _seconds((Rules.VAULT_TIME_MEDIUM if expected[0] == "medium" else Rules.VAULT_TIME_SLOW) + 0.1)
-			input.run = true
-			var speed := _mouse._walking_speed()
-			_check("a %s vault: %s, %.1f cells a second" % [_mouse._last_vault, "a spring" if _mouse.perk_active else "none", speed], _mouse._last_vault.begins_with(expected[0])
-				and _mouse.perk_active == expected[1] and is_equal_approx(speed, Rules.MOUSE_RUN_SPEED * (Rules.PERK_SPRING_SPEED if expected[1] else 1.0)))
-			if expected[1]:
-				await _seconds(Rules.PERK_SPRING_TIME)
-				_check("over after %.0f s, now it rests for %d" % [Rules.PERK_SPRING_TIME, _mouse.perk_rest], not _mouse.perk_active and absf(_mouse.perk_rest - Rules.PERK_SPRING_REST) <= 1.0)
-		input.run = false
-		return
-	_check("an opening to vault", false)
+	_objects._reset_state.rpc("generator", 0)
+	_objects.add_generator_progress(0, 1.0 - 0.7 / Rules.GENERATOR_TIME)
+	_mouse.position = _objects.generator_spot(0, gen["sides"][0])
+	_mouse.health = Rules.Health.INJURED
+	_mouse.perk = Perks.Perk.SELF_CARE # (it goes straight on to healing itself)
+	_rules._next_check = {_mouse.peer_id: 0.3}
+	input.interact = true
+	await _seconds(0.5)
+	var there := SkillCheckUI.active
+	for k in 90:
+		await _frames(1)
+		if gen["done"] and not SkillCheckUI.active:
+			break
+	var guarded := SkillCheckUI.just_dropped()
+	await _frames(3)
+	_check("a skill check came, and went when the generator was done", there and gen["done"] and not SkillCheckUI.active and not _rules._pending.has(_mouse.peer_id))
+	_check("the press meant for it is no vault", guarded and _mouse.action_name == "medkit")
+	_rules._next_check = {_mouse.peer_id: 0.0}
+	await _seconds(0.2)
+	there = SkillCheckUI.active
+	input.interact = false
+	await _seconds(0.2)
+	_check("so it does when the job is given up (%s, %s, %s)" % [there, _mouse.action_name, SkillCheckUI.active], there and not SkillCheckUI.active)
+	_objects._reset_state.rpc("generator", 0)
+	_mouse.perk = Perks.Perk.NONE
+	_mouse.health = Rules.Health.HEALTHY
+	_mouse.heal_progress = 0.0
+
+
+## Healing itself without a medkit, at half the speed; a medkit in the hand costs nothing by it.
+func _self_care() -> void:
+	var input: PlayerInput = _mouse.get_node("Input")
+	_mouse.position = _open_strip(-3, 8)
+	_mouse.health = Rules.Health.INJURED
+	input.interact = true
+	await _seconds(0.5)
+	_check("without the perk nothing", _mouse.heal_progress == 0.0 and _mouse.action_name == "")
+	_mouse.perk = Perks.Perk.SELF_CARE
+	_give(Rules.Item.MEDKIT)
+	_rules._next_check = {_mouse.peer_id: 99.0}
+	var offer: Array = _rules.hints(_mouse).filter(func(hint: Array) -> bool: return hint[0] == "interact")
+	var waited := await _seconds(2.0)
+	_check("it heals itself at %.2f of the speed, from the key it is offered (%s)" % [_mouse.heal_progress / waited * Rules.HEAL_TIME, offer],
+		absf(_mouse.heal_progress / waited * Rules.HEAL_TIME - Rules.PERK_SELF_CARE) < 0.03 and _mouse.item_charge == 1.0)
+	_mouse.heal_progress = 0.99
+	await _seconds(0.5)
+	_check("healthy, and the medkit still full", _mouse.health == Rules.Health.HEALTHY and _mouse.item_charge == 1.0)
+	input.interact = false
+	_mouse.perk = Perks.Perk.NONE
+	_give(Rules.Item.NONE)
+
+
+## Sprint burst: faster than the cat for three seconds, ready again only after enough time without running.
+func _sprint_burst() -> void:
+	var input: PlayerInput = _mouse.get_node("Input")
+	var start := _open_strip(-2, 14)
+	_mouse.position = start
+	_mouse.perk = Perks.Perk.SPRINT
+	input.direction = Vector2.RIGHT
+	await _seconds(0.2)
+	_check("ready, and walking does not use it", _mouse.perk_rest == 0 and not _mouse.perk_active)
+	_mouse.position = start
+	input.run = true
+	await _seconds(0.5)
+	_check("%.1f cells a second, the cat %.1f" % [_mouse._walking_speed(), Rules.CAT_SPEED], _mouse.perk_active
+		and is_equal_approx(_mouse._walking_speed(), Rules.MOUSE_RUN_SPEED * Rules.PERK_SPRINT_SPEED) and _mouse._walking_speed() > Rules.CAT_SPEED)
+	await _hud_shot("sprint", 0.1)
+	await _seconds(Rules.PERK_SPRINT_TIME)
+	_check("then as fast as ever", not _mouse.perk_active and is_equal_approx(_mouse._walking_speed(), Rules.MOUSE_RUN_SPEED))
+	await _seconds(1.5)
+	_check("running does not bring it back (%d)" % _mouse.perk_rest, _mouse.perk_rest == roundi(Rules.PERK_SPRINT_REST))
+	input.run = false
+	await _seconds(2.1)
+	_check("walking does (%d)" % _mouse.perk_rest, _mouse.perk_rest == roundi(Rules.PERK_SPRINT_REST) - 2)
+	_mouse._perk_rest_left = 0.1
+	await _seconds(0.3)
+	input.run = true
+	await _frames(3)
+	_check("ready again, off again", _mouse.perk_active)
+	input.run = false
+	input.direction = Vector2.ZERO
+	_mouse.perk = Perks.Perk.NONE
+	_mouse.perk_active = false
+	_mouse._perk_left = 0.0
+
+
+## Insidious: a cat that has stood still for two seconds gives no sign of itself.
+func _insidious() -> void:
+	var at := _open_strip(-3, 8)
+	var world: WorldMap = _game._world_map
+	_mouse.position = at + Vector2(6 * Rules.CELL_SIZE, 0)
+	_cat.perk = Perks.Perk.INSIDIOUS
+	_cat.position = at
+	_cat.facing = Vector2.RIGHT
+	_cat.get_node("Input").aim = Vector2.RIGHT
+	await _seconds(0.5)
+	_check("a cat that has just stopped: heartbeat %.2f, red light" % _mouse.terror, _mouse.terror > 0.5 and RedStain.visible_to(_mouse, _cat, world))
+	await _seconds(Rules.PERK_INSIDIOUS_AFTER)
+	_check("after a while: neither", _mouse.terror == 0.0 and not RedStain.visible_to(_mouse, _cat, world))
+	_cat.get_node("Input").direction = Vector2.RIGHT
+	await _seconds(0.2)
+	_check("a step, and both are back", _mouse.terror > 0.5 and RedStain.visible_to(_mouse, _cat, world))
+	_cat.get_node("Input").direction = Vector2.ZERO
+
+
+## Kindred: who shows to whom while somebody is on a hook.
+func _kindred(helper: PlayerCharacter) -> void:
+	var third: PlayerCharacter = _game.get_node("PlayerSpawner").spawn({"peer_id": 4, "role": Rules.Role.MOUSE, "name": "third",
+		"cell": Vector2i((_mouse.position / Rules.CELL_SIZE).floor())})
+	third.get_node("Input").set_process(false)
+	await _frames(3)
+	var spot := _objects.hook_spot(0)
+	_cat.perk = Perks.Perk.NONE
+	_cat.position = spot + Vector2(3, 0) * Rules.CELL_SIZE
+	_mouse.perk = Perks.Perk.KINDRED
+	_check("nobody on a hook: nobody shows", Auras.shown_to(_mouse, _characters).is_empty())
+	helper.hang_on_hook(0, spot)
+	_objects.set_hook(0, helper.peer_id)
+	_check("on a hook: the one with it sees the others and the cat", Auras.shows(_mouse, third) and Auras.shows(_mouse, helper) and Auras.shows(_mouse, _cat))
+	_check("another sees the hooked one and the cat only", not Auras.shows(third, _mouse) and Auras.shows(third, helper) and Auras.shows(third, _cat))
+	_check("the cat nobody", Auras.shown_to(_cat, _characters).is_empty())
+	await _hud_shot("kindred", 0.2)
+	_cat.position = spot + Vector2(1 if spot.x < 60 * Rules.CELL_SIZE else -1, 0) * (Rules.PERK_KINDRED_RANGE + 3.0) * Rules.CELL_SIZE
+	_check("the cat far from the hook does not show", not Auras.shows(_mouse, _cat))
+	_cat.position = spot + Vector2(3, 0) * Rules.CELL_SIZE
+	_cat.perk = Perks.Perk.INSIDIOUS
+	_cat.perk_active = true
+	_check("nor one lying in wait", not Auras.shows(_mouse, _cat))
+	_mouse.perk = Perks.Perk.NONE
+	_check("without the perk only the hooked one", Auras.shown_to(_mouse, _characters) == [helper])
+	helper.perk = Perks.Perk.KINDRED
+	_check("on the hook itself: all see each other", Auras.shows(third, _mouse) and Auras.shows(_mouse, third))
 
 
 func _kick() -> void:
@@ -3893,7 +3989,8 @@ func _ledges() -> void:
 	input.direction = Vector2.ZERO
 	for line in stuck:
 		print("     ", line)
-	_check("no edge stops a mouse along a wall (%d of %d runs)" % [stuck.size(), tried], tried > 0 and stuck.is_empty())
+	_check("no edge stops a mouse along a wall (%d of %d runs)" % [stuck.size(), tried],
+		(tried > 0 or "--map=-1" in OS.get_cmdline_user_args()) and stuck.is_empty()) # (a random map may have no wall with room for it)
 
 
 ## Attacks: a swipe up close, no second hit during the cooldown, a lunge from

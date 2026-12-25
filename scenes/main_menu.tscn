@@ -68,13 +68,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Tutorial"
 
-[node name="StatsButton" type="Button" parent="Center/Panel/Pages/MainPage"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Statistics"
-
 [node name="SettingsButton" type="Button" parent="Center/Panel/Pages/MainPage" unique_id=1355768558]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)

@@ -20,12 +20,22 @@ func _run() -> void:
 	Network.start_training("Ann", MatchSetup.Mode.MATCH)
 	var lobby := await _scene("Lobby")
 	Network.send_role(Rules.Role.MOUSE)
-	Network.send_loadout({"mouse": Perks.Perk.TINKERER, "cat": Perks.Perk.BULLDOZER, "item": Rules.Item.TOOLBOX, "quality": Rules.Quality.UNCOMMON})
+	Network.send_loadout({"mouse": Perks.Perk.TEAMWORK, "cat": Perks.Perk.BULLDOZER, "item": Rules.Item.TOOLBOX})
 	await _seconds(0.2)
 	var mine: Dictionary = Network.players[1]["loadout"]
-	_check("chosen: %s" % mine, mine["mouse"] == Perks.Perk.TINKERER and mine["cat"] == Perks.Perk.BULLDOZER and mine["item"] == Rules.Item.TOOLBOX)
-	_check("the lobby offers it", lobby._loadout.visible and lobby._loadout._items.selected > 0 and lobby._loadout._buttons["mouse"][1].button_pressed)
+	_check("chosen: %s" % mine, mine["mouse"] == Perks.Perk.TEAMWORK and mine["cat"] == Perks.Perk.BULLDOZER and mine["item"] == Rules.Item.TOOLBOX)
+	_check("the lobby offers it", lobby._loadout.visible and lobby._loadout._items[Rules.Item.TOOLBOX].button_pressed and lobby._loadout._perks[Perks.Perk.TEAMWORK].button_pressed)
+	_check("only a mouse's perks for a mouse", lobby._loadout._perks.keys() == Perks.LISTS[Rules.Role.MOUSE])
 	await _shot("lobby")
+	_who_sees_what()
+	Network.send_role(Rules.Role.CAT)
+	await _seconds(0.2)
+	_check("the cat has the cat's, and no item", lobby._loadout._perks.keys() == Perks.LISTS[Rules.Role.CAT] and lobby._loadout._items.is_empty()
+		and lobby._loadout._perks[Perks.Perk.BULLDOZER].button_pressed)
+	_check("it sees nothing of the mice", Network.players.keys().all(func(id: int) -> bool: return id == 1 or Network.loadout_seen(id).is_empty()))
+	await _shot("lobby_cat")
+	Network.send_role(Rules.Role.MOUSE)
+	await _seconds(0.1)
 	Network.change_setup("mode", MatchSetup.Mode.INFECTION)
 	await _seconds(0.1)
 	_check("not in Infection Tag", not lobby._loadout.visible)
@@ -38,7 +48,7 @@ func _run() -> void:
 	Network.send_role(Rules.Role.MOUSE)
 	Network.start_match()
 	me = await _me()
-	_check("in a match both", me.perk == Perks.Perk.TINKERER and me.item == Rules.Item.TOOLBOX and me.item_quality == Rules.Quality.UNCOMMON and me.item_charge == 1.0)
+	_check("in a match both", me.perk == Perks.Perk.TEAMWORK and me.item == Rules.Item.TOOLBOX and me.item_quality == Rules.Quality.COMMON and me.item_charge == 1.0)
 	var game := get_tree().current_scene
 	for c: PlayerCharacter in game._characters.get_children():
 		if c != me:
@@ -52,7 +62,7 @@ func _run() -> void:
 	game._end_match.rpc(Rules.Role.MOUSE, "The test ends it.", 75.0, game._rules.final_scores())
 	var all := PlayerStats.all()
 	_check("counted: %s" % all, all.keys() == ["mouse"] and all["mouse"]["matches"] == 1.0 and all["mouse"]["won"] == 1.0 and all["mouse"]["vault"] >= 1.0
-		and all["mouse"]["with Tinkerer"] == 1.0 and all["mouse"]["seconds"] == 75.0 and all["mouse"]["way"] >= 1234.0)
+		and all["mouse"]["with Teamwork"] == 1.0 and all["mouse"]["seconds"] == 75.0 and all["mouse"]["way"] >= 1234.0)
 	PlayerStats.record("mouse", {"best chase": 12.0, "vault": 3})
 	PlayerStats.record("mouse", {"best chase": 7.0, "vault": 3})
 	all = PlayerStats.all()
@@ -62,10 +72,18 @@ func _run() -> void:
 	_check("not with cheats", not PlayerStats.counts())
 	Network.leave()
 	var menu := await _scene("MainMenu")
-	await _shot("menu")
-	menu.get_node("%StatsButton").pressed.emit()
-	var page := menu.get_child(-1) as StatsPage
-	_check("the page has its chapters", page._pages().keys() == ["All in all", "As a mouse"] and page._text.get_parsed_text().contains("1.2 km"))
+	_check("no statistics in the menu for now", not menu.has_node("%StatsButton"))
+	var window := DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD)
+	var copied := DisplayServer.clipboard_get() if window else ""
+	if window:
+		DisplayServer.clipboard_set("MICE-abc_-123def")
+	menu.get_node("%JoinPageButton").pressed.emit()
+	_check("nothing is filled in by itself", menu._address_edit.text == "")
+	if window:
+		DisplayServer.clipboard_set(copied)
+	var page := StatsPage.new()
+	menu.add_child(page)
+	_check("the page has its chapters", page._pages().keys() == ["All in all", "As a mouse"] and page._text.get_parsed_text().contains("%d m" % roundi(all["mouse"]["way"] / StatsPage.CELLS)))
 	await _shot("overall")
 	page._show("As a mouse", page._pages()["As a mouse"])
 	await _shot("mouse")
@@ -76,7 +94,7 @@ func _run() -> void:
 	var book := RuleBook.new()
 	menu.add_child(book)
 	book._show("Perks", book._pages()["Perks"])
-	_check("the rule book tells of the perks", not book._text.text.contains("{") and book._text.text.contains(Perks.text(Perks.Perk.SPRING)))
+	_check("the rule book tells of the perks", not book._text.text.contains("{") and book._text.text.contains(Perks.text(Perks.Perk.SPRINT)))
 	await _shot("rules")
 	Settings.loadout = kept
 	Settings.save_settings()
@@ -85,10 +103,26 @@ func _run() -> void:
 	get_tree().quit(1 if _failed > 0 else 0)
 
 
+## The mice see what each mouse brings; the server does not even send it to the other side.
+func _who_sees_what() -> void:
+	for id: int in Network.players:
+		var seen := Network.loadout_seen(id)
+		_check("%s: %s" % [Network.players[id]["name"], seen], seen.is_empty() == (Network.players[id]["role"] == Rules.Role.CAT))
+	Network.players[77] = Network.players[1].duplicate(true)
+	Network.players[78] = Network.players[1].duplicate(true)
+	Network.players[78]["role"] = Rules.Role.CAT
+	var for_mouse := Network._players_for(77)
+	var for_cat := Network._players_for(78)
+	_check("a mouse elsewhere is sent the mice's, the cat its own", for_mouse[1]["loadout"]["item"] == Rules.Item.TOOLBOX and for_mouse[78]["loadout"].is_empty()
+		and for_cat[1]["loadout"].is_empty() and for_cat[77]["loadout"].is_empty() and not for_cat[78]["loadout"].is_empty())
+	Network.players.erase(77)
+	Network.players.erase(78)
+
+
 func _rules_of_choice() -> void:
 	_check("nothing chosen: the plain one", Perks.checked({}) == Perks.plain())
-	var greedy := Perks.checked({"mouse": Perks.Perk.CLAWS, "cat": "all of them", "item": Rules.Item.MEDKIT, "quality": Rules.Quality.EPIC, "more": 1})
-	_check("no perk of the other side, nothing too good: %s" % greedy, greedy == {"mouse": Perks.Perk.HANDY, "cat": Perks.Perk.CLAWS, "item": Rules.Item.MEDKIT, "quality": Rules.Quality.UNCOMMON})
+	var greedy := Perks.checked({"mouse": Perks.Perk.CLAWS, "cat": "all of them", "item": Rules.Item.MEDKIT, "quality": Rules.Quality.EPIC})
+	_check("no perk of the other side, no quality: %s" % greedy, greedy == {"mouse": Perks.Perk.SELF_CARE, "cat": Perks.Perk.CLAWS, "item": Rules.Item.MEDKIT})
 	for role: Rules.Role in Perks.LISTS:
 		_check("one perk for each style", Perks.LISTS[role].size() == 4)
 		for perk: Perks.Perk in Perks.LISTS[role]:

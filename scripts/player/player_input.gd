@@ -124,7 +124,7 @@ func _process(delta: float) -> void:
 		direction = Vector2.ZERO # the keys belong to the skill check now
 		return
 	direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if Input.is_action_just_pressed("vault"):
+	if Input.is_action_just_pressed("vault") and not SkillCheckUI.just_dropped():
 		vault_presses += 1
 
 

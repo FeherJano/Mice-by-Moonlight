@@ -6,7 +6,7 @@ A szabályok és mechanikák részletesen, a kód neveivel. A játékosoknak sz�
 
 ### Menü
 
-a főmenüben Play, Tutorial, Statistics, Settings és Exit van; a jobb alsó sarokban a Dev Test és a Map Editor (a kiadott változatban is). A Play alatt a név, Host Lobby, Join Lobby (a host kódjával vagy IP-címmel; egy vágólapra másolt `MICE-` kódot magától beír) és Training választható. A Training offline: egy ember és botok, 1v4 meccs, 1v1 chase vagy Infection Tag. Az Esc mindenhol visszalép.
+a főmenüben Play, Tutorial, Settings és Exit van; a jobb alsó sarokban a Dev Test és a Map Editor (a kiadott változatban is). A Play alatt a név, Host Lobby, Join Lobby (a host kódjával vagy IP-címmel; a kód helyét a játék üresen hagyja, semmit nem ír be magától) és Training választható. A Training offline: egy ember és botok, 1v4 meccs, 1v1 chase vagy Infection Tag. Az Esc mindenhol visszalép.
 
 ### Lobby
 
@@ -18,24 +18,24 @@ A host a lobby tetején két kódot lát. A négyjegyű a saját hálózaton val
 
 ### Perkek és tárgy
 
-csak a Match módban. A lobby alján mindenki választ egy perket egérnek, egyet macskának, és egy tárgyat, amit egérként magával visz (common vagy uncommon, vagy semmit; `Perks`, `LoadoutPicker`). A játék megjegyzi, a többiek nem látják. Egy-egy perk jut minden játékstílusra; a botok a stílusukét kapják, tárgyat nem hoznak. A számok: `Rules.PERK_*`.
+csak a Match módban. A lobby alján mindenki annak az oldalnak a perkjei közül választ, amelyiken van; aki egér, az egy common tárgyat is hozhat magával (`Perks`, `LoadoutPicker`). A játék megjegyzi. A névsorban a saját oldal játékosainál ott a perk és a tárgy képe; a másik oldalét a szerver el sem küldi (`Network.loadout_seen()`). A botok a stílusuk perkjét kapják, tárgyat nem hoznak. A számok: `Rules.PERK_*`; szintek nincsenek, a DBD-ből vett perkek a legerősebb szintjük számait kapták.
 
 | Perk | Stílus | Mit tud |
 |---|---|---|
-| All-rounder | egér, kiegyensúlyozott | javítás, gyógyítás, kapu és láda 8%-kal gyorsabb |
-| Tinkerer | egér, generátorok | javítás 15%-kal gyorsabb |
-| Good neighbour | egér, segítő | mások gyógyítása 40%-kal, a kampóról levétel kétszer gyorsabb |
-| Spring heels | egér, üldözött | közepes vagy gyors vault után 2 mp-ig 30%-kal gyorsabb futás, aztán 40 mp pihenő |
+| Self-care | egér, kiegyensúlyozott | medkit nélkül is gyógyíthatja magát (E, ahol nincs más használható), fele olyan gyorsan, mint ahogy más gyógyítaná: 22 mp |
+| Teamwork | egér, generátorok | ha többen javítanak egy generátort, és egyiküknél ott van, nem lassítják egymást, hanem társanként 5%-kal gyorsabbak: ketten 2,1-szer, hárman 3,3-szor olyan gyorsak, mint egy |
+| Kindred | egér, segítő | amíg egy egér kampón lóg: a perk gazdája látja az összes társát, és minden egér látja a macskát, ha az 40 cellán (16 m) belül van a kampóhoz. Ha maga a gazdája lóg, minden egér látja egymást |
+| Sprint burst | egér, üldözött | futás kezdetén 3 mp-ig 50%-kal gyorsabb (15 cella/mp, a macska 11,5), aztán 40 mp pihenő, ami csak akkor telik, amikor nem fut |
 | Sharp claws | macska, kiegyensúlyozott | ütés és mellényúlás után 15%-kal rövidebb lassulás |
 | Heavy paws | macska, generátorőrző | a rúgás 12%-ot vesz el 5% helyett, és kétszer gyorsabban fejlődik vissza |
 | Bulldozer | macska, üldöző | raklaptörés és vault 25%-kal gyorsabb |
-| Possessive | macska, kampóőrző | a kampóról levétel 2,5-szer annyi ideig tart, és a kezdetéről hangos zaj szól |
+| Insidious | macska, leselkedő | 2 mp mozdulatlanság után nincs szívdobogás, piros fény, és falon át sem látszik, amíg meg nem mozdul |
 
-Meccs közben a perk képe a jobb alsó sarokban van; ha pihen, a hátralévő mp-ekkel.
+Meccs közben a perk képe a jobb alsó sarokban van; ha pihen, a hátralévő mp-ekkel, ha éppen hat, arany kerettel.
 
 ### Statisztika
 
-a főmenü Statistics gombja (`StatsPage`): összesen, egérként, macskaként, Infection Tag, Chase. Minden gép a saját játékosáét gyűjti (`PlayerStats`, `user://stats.cfg`), csak a végigjátszott meccsekből; a csalásos, a tutorial és a Dev Test nem számít.
+egyelőre nincs gombja a főmenüben (2026. december 25-én lekerült, később talán visszatér). A lapja megvan (`StatsPage`), és a játék csendben tovább gyűjti a számokat: minden gép a saját játékosáét (`PlayerStats`, `user://stats.cfg`), csak a végigjátszott meccsekből; a csalásos, a tutorial és a Dev Test nem számít.
 
 ### Kinézetek
 
@@ -90,7 +90,7 @@ egy lobbyban nincs két egyforma név: a második Player neve Player 1, a harmad
 ### Raklapok, generátorok, kapuk
 
 - Raklapok (pallet): a loop-tile-ok réseiben és két szikla között (pályánként kb. 11-19). Minden pallet egyforma: a rés mindenhol pontosan 3 cella (a pályagenerálás a hosszabb réseket befalazza, a rövidebbeket kiszélesíti, vastag sziklán át legfeljebb 2 cella mélyen kivágva), a ledöntött pallet 48 x 20 px. Állva a rés egyik végénél a falnak támasztva áll (ott ütközik, a résen át lehet menni mellette), ledöntve az egész rést kitölti faltól falig. Az egér Space-szel ledönti (0,3 mp); ha a macska a rés hosszában, a pallet középvonalától legfeljebb 2 cellára áll, 2 mp-re kábult (közben a látása 3 cellás körre szűkül, 1 mp múlva kezd visszajönni, 2,4 mp alatt, négy lüktetéssel: `Rules.dazed_sight()`) lesz, átkerül a túloldalra, a cipelt egeret pedig elejti. A ledöntött palletet az egér átugorhatja (a vault szabályai szerint; a játék a pallet közepére rántja az ugráshoz), a macska nem, csak széttörheti (Space, 2,6 mp).
-- Generátorok: 7 van a pályán, ebből annyit kell megjavítani, ahány egér van + 1 (legalább 2, legfeljebb 5, mint a DBD-ben 4 túlélővel 5). Javítás E-t nyomva tartva, egyedül 63 mp.
+- Generátorok: 7 van a pályán, ebből annyit kell megjavítani, ahány egér van + 1 (legalább 2, legfeljebb 5, mint a DBD-ben 4 túlélővel 5). Javítás E-t nyomva tartva, egyedül 63 mp. Többen útban vannak egymásnak: ketten 1,5-szer, hárman 1,95-szor, négyen 2,28-szor olyan gyorsak, mint egy (`Rules.REPAIR_TOGETHER`; a Teamwork perk ezt megfordítja).
 - Generátor rúgása: a macska Space-szel belerúghat egy elkezdett, de nem kész generátorba, annak egyik használható oldaláról (1,4 mp, közben nem mozoghat; a DBD 2 mp-e x0,7). Ez azonnal elveszi a teljes munka 5%-át, és a generátor visszafejlődik: szikrázik, serceg, a haladás íve piros, és másodpercenként a teljes 0,3%-át veszti (DBD: 0,28%), amíg egy egér hozzá nem ér (egy pillanatnyi javítás elég), vagy el nem fogy. Ami már visszafejlődik, azt nem lehet újra megrúgni, amíg egér nem nyúlt hozzá. A macska bot is rúg, ha elég közel jár hozzá (`CatBrain.KICK_RANGE`).
 - Kijárati kapuk: kettő a pálya szélén, egymástól messze. Ha kész a szükséges generátor, áramot kapnak; a kapcsolónál E-t tartva 14 mp alatt nyílnak. Az első kapu kinyitásakor indul az összeomlás (84 mp), a végén minden bent maradt egér meghal. A nyitott kapun átlépő egér kijutott.
 
@@ -105,7 +105,7 @@ egy lobbyban nincs két egyforma név: a második Player neve Player 1, a harmad
 - Nézelődés (`Spectator`): aki kijutott vagy meghalt, 2,5 mp múlva a még játékban lévő társait nézi, az ő szemükkel; A/D vagy kattintás vált. A macskát nem lehet nézni.
 - Chat (`ChatBox`, `Network.chat`): a hostolt játék lobbyjában és a pontok mellett. Egy beszélgetés egy sessionhöz tartozik: megmarad a meccs alatt és utána, és mindenki ugyanazt látja, akár a pontoknál, akár már a lobbyban van. Aki később csatlakozik, megkapja az előzményt. Meccs közben nem lehet írni; Trainingben nincs chat.
 - Gyógyítás: egy egér E-t tartva gyógyítja a sebesült vagy haldokló társát (11 mp egy szint). A felajánlott gomb mellett már előre látszik (sáv és százalék), mennyire van meggyógyítva. Akit gyógyítanak, az egy helyben áll és mást nem csinálhat (nem javít, nem gyógyít vissza), de a Shift lenyomásával azonnal kiszabadul és elfuthat; utána 0,8 mp-ig (`HEAL_BREAK_TIME`) nem fogható meg újra. Ami már kész, megmarad. A haldokló egér a földön kúszik (1,75 cella/mp, a futás 17,5%-a, mint a DBD 0,7 m/s-a; a kivérzési idő második felében fokozatosan 2,6 cella/mp-ig gyorsul), és elvérzik, ha összesen 168 mp-et tölt a földön (DBD: 240 mp x0,7). Ez az idő összeadódik: ha felgyógyítják vagy leveszik a kampóról, és újra leütik, onnan folytatódik, ahol abbamaradt. Cipelés és kampón lógás közben áll. A HUD mutatja, mennyi van hátra.
-- Skill checkek: javítás és gyógyítás közben 4-12 mp-enként, és a kampó második szakaszában. Előtte egy "!" figyelmeztetés jelenik meg. Három minijáték van: **gyűrű** (egy mutató körbefut, Space a fehér ívben, az ív eleje "great"), **nyilak** (négy irány WASD-vel vagy nyilakkal, gyorsan és hiba nélkül), **csúszka** (oda-vissza mozgó jel, Space a zónában, a közepe "great"). A great +1% haladás, a hiba -10%, és hangos, mint a DBD-ben. Alapból mindig a gyűrű jön; a beállításokban választható a típus (Ring, Arrows, Slider, vagy Mixed: váltakozva mindhárom).
+- Skill checkek: javítás és gyógyítás közben 4-12 mp-enként, és a kampó második szakaszában. Előtte egy "!" figyelmeztetés jelenik meg. Három minijáték van: **gyűrű** (egy mutató körbefut, Space a fehér ívben, az ív eleje "great"), **nyilak** (négy irány WASD-vel vagy nyilakkal, gyorsan és hiba nélkül), **csúszka** (oda-vissza mozgó jel, Space a zónában, a közepe "great"). Ha közben kész a munka, vagy az egér abbahagyja, a skill check eltűnik, és nem számít. A great +1% haladás, a hiba -10%, és hangos, mint a DBD-ben. Alapból mindig a gyűrű jön; a beállításokban választható a típus (Ring, Arrows, Slider, vagy Mixed: váltakozva mindhárom).
 
 ### Jelzések és nyomok
 

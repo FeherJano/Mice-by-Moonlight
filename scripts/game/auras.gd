@@ -2,12 +2,13 @@ class_name Auras
 extends Node2D
 ## Mice shown through walls and fog to other mice, as in Dead by Daylight: a glowing outline
 ## of the mouse where it is. Everyone sees who hangs on a hook and who lies on the ground;
-## who hangs on a hook, lies on the ground or is carried sees all the others. The cat sees none of
-## this. Off the screen
+## who hangs on a hook, lies on the ground or is carried sees all the others. The perk Kindred
+## shows more while a mouse is on a hook, the cat near it, too. The cat sees none of this. Off the screen
 ## EdgeIndicators points to them.
 
 const HOOKED_COLOR := Color(1.0, 0.25, 0.22)
 const DOWN_COLOR := Color(1.0, 0.6, 0.2)
+const CAT_COLOR := Color(1.0, 0.1, 0.1)
 const FRIEND_COLOR := Color(0.55, 0.95, 0.6)
 const GLOW := """shader_type canvas_item;
 varying vec4 tint;
@@ -33,14 +34,45 @@ func _ready() -> void:
 ## positions. A carried mouse shows only to those
 ## who are down themselves (it would give the cat away).
 static func shows(me: PlayerCharacter, other: PlayerCharacter) -> bool:
-	if me == null or other == me or me.role != Rules.Role.MOUSE or other.role != Rules.Role.MOUSE \
-			or not me.is_in_play() or not other.is_in_play() or other.ghost:
+	if me == null or other == me or me.role != Rules.Role.MOUSE or not me.is_in_play() or not other.is_in_play() or other.ghost:
 		return false
+	if _kindred(me, other):
+		return true
+	return other.role == Rules.Role.MOUSE and _in_trouble(me, other)
+
+
+static func _in_trouble(me: PlayerCharacter, other: PlayerCharacter) -> bool:
 	return me.health in [Rules.Health.HOOKED, Rules.Health.DYING] or other.health == Rules.Health.HOOKED \
 		or other.health == Rules.Health.DYING and other.posture != Rules.Posture.CARRIED
 
 
+## While a mouse hangs on a hook and one of the mice has the perk: that one sees all the others, all
+## see each other if it is the one on the hook, and all see the cat when it is near a hooked mouse.
+static func _kindred(me: PlayerCharacter, other: PlayerCharacter) -> bool:
+	var there := false
+	var all_see := me.perk == Perks.Perk.KINDRED
+	var hooked: Array[Vector2] = []
+	for node in me.get_parent().get_children():
+		var mouse := node as PlayerCharacter
+		if mouse == null or mouse.role != Rules.Role.MOUSE or not mouse.is_in_play():
+			continue
+		if mouse.health == Rules.Health.HOOKED:
+			hooked.append(mouse.position)
+		if mouse.perk == Perks.Perk.KINDRED:
+			there = true
+			all_see = all_see or mouse.health == Rules.Health.HOOKED
+	if not there or hooked.is_empty():
+		return false
+	if other.role == Rules.Role.MOUSE:
+		return all_see
+	var at := MapGenerator.logical_position(other.position)
+	return not other.is_undetectable() and hooked.any(func(hook: Vector2) -> bool:
+		return MapGenerator.logical_position(hook).distance_to(at) <= Rules.PERK_KINDRED_RANGE * Rules.CELL_SIZE)
+
+
 static func color_of(other: PlayerCharacter) -> Color:
+	if other.role == Rules.Role.CAT:
+		return CAT_COLOR
 	match other.health:
 		Rules.Health.HOOKED:
 			return HOOKED_COLOR

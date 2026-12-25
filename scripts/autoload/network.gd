@@ -412,7 +412,7 @@ func change_setup(key: String, value: Variant) -> void:
 		if training and key == "mode":
 			_fill_with_bots()
 	_sync_setup.rpc(setup)
-	_sync_players.rpc(players)
+	_send_players()
 
 
 ## Everyone is a mouse in the lobby of Infection Tag; back from it a bot is the cat.
@@ -438,7 +438,7 @@ func add_bot(role: Rules.Role) -> bool:
 			or MatchSetup.count(players, role) >= MatchSetup.most(setup, role):
 		return false
 	_put_bot(role)
-	_sync_players.rpc(players)
+	_send_players()
 	return true
 
 
@@ -446,7 +446,7 @@ func remove_bot(id: int) -> void:
 	if multiplayer.is_server() and not in_match and is_bot(id):
 		players.erase(id)
 		_forget_cat(id)
-		_sync_players.rpc(players)
+		_send_players()
 
 
 ## Someone who is gone does not begin as the cat of Infection Tag.
@@ -462,7 +462,7 @@ func change_bot(id: int, key: String, value: int) -> void:
 		players[id][key] = value
 		if key == "level":
 			_new_bot_level = value
-		_sync_players.rpc(players)
+		_send_players()
 
 
 func can_start() -> bool:
@@ -481,7 +481,7 @@ func start_match() -> void:
 		new_roles[setup["cat"] if players.has(setup["cat"]) else players.keys().pick_random()] = Rules.Role.CAT
 		setup["cat"] = 0 # (the next time it is up to chance again)
 		_sync_setup.rpc(setup)
-	_sync_players.rpc(players)
+	_send_players()
 	_loaded_peers.clear()
 	log_line("starting match with %d players" % players.size())
 	_begin_match.rpc(randi(), new_roles, setup["layout"], MatchSetup.values_of(setup))
@@ -497,7 +497,7 @@ func return_to_lobby() -> void:
 		players[id]["ready"] = false
 		if is_chase() and humans.size() == 2 and players.size() == 2: # the other way round next time
 			players[id]["role"] = _other_side(players[id]["role"])
-	_sync_players.rpc(players)
+	_send_players()
 	_go_to_lobby.rpc()
 
 
@@ -641,7 +641,7 @@ func _register(player_name: String, role_pref: int, looks: Dictionary, loadout: 
 	if not players.has(setup["cat"]): # (it may have been a bot that made room)
 		_forget_cat(setup["cat"])
 	log_line("%s joined (peer %d)" % [clean_name, id])
-	_sync_players.rpc(players)
+	_send_players()
 	_sync_setup.rpc_id(id, setup)
 	_add_chat.rpc({"name": "", "text": "%s joined" % clean_name})
 	_sync_chat.rpc_id(id, chat)
@@ -675,11 +675,11 @@ func _set_role(role: int) -> void:
 		if role == Rules.Role.MOUSE and setup["cat"] == id:
 			_forget_cat(id)
 		mine["swap"] = role == Rules.Role.CAT and setup["cat"] != id
-		_sync_players.rpc(players)
+		_send_players()
 		return
 	if mine["role"] == role: # (it no longer wants to change)
 		mine["swap"] = false
-		_sync_players.rpc(players)
+		_send_players()
 		return
 	var there := players.keys().filter(func(other: int) -> bool: return players[other]["role"] == role)
 	var room: bool = there.size() < MatchSetup.most(setup, role)
@@ -701,7 +701,7 @@ func _set_role(role: int) -> void:
 		mine["swap"] = false
 	else:
 		mine["swap"] = not mine["swap"]
-	_sync_players.rpc(players)
+	_send_players()
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -709,7 +709,7 @@ func _set_looks(looks: Dictionary) -> void:
 	var id := _sender_id()
 	if multiplayer.is_server() and players.has(id) and not in_match:
 		players[id]["looks"] = Skins.checked(looks)
-		_sync_players.rpc(players)
+		_send_players()
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -717,7 +717,7 @@ func _set_loadout(loadout: Dictionary) -> void:
 	var id := _sender_id()
 	if multiplayer.is_server() and players.has(id) and not in_match:
 		players[id]["loadout"] = Perks.checked(loadout)
-		_sync_players.rpc(players)
+		_send_players()
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -725,7 +725,7 @@ func _set_ready(is_ready: bool) -> void:
 	var id := _sender_id()
 	if multiplayer.is_server() and players.has(id) and not in_match:
 		players[id]["ready"] = is_ready
-		_sync_players.rpc(players)
+		_send_players()
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -756,7 +756,37 @@ func _sync_chat(lines: Array) -> void:
 	chat_changed.emit()
 
 
-@rpc("authority", "call_local", "reliable")
+## Server: tells everyone who is in the lobby. What a player brings into the match goes only to
+## its own side.
+func _send_players() -> void:
+	for peer in multiplayer.get_peers():
+		_sync_players.rpc_id(peer, _players_for(peer))
+	_sync_players(players)
+
+
+func _players_for(peer: int) -> Dictionary:
+	var seen := players.duplicate(true)
+	for id: int in seen:
+		if not players.has(peer) or players[peer]["role"] != players[id]["role"]:
+			seen[id]["loadout"] = {}
+	return seen
+
+
+## What this peer may know of what `id` brings into the match, as {"perk", "item"}: that of its own
+## side, or nothing. A bot has the perk of its style.
+func loadout_seen(id: int) -> Dictionary:
+	var me: Dictionary = players.get(multiplayer.get_unique_id(), {})
+	if not has_loadouts() or me.is_empty() or players[id]["role"] != me["role"] or not players[id].has("loadout") or players[id]["loadout"].is_empty():
+		return {}
+	var entry: Dictionary = players[id]
+	if entry["bot"]:
+		return {"perk": Perks.LISTS[entry["role"]][entry["style"]], "item": Rules.Item.NONE}
+	if entry["role"] == Rules.Role.CAT:
+		return {"perk": entry["loadout"]["cat"], "item": Rules.Item.NONE}
+	return {"perk": entry["loadout"]["mouse"], "item": entry["loadout"]["item"]}
+
+
+@rpc("authority", "call_remote", "reliable")
 func _sync_players(data: Dictionary) -> void:
 	players = data
 	players_changed.emit()
@@ -837,7 +867,7 @@ func _on_peer_disconnected(id: int) -> void:
 	_forget_cat(id)
 	roles.erase(id)
 	_loaded_peers.erase(id)
-	_sync_players.rpc(players)
+	_send_players()
 	peer_left.emit(id)
 	_check_all_loaded()
 	_check_watched()

@@ -36,6 +36,7 @@ var characters: Node
 var world: WorldMap
 var markers: WorldMarkers
 var skill_checks: SkillCheckUI
+var _shown_check := 0 # the one this peer's player was given last
 var hint_display: InteractionHints
 var ground_items: GroundItems
 var toys: ToyMice
@@ -263,7 +264,7 @@ func hints(c: PlayerCharacter) -> Array:
 static func _hint(action: String, use: Dictionary) -> Array:
 	var who: PlayerCharacter = use.get("who")
 	var hint := [action, use["label"], Vector2.ZERO if who else use["at"], who.peer_id if who else 0]
-	return hint + [snappedf(who.heal_progress, 0.01)] if use["do"] == "heal" else hint
+	return hint + [snappedf(who.heal_progress, 0.01)] if use["do"] in ["heal", "heal itself"] else hint
 
 
 ## Tells every player what its character can do, whenever that changes.
@@ -530,6 +531,8 @@ func _interact_use(c: PlayerCharacter) -> Dictionary:
 	if not found.is_empty():
 		return {"do": "take", "label": "%s %s (%d%%)" % ["take" if c.item == Rules.Item.NONE else "swap for",
 			Rules.item_label(found["item"], found["quality"]), Rules.percent(found["charge"])], "at": found["at"], "index": found["id"]}
+	if c.perk == Perks.Perk.SELF_CARE and c.health == Rules.Health.INJURED:
+		return {"do": "heal itself", "label": "heal yourself", "who": c}
 	return {}
 
 
@@ -575,15 +578,11 @@ func _on_interact(c: PlayerCharacter, delta: float) -> bool:
 	var use := _interact_use(c)
 	var index: int = use.get("index", -1)
 	var other: PlayerCharacter = use.get("who")
-	delta *= hurry(use.get("do", "")) * Perks.job_speed(c.perk, use.get("do", ""))
+	delta *= hurry(use.get("do", ""))
 	match use.get("do", ""):
 		"":
 			return false
 		"unhook":
-			if _cats().any(func(cat: PlayerCharacter) -> bool: return cat.perk == Perks.Perk.POSSESSIVE):
-				delta /= Rules.PERK_POSSESSIVE
-				if not _unhook_progress.has(other.peer_id):
-					markers.report_loud_noise(other.position)
 			var progress: float = _unhook_progress.get(other.peer_id, 0.0) + delta / Rules.UNHOOK_TIME
 			_unhook_progress[other.peer_id] = progress
 			c.show_action("unhook", progress)
@@ -603,6 +602,13 @@ func _on_interact(c: PlayerCharacter, delta: float) -> bool:
 			c.action_target = other.peer_id
 			c.facing = c.position.direction_to(other.position)
 			_job(c, "heal", other.peer_id)
+		"heal itself":
+			var healed := delta / Rules.HEAL_TIME * Rules.PERK_SELF_CARE * hurry("heal")
+			_heal_self(c, healed, false)
+			stats.add(c.peer_id, "self heal", healed)
+			c.show_action("medkit", c.heal_progress)
+			_job(c, "heal", c.peer_id)
+			_jobs[c.peer_id]["by_hand"] = true
 		"repair":
 			_snap_to_generator(c, index)
 			objects.hold_generator(index)
@@ -610,6 +616,7 @@ func _on_interact(c: PlayerCharacter, delta: float) -> bool:
 			if c.item == Rules.Item.TOOLBOX and c.item_charge > 0.0 and c._input.use_item:
 				speed += Rules.TOOLBOX_BONUS[c.item_quality]
 				c.use_charge(delta / Rules.TOOLBOX_TIME[c.item_quality])
+			speed *= _together(c, index)
 			objects.add_generator_progress(index, delta / Rules.GENERATOR_TIME * speed)
 			stats.add(c.peer_id, "repair", delta / Rules.GENERATOR_TIME * speed)
 			c.show_action("repair", objects.generators[index]["progress"])
@@ -631,6 +638,17 @@ func _on_interact(c: PlayerCharacter, delta: float) -> bool:
 			_take_item(c, index)
 			return false
 	return true
+
+
+## How fast `c` repairs generator `index` for the company it has there: slower in a crowd,
+## unless one of them has the perk Teamwork.
+func _together(c: PlayerCharacter, index: int) -> float:
+	var crew := _mice().filter(func(mouse: PlayerCharacter) -> bool:
+		var job: Dictionary = _jobs.get(mouse.peer_id, {})
+		return mouse == c or not job.is_empty() and job["kind"] == "repair" and job["target"] == index and job["frame"] >= _frame - 1)
+	if crew.any(func(mouse: PlayerCharacter) -> bool: return mouse.perk == Perks.Perk.TEAMWORK):
+		return 1.0 + Rules.PERK_TEAMWORK * (crew.size() - 1)
+	return Rules.REPAIR_TOGETHER[mini(crew.size(), Rules.REPAIR_TOGETHER.size()) - 1]
 
 
 ## How much faster a job goes (in the tutorial).
@@ -774,17 +792,17 @@ func _shine(delta: float) -> void:
 			stats.add(pair[0].peer_id, "blind")
 
 
-## With its medkit. What is healed is what it costs, however fast, whatever the skill checks
+## With its medkit (or by hand, which costs nothing). What is healed is what it costs, however fast, whatever the skill checks
 ## add, and what a failed one takes back is not paid for twice: so a common one is enough
 ## for one whole heal, exactly.
-func _heal_self(mouse: PlayerCharacter, amount: float) -> void:
+func _heal_self(mouse: PlayerCharacter, amount: float, with_medkit := true) -> void:
 	var paid := maxf(mouse.heal_paid, mouse.heal_progress)
 	if mouse.heal_progress + amount > 0.999: # (no rounding error is to leave it a hair short)
 		amount = 1.0
 	_heal(mouse, amount)
 	var healed := mouse.health == Rules.Health.HEALTHY
 	var now := 1.0 if healed else maxf(paid, mouse.heal_progress)
-	if mouse.item == Rules.Item.MEDKIT:
+	if with_medkit and mouse.item == Rules.Item.MEDKIT:
 		mouse.use_charge((now - paid) / Rules.MEDKIT_HEALS[mouse.item_quality])
 		if healed and mouse.item_charge < 0.005:
 			mouse.use_charge(mouse.item_charge)
@@ -971,9 +989,11 @@ func _skill_checks(delta: float) -> void:
 	for id: int in _jobs.keys():
 		var job: Dictionary = _jobs[id]
 		if job["frame"] != _frame:
-			_jobs.erase(id) # stopped: its skill check (if any) no longer counts
-			_pending.erase(id)
+			_jobs.erase(id)
+			_drop_check(id)
 			continue
+		if _pending.has(id) and _pending[id]["job"] != [job["kind"], job["target"]]:
+			_drop_check(id) # (it went straight on to something else)
 		if _pending.has(id):
 			_pending[id]["left"] -= delta
 			if _pending[id]["left"] <= 0.0:
@@ -987,15 +1007,28 @@ func _skill_checks(delta: float) -> void:
 		if _next_check[id] <= 0.0:
 			_next_check.erase(id)
 			_check_counter += 1
-			_pending[id] = {"id": _check_counter, "left": Rules.SKILL_CHECK_ANSWER_TIME}
+			var what := [job["kind"], job["target"]]
+			_pending[id] = {"id": _check_counter, "left": Rules.SKILL_CHECK_ANSWER_TIME, "job": what}
 			var brain := _brain_of(id)
 			if brain: # a bot on this peer: it answers after a human-like moment
-				_pending[id] = {"id": _check_counter, "left": randf_range(0.4, 0.9), "bot": brain.skill_result(job["kind"])}
+				_pending[id] = {"id": _check_counter, "left": randf_range(0.4, 0.9), "bot": brain.skill_result(job["kind"]), "job": what}
 				continue
 			var kind := SkillCheckUI.Kind.RING if job["kind"] == "struggle" else randi_range(0, SkillCheckUI.Kind.size() - 1)
 			var speed := 1.4 if job["kind"] == "struggle" else 1.0
-			var owner := 1 if Network.test_mode else (characters.get_node(str(id)) as PlayerCharacter).home_peer()
-			_begin_skill_check.rpc_id(owner, id, _check_counter, kind, speed)
+			_begin_skill_check.rpc_id(_player_of(id), id, _check_counter, kind, speed)
+
+
+## The peer that answers the skill checks of character `id`.
+func _player_of(id: int) -> int:
+	return 1 if Network.test_mode else (characters.get_node(str(id)) as PlayerCharacter).home_peer()
+
+
+## The job of `id` is done or was stopped: its skill check, if there is one, no longer counts
+## and goes off the screen.
+func _drop_check(id: int) -> void:
+	if _pending.has(id) and not _pending[id].has("bot") and characters.has_node(str(id)):
+		_drop_skill_check.rpc_id(_player_of(id), _pending[id]["id"])
+	_pending.erase(id)
 
 
 ## The bot mind of a mouse played by a bot on this peer, or null.
@@ -1013,7 +1046,14 @@ func _begin_skill_check(character_id: int, check_id: int, kind: int, speed: floa
 	if character_id != Network.local_character_id():
 		answer.call(Result.GOOD) # one nobody controls (dev test, a bot just waking up) passes
 		return
+	_shown_check = check_id
 	skill_checks.start(Settings.skill_check_kind(), speed, answer) # the player's chosen minigame
+
+
+@rpc("authority", "call_local", "reliable")
+func _drop_skill_check(check_id: int) -> void:
+	if check_id == _shown_check:
+		skill_checks.drop()
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -1053,7 +1093,7 @@ func _apply_result(character_id: int, result: int) -> void:
 			var patient := characters.get_node_or_null(str(job["target"])) as PlayerCharacter
 			if patient:
 				if c == patient:
-					_heal_self(c, amount)
+					_heal_self(c, amount, not job.has("by_hand"))
 				else:
 					_heal(patient, amount)
 		"struggle":

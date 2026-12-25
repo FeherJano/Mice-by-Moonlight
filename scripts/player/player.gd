@@ -136,7 +136,7 @@ var cat_height := Rules.CAT_HEIGHT
 		_update_body()
 ## Its perk (Perks), from the spawn data: every peer knows it, but only its player is told.
 var perk := Perks.Perk.NONE
-## The perk is at work (Perks.Perk.SPRING), and the seconds until it can be again.
+## The perk is at work (sprint burst, insidious), and the seconds until it can be again.
 @export var perk_active := false
 @export var perk_rest := 0
 ## The cat's bloodlust tier, 0 to 3 (see Rules.BLOODLUST_TIMES).
@@ -224,6 +224,8 @@ var _tug_left := 0.0 # seconds until the pull or the pause ends
 var _blind_left := 0.0
 var _perk_left := 0.0
 var _perk_rest_left := 0.0
+var _still_for := 0.0 # seconds the cat has stood still
+var _stood_at := Vector2.ZERO
 var _attack_presses_seen := 0
 var _attack_time := -1.0 # seconds into the current swipe or lunge, -1 when not attacking
 var _attack_held := false # the button has been down ever since the current attack began
@@ -1057,9 +1059,52 @@ func _walking_speed() -> float:
 	if posture == Rules.Posture.CROUCH:
 		return Rules.MOUSE_CROUCH_SPEED
 	var speed := Rules.MOUSE_RUN_SPEED if _input.run and not wants_light() else Rules.MOUSE_WALK_SPEED
-	if perk_active and _input.run:
-		speed *= Rules.PERK_SPRING_SPEED
-	return speed + (Rules.MOUSE_HIT_SPEED_BOOST if _boost_time > 0.0 else 0.0)
+	var burst := Rules.MOUSE_RUN_SPEED * Rules.PERK_SPRINT_SPEED if _bursts() else 0.0
+	return maxf(speed + (Rules.MOUSE_HIT_SPEED_BOOST if _boost_time > 0.0 else 0.0), burst)
+
+
+# --- Perks ----------------------------------------------------------------------------
+
+## Holds the run key and goes somewhere.
+func _wants_to_run() -> bool:
+	return role == Rules.Role.MOUSE and _input.run and not _input.direction.is_zero_approx() and can_move() and start_wait <= 0.0 \
+		and carried_by == null and locker_index < 0 and posture in [Rules.Posture.STAND, Rules.Posture.VAULT]
+
+
+## A sprint burst is on. Its own player does not wait for the server to say so.
+func _bursts() -> bool:
+	if perk != Perks.Perk.SPRINT or not _input.run or wants_light():
+		return false
+	return perk_active or perk_rest == 0 and not multiplayer.is_server() and _wants_to_run()
+
+
+## Server. A sprint burst begins with the first step of a run, and gets ready again only while the
+## mouse does not run. (A bot always runs: it keeps it for when it flees.)
+func _tick_perk(delta: float) -> void:
+	match perk:
+		Perks.Perk.SPRINT:
+			var runs := _wants_to_run()
+			if _perk_left > 0.0:
+				_perk_left = maxf(_perk_left - delta, 0.0)
+			elif not runs:
+				_perk_rest_left = maxf(_perk_rest_left - delta, 0.0)
+			elif _perk_rest_left <= 0.0 and posture == Rules.Posture.STAND and not wants_light() \
+					and not (_input.is_ai() and _input.mouse_brain and not _input.mouse_brain.is_fleeing()):
+				_perk_left = Rules.PERK_SPRINT_TIME
+				_perk_rest_left = Rules.PERK_SPRINT_REST
+			perk_active = _perk_left > 0.0
+			perk_rest = ceili(_perk_rest_left)
+		Perks.Perk.INSIDIOUS:
+			var still := position.distance_to(_stood_at) < 0.1 and _input.direction.is_zero_approx() and _attack_time < 0.0 \
+				and posture == Rules.Posture.STAND and start_wait <= 0.0
+			_stood_at = position
+			_still_for = _still_for + delta if still else 0.0
+			perk_active = _still_for >= Rules.PERK_INSIDIOUS_AFTER
+
+
+## A cat that gives no sign of itself: no heartbeat, no red light, no aura.
+func is_undetectable() -> bool:
+	return perk == Perks.Perk.INSIDIOUS and perk_active
 
 
 # --- Being healed ---------------------------------------------------------------------
@@ -1424,10 +1469,7 @@ func _tick_timers(delta: float) -> void:
 	if aftermath != Aftermath.NONE and (_hit_cooldown <= _cooldown_total * 0.25 or posture != Rules.Posture.STAND or action_name != ""):
 		aftermath = Aftermath.NONE
 	_boost_time = maxf(_boost_time - delta, 0.0)
-	_perk_left = maxf(_perk_left - delta, 0.0)
-	_perk_rest_left = maxf(_perk_rest_left - delta, 0.0)
-	perk_active = _perk_left > 0.0
-	perk_rest = ceili(_perk_rest_left)
+	_tick_perk(delta)
 	_watch_running(delta)
 	_vault_request = maxf(_vault_request - delta, 0.0)
 	_stun_left = maxf(_stun_left - delta, 0.0)
@@ -1698,9 +1740,6 @@ func _continue_vault(delta: float) -> void:
 	position = _vault_from.lerp(_vault_to, ActionMotion.along(ActionMotion.CROSSINGS[action_name], t) if ActionMotion.CROSSINGS.has(action_name) else t)
 	if t >= 1.0:
 		posture = Rules.Posture.STAND
-		if perk == Perks.Perk.SPRING and _vault_duration < Rules.VAULT_TIME_SLOW and _perk_rest_left <= 0.0:
-			_perk_left = Rules.PERK_SPRING_TIME
-			_perk_rest_left = Rules.PERK_SPRING_TIME + Rules.PERK_SPRING_REST
 		if _fast_vault:
 			# A fast vault keeps the momentum (and the run-up) for the next opening.
 			_momentum = facing * _momentum.length()

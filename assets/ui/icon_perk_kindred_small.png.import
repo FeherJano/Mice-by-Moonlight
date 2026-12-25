@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://3uovgoi0btic"
-path="res://.godot/imported/icon_perk_possessive_small.png-9a241eff398b187fef1de3b7bc20a941.ctex"
+uid="uid://bveoeomhlxmj3"
+path="res://.godot/imported/icon_perk_kindred_small.png-d1d2ebf4a39a09ea9ba84b98aba8eecb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icon_perk_possessive_small.png"
-dest_files=["res://.godot/imported/icon_perk_possessive_small.png-9a241eff398b187fef1de3b7bc20a941.ctex"]
+source_file="res://assets/ui/icon_perk_kindred_small.png"
+dest_files=["res://.godot/imported/icon_perk_kindred_small.png-d1d2ebf4a39a09ea9ba84b98aba8eecb.ctex"]
 
 [params]
 

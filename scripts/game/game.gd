@@ -711,7 +711,7 @@ func _spawn_all() -> void:
 	Network.log_line("spawned %d characters at cells %s" % [ids.size(), cells.values()])
 
 
-## What it brings into a match: {perk, item, quality}, or nothing where there are no loadouts.
+## What it brings into a match: {perk, item}, or nothing where there are no loadouts.
 ## A bot has the perk of its style, and no item.
 func _loadout_of(id: int) -> Dictionary:
 	if not Network.has_loadouts() or not Network.players.has(id):
@@ -722,7 +722,7 @@ func _loadout_of(id: int) -> Dictionary:
 		return {"perk": Perks.LISTS[role][entry["style"]]}
 	if role == Rules.Role.CAT:
 		return {"perk": entry["loadout"]["cat"]}
-	return {"perk": entry["loadout"]["mouse"], "item": entry["loadout"]["item"], "quality": entry["loadout"]["quality"]}
+	return {"perk": entry["loadout"]["mouse"], "item": entry["loadout"]["item"]}
 
 
 ## How long a character waits at the start. A dev test only counts down on the chase maps,

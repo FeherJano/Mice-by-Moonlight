@@ -81,8 +81,12 @@ func _find_arrows() -> void:
 				var at := (Vector2(gate["cells"][2]) + Vector2(0.5, 0.5)) * cell
 				if at not in known:
 					_arrow(at, me, GATE_COLOR, "E")
-		for other in Auras.shown_to(me, characters):
-			_arrow(other.position, me, Auras.color_of(other), "", MatchHUD.state_of(other))
+		var shown := Auras.shown_to(me, characters)
+		shown.sort_custom(func(a: PlayerCharacter, b: PlayerCharacter) -> bool: return a.role < b.role) # (cats last)
+		for other in shown:
+			_arrow(other.position, me, Auras.color_of(other), "", "perk_paws" if other.role == Rules.Role.CAT else MatchHUD.state_of(other))
+			if other.role == Rules.Role.CAT:
+				_make_room_for_last()
 		return
 	for generator: Dictionary in objects.generators:
 		if not generator["done"]:
@@ -131,6 +135,18 @@ func _arrow(target: Vector2, me: PlayerCharacter, color: Color, label: String, i
 	var t := minf(half.x / maxf(absf(direction.x), 0.0001), half.y / maxf(absf(direction.y), 0.0001))
 	var at := center + direction * t
 	_arrows.append([me.position.distance_to(target) / Rules.CELL_SIZE, at, direction, color, label, icon])
+
+
+## The arrow to the cat (Perks.Perk.KINDRED) moves in from the edge if another is in its place: at
+## a hook it would lie right under the one to the mouse on it.
+func _make_room_for_last() -> void:
+	if _arrows.is_empty():
+		return
+	var last: Array = _arrows[-1]
+	for k in _arrows.size() - 1:
+		if last[1].distance_to(_arrows[k][1]) < SIZE * 3.2:
+			last[1] -= last[2] * SIZE * 3.6
+			return
 
 
 func _draw_arrow(cells: float, at: Vector2, direction: Vector2, color: Color, label: String, icon: String) -> void:

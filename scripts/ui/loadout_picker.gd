@@ -1,85 +1,110 @@
 class_name LoadoutPicker
 extends HBoxContainer
-## What this player brings into a match (Perks), in the lobby: a perk and an item as a mouse,
-## a perk as a cat. Nobody else sees it.
+## What this player brings into a match (Perks), in the lobby, for the side it is on: a perk, and
+## as a mouse a common item, too. The others of its side see it in the line-up.
 
 const SIDE := 36.0
 
-var _buttons := {} # "mouse" or "cat" -> its buttons
-var _items := OptionButton.new()
-var _choices: Array = [[Rules.Item.NONE, Rules.Quality.COMMON]] # what the entries of _items stand for
+var _role := -1 # whose buttons are here
+var _perks := {} # perk -> its button
+var _items := {} # item -> its button
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
-	_add_perks("mouse", Rules.Role.MOUSE, "Your perk as a mouse")
-	_add_items()
-	_add_perks("cat", Rules.Role.CAT, "   as the cat")
 	refresh()
 
 
-func _add_perks(key: String, role: Rules.Role, text: String) -> void:
+func refresh() -> void:
+	var mine: Dictionary = Network.players.get(multiplayer.get_unique_id(), {})
+	visible = Network.setup["mode"] == MatchSetup.Mode.MATCH and not mine.is_empty()
+	if not visible or mine["loadout"].is_empty():
+		return
+	if _role != mine["role"]:
+		_role = mine["role"]
+		_fill()
+	_mark(_perks, mine["loadout"]["cat" if _role == Rules.Role.CAT else "mouse"])
+	_mark(_items, mine["loadout"]["item"])
+
+
+func _fill() -> void:
+	for old in get_children():
+		remove_child(old)
+		old.queue_free()
+	_perks.clear()
+	_items.clear()
+	_label("Your perk as the cat" if _role == Rules.Role.CAT else "Your perk")
+	var group := ButtonGroup.new()
+	for perk: Perks.Perk in Perks.LISTS[_role]:
+		_perks[perk] = _button(Perks.icon(perk), perk_tip(perk), group, {"cat" if _role == Rules.Role.CAT else "mouse": perk})
+	if _role == Rules.Role.CAT:
+		return
+	_label("   and item")
+	group = ButtonGroup.new()
+	for item: int in Rules.Item.values():
+		_items[item] = _button(item_icon(item), item_tip(item), group, {"item": item})
+
+
+func _label(text: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"SectionLabel"
 	add_child(label)
-	_buttons[key] = []
-	var group := ButtonGroup.new()
-	for perk: Perks.Perk in Perks.LISTS[role]:
-		var button := Button.new()
-		button.toggle_mode = true
-		button.button_group = group
-		button.tooltip_text = "%s (%s)\n%s" % [Perks.title(perk), Perks.ABOUT[perk][1], Tips.broken(Perks.text(perk))]
-		button.custom_minimum_size = Vector2.ONE * (SIDE + 10.0)
-		var picture := TextureRect.new()
-		picture.texture = Perks.icon(perk)
-		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		picture.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 5)
-		button.add_child(picture)
-		button.pressed.connect(func() -> void: Network.send_loadout({key: perk}))
-		add_child(button)
-		_buttons[key].append(button)
 
 
-func _add_items() -> void:
-	var label := Label.new()
-	label.text = "  with"
-	label.theme_type_variation = &"SectionLabel"
-	add_child(label)
-	_items.add_item("No item")
-	for item: int in GroundItems.SPRITES:
-		for quality: int in Perks.BEST_QUALITY + 1:
-			_choices.append([item, quality])
-			_items.add_icon_item(_item_picture(item), Rules.item_label(item, quality).capitalize())
-	_items.custom_minimum_size.x = 250
-	_items.fit_to_longest_item = false
-	_items.clip_text = true
-	_items.tooltip_text = Tips.broken(Tips.LOADOUT_ITEM)
-	_items.item_selected.connect(func(index: int) -> void:
-		Network.send_loadout({"item": _choices[index][0], "quality": _choices[index][1]}))
-	add_child(_items)
+func _button(texture: Texture2D, tip: String, group: ButtonGroup, choice: Dictionary) -> Button:
+	var button := Button.new()
+	button.toggle_mode = true
+	button.button_group = group
+	button.tooltip_text = tip
+	button.custom_minimum_size = Vector2.ONE * (SIDE + 10.0)
+	if texture:
+		var shown := picture(texture)
+		shown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shown.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 5)
+		button.add_child(shown)
+	else:
+		button.text = "-"
+	button.pressed.connect(func() -> void: Network.send_loadout(choice))
+	add_child(button)
+	return button
 
 
-static func _item_picture(item: int) -> Texture2D:
+## The chosen one is pressed, the others are paler.
+static func _mark(buttons: Dictionary, chosen: int) -> void:
+	for key: int in buttons:
+		var button: Button = buttons[key]
+		button.set_pressed_no_signal(key == chosen)
+		if button.get_child_count() > 0:
+			button.get_child(0).modulate.a = 1.0 if key == chosen else 0.55
+
+
+static func picture(texture: Texture2D, tip := "", side := 24.0) -> TextureRect:
+	var shown := TextureRect.new()
+	shown.texture = texture
+	shown.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	shown.custom_minimum_size = Vector2.ONE * side
+	shown.tooltip_text = tip
+	shown.mouse_filter = Control.MOUSE_FILTER_PASS
+	return shown
+
+
+static func perk_tip(perk: Perks.Perk) -> String:
+	return "%s (%s)\n%s" % [Perks.title(perk), Perks.ABOUT[perk][1], Tips.broken(Perks.text(perk))]
+
+
+static func item_tip(item: int) -> String:
+	return "%s\n%s" % [Rules.item_name(item).capitalize(), Tips.broken(Perks.ITEMS[item])]
+
+
+## Its picture, or null for no item.
+static func item_icon(item: int) -> Texture2D:
+	if item == Rules.Item.NONE:
+		return null
 	var sheet := SpriteBank.texture("objects/%s.png" % GroundItems.SPRITES[item])
-	var picture := AtlasTexture.new()
-	picture.atlas = sheet
-	picture.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
-	return picture
-
-
-func refresh() -> void:
-	visible = Network.setup["mode"] == MatchSetup.Mode.MATCH
-	var mine: Dictionary = Network.players.get(multiplayer.get_unique_id(), {})
-	if mine.is_empty() or _buttons.is_empty():
-		return
-	for key: String in _buttons:
-		var role := Rules.Role.MOUSE if key == "mouse" else Rules.Role.CAT
-		for k: int in _buttons[key].size():
-			var button: Button = _buttons[key][k]
-			button.set_pressed_no_signal(Perks.LISTS[role][k] == mine["loadout"][key])
-			button.get_child(0).modulate.a = 1.0 if button.button_pressed else 0.55
-	_items.select(maxi(_choices.find([mine["loadout"]["item"], mine["loadout"]["quality"]]), 0))
+	var icon := AtlasTexture.new()
+	icon.atlas = sheet
+	icon.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
+	return icon

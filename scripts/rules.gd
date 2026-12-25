@@ -148,6 +148,9 @@ const PALLET_STUN_TIME := 2.0
 const PALLET_BREAK_TIME := 2.6
 const GENERATOR_COUNT := 7
 const GENERATOR_TIME := 90.0 * 0.7 ## One mouse alone.
+## Several at one generator get in each other's way: how fast each of them is, by how many they
+## are. Two are 1.5 times as fast as one, not twice (the perk Teamwork turns it round).
+const REPAIR_TOGETHER: Array[float] = [1.0, 0.75, 0.65, 0.57]
 ## The cat kicks a generator that is begun but not done: it loses a share of the
 ## whole job at once, then regresses (this share a second; DBD: 5%, 0.28%) until a
 ## mouse touches it. One already regressing can't be kicked again.
@@ -183,18 +186,17 @@ const HOOKS_TO_SACRIFICE := 3 ## The third hook kills at once.
 
 # Perks (Perks): what each one's number means is said in Perks.ABOUT. Kept small: a perk is to
 # suit a way of playing, not to decide the match.
-const PERK_HANDY := 1.08 ## Times the speed of every job.
-const PERK_TINKERER := 1.15 ## Times the speed of repairing.
-const PERK_NEIGHBOUR_HEAL := 1.4
-const PERK_NEIGHBOUR_UNHOOK := 2.0
-const PERK_SPRING_SPEED := 1.3 ## Times MOUSE_RUN_SPEED.
-const PERK_SPRING_TIME := 2.0
-const PERK_SPRING_REST := 40.0
+const PERK_SELF_CARE := 0.5 ## Times the speed of healing another.
+const PERK_TEAMWORK := 0.05 ## How much faster each repairs for every other mouse at the generator.
+const PERK_SPRINT_SPEED := 1.5 ## Times MOUSE_RUN_SPEED (DBD: Sprint Burst, tier III).
+const PERK_SPRINT_TIME := 3.0
+const PERK_SPRINT_REST := 40.0 ## Seconds without running until it is ready again.
+const PERK_KINDRED_RANGE := 40.0 ## Cells from the hook in which the cat shows (DBD: 16 m).
 const PERK_CLAWS := 0.85 ## Times the cooldown after an attack.
 const PERK_PAWS_LOSS := 0.12 ## In the place of GENERATOR_KICK_LOSS.
 const PERK_PAWS_REGRESS := 2.0 ## Times GENERATOR_REGRESS.
 const PERK_BULLDOZER := 0.75 ## Times PALLET_BREAK_TIME and VAULT_TIME_CAT.
-const PERK_POSSESSIVE := 2.5 ## Times UNHOOK_TIME.
+const PERK_INSIDIOUS_AFTER := 2.0 ## Seconds the cat has to stand still (DBD: Insidious, tier III).
 
 # Skill checks (minigames) while repairing, healing and struggling on the hook.
 const SKILL_CHECK_MIN_GAP := 4.0

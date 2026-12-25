@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nt7nsnc73ebx"
-path="res://.godot/imported/icon_perk_tinkerer_small.png-7f72fba121969636efebb59c74ef89a5.ctex"
+uid="uid://cypjvcgm7yonn"
+path="res://.godot/imported/icon_perk_sprint_small.png-b5a8c34e469b5a0c07f9d64e25b45181.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icon_perk_tinkerer_small.png"
-dest_files=["res://.godot/imported/icon_perk_tinkerer_small.png-7f72fba121969636efebb59c74ef89a5.ctex"]
+source_file="res://assets/ui/icon_perk_sprint_small.png"
+dest_files=["res://.godot/imported/icon_perk_sprint_small.png-b5a8c34e469b5a0c07f9d64e25b45181.ctex"]
 
 [params]
 

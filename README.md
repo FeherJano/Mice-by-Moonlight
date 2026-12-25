@@ -14,7 +14,7 @@ Felülnézetes, aszimmetrikus többjátékos bújócska a Dead by Daylight nyom�
 - **Chase:** egy az egy elleni üldözés kis pályán, időre.
 - **Infection Tag:** akit elkapnak, az is macskává változik; az nyer, aki utoljára marad egér.
 - Játék helyi hálózaton négyjegyű kóddal, interneten egy elküldött kóddal, vagy egyedül botok ellen.
-- Mindenki egy képességet (perket) hoz a meccsre, az egerek egy tárgyat is; a játék statisztikát vezet.
+- Mindenki egy képességet (perket) hoz a meccsre, az egerek egy tárgyat is.
 - Két kész pálya, véletlen pályák, pályaszerkesztő, tutorial mindkét oldalhoz, átállítható gombok.
 
 ## Futtatás

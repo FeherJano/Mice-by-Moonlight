@@ -39,7 +39,7 @@ static func intensity_for(me: PlayerCharacter, all: Node) -> float:
 	var strongest := 0.0
 	for node in all.get_children():
 		var cat := node as PlayerCharacter
-		if cat.role == Rules.Role.CAT and not cat.ghost:
+		if cat.role == Rules.Role.CAT and not cat.ghost and not cat.is_undetectable():
 			# Across levels the distance counts over the ground floor (a cat right above is close).
 			var distance := MapGenerator.logical_position(me.position).distance_to(
 				MapGenerator.logical_position(cat.position)) / Rules.CELL_SIZE

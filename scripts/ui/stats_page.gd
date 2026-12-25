@@ -1,9 +1,10 @@
 class_name StatsPage
 extends BookWindow
-## The statistics of this player (PlayerStats), opened from the main menu.
+## The statistics of this player (PlayerStats). Nothing opens it for now (taken off the main
+## menu on 25 December 2026, perhaps for later); they are counted all the same.
 
 ## What is shown of a section: [label, name of the number, how]. How: "" a count, "time",
-## "way" (meters: a cell is about one), "half" a share of whole jobs with one decimal.
+## "way" (cells, of which 2.5 are a meter), "half" a share of whole jobs with one decimal.
 const ROWS := {
 	"mouse": [["Won", "won", ""], ["Got away", "escape", ""], ["Died", "died", ""], ["Best score", "best score", ""], [],
 		["Generators' worth of repairs", "repair", "half"], ["Gates opened", "open gate", "half"], ["Chests searched", "chest", ""],
@@ -21,6 +22,9 @@ const ROWS := {
 	"chase": [["As the mouse", "as the mouse", ""], ["As the cat", "as the cat", ""], ["Longest as the mouse", "best held out", "time"], [],
 		["Windows and pallets climbed", "vault", ""], ["Pallets thrown", "pallet", ""], ["Pallets broken", "break pallet", ""], ["Hits", "hit", ""]],
 }
+
+
+const CELLS := 2.5 ## In a meter (a mouse runs 10 cells a second, a survivor of DBD 4 meters).
 
 
 func _title() -> String:
@@ -68,7 +72,7 @@ static func _overall(all: Dictionary) -> String:
 			favourite = fact
 	if favourite != "":
 		text += "\n\nYour favourite perk: [b]%s[/b] (%d of your matches)." % [favourite.trim_prefix("with "), sums[favourite]]
-	var laps: float = sums.get("way", 0.0) / 400.0
+	var laps: float = sums.get("way", 0.0) / CELLS / 400.0
 	if laps >= 1.0:
 		text += "\n\nThat way is %d laps of a running track. On very small paws." % roundi(laps)
 	return text
@@ -91,7 +95,8 @@ static func _number(amount: float, how: String) -> String:
 			var seconds := roundi(amount)
 			return "%d h %d min" % [seconds / 3600, seconds / 60 % 60] if seconds >= 3600 else "%d min %d s" % [seconds / 60, seconds % 60] if seconds >= 60 else "%d s" % seconds
 		"way":
-			return "%.1f km" % (amount / 1000.0) if amount >= 1000.0 else "%d m" % roundi(amount)
+			var meters := amount / CELLS
+			return "%.1f km" % (meters / 1000.0) if meters >= 1000.0 else "%d m" % roundi(meters)
 		"half":
 			return String.num(amount, 1)
 	return str(roundi(amount))

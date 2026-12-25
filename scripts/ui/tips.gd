@@ -36,7 +36,6 @@ const MAPS := {
 const ONLINE_CODE := "Copies a code to send to your friends. With it they can join from anywhere: Play, Join Lobby, paste it. Whoever has the code can join, and players who join see each other's internet address, as in most games without a server of their own."
 const NO_ONLINE_CODE := "The server that brings players together can't be reached. The game tries again by itself. Players on the same network can still join with the short code."
 const LAN_CODE := "For players on the same network (the same router or Wi-Fi)."
-const LOADOUT_ITEM := "What you have with you at the start as a mouse. Better ones than uncommon are only found in the chests of the map."
 const FIRST_CAT := "Who begins as the cat. Random: anyone, bots too, picked when the match starts."
 const GRANT := "Let this player begin as the cat"
 

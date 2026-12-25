@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dip8fsg0rkwwc"
-path="res://.godot/imported/icon_perk_spring_small.png-0f6f9cbfd1427594817559154b04d6f1.ctex"
+uid="uid://bbrblg7f8422v"
+path="res://.godot/imported/icon_perk_teamwork_small.png-24f458221893b8b6305545b8a6bc2c05.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icon_perk_spring_small.png"
-dest_files=["res://.godot/imported/icon_perk_spring_small.png-0f6f9cbfd1427594817559154b04d6f1.ctex"]
+source_file="res://assets/ui/icon_perk_teamwork_small.png"
+dest_files=["res://.godot/imported/icon_perk_teamwork_small.png-24f458221893b8b6305545b8a6bc2c05.ctex"]
 
 [params]
 

@@ -21,8 +21,6 @@ func _ready() -> void:
 	%HostButton.pressed.connect(_on_host_pressed)
 	%JoinPageButton.pressed.connect(func() -> void:
 		_open(%JoinPage)
-		if OnlineFinder.is_code(DisplayServer.clipboard_get().strip_edges()): # (just copied from a message)
-			_address_edit.text = DisplayServer.clipboard_get().strip_edges()
 		_address_edit.grab_focus())
 	%TrainingPageButton.pressed.connect(_open.bind(%TrainingPage))
 	%TutorialButton.pressed.connect(_open.bind(%TutorialPage))
@@ -34,7 +32,6 @@ func _ready() -> void:
 	%TrainInfectionButton.pressed.connect(func() -> void:
 		Network.start_training(_player_name(), MatchSetup.Mode.INFECTION))
 	%RulesButton.pressed.connect(func() -> void: add_child(RuleBook.new()))
-	%StatsButton.pressed.connect(func() -> void: add_child(StatsPage.new()))
 	%TutorialBackButton.pressed.connect(_back)
 	%PlayBackButton.pressed.connect(_back)
 	%JoinBackButton.pressed.connect(_back)

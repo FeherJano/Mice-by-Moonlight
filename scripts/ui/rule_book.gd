@@ -20,7 +20,7 @@ static func chapters() -> Dictionary:
 		"faster": roundi((Rules.CAT_SPEED / Rules.MOUSE_RUN_SPEED - 1.0) * 100.0), "tracks": _s(Rules.SCRATCH_TIME), "crows": _s(Rules.CROW_IDLE_TIME),
 		"mouse_sight": roundi(Rules.MOUSE_VIEW_RADIUS), "cat_sight": roundi(Rules.CAT_VIEW_DISTANCE), "cat_angle": roundi(Rules.CAT_VIEW_ANGLE),
 		"stun": _s(Rules.PALLET_STUN_TIME), "break": _s(Rules.PALLET_BREAK_TIME), "locker": _s(Rules.LOCKER_ENTER_TIME),
-		"repair": _s(Rules.GENERATOR_TIME), "generators": Rules.GENERATOR_COUNT, "needed": Rules.required_generators(4), "fail": roundi(Rules.SKILL_CHECK_FAIL_PENALTY * 100.0),
+		"repair": _s(Rules.GENERATOR_TIME), "generators": Rules.GENERATOR_COUNT, "two": String.num(Rules.REPAIR_TOGETHER[1] * 2.0), "needed": Rules.required_generators(4), "fail": roundi(Rules.SKILL_CHECK_FAIL_PENALTY * 100.0),
 		"kick_loss": roundi(Rules.GENERATOR_KICK_LOSS * 100.0), "gate": _s(Rules.GATE_OPEN_TIME), "collapse": _s(Rules.COLLAPSE_TIME),
 		"heal": _s(Rules.HEAL_TIME), "bleed": _s(Rules.DYING_TIME), "wiggle": _s(Rules.WIGGLE_TIME), "stage": _s(Rules.HOOK_STAGE_TIME),
 		"tries": Rules.SELF_UNHOOK_TRIES, "chance": Rules.percent(Rules.SELF_UNHOOK_CHANCE), "cost": _s(Rules.SELF_UNHOOK_COST),
@@ -99,7 +99,7 @@ The cat can open lockers. If it finds you inside, it takes you straight onto its
 
 	"Generators and gates": """There are {generators} generators on the map. With four mice, {needed} of them have to run before the exit gates get power; with fewer mice, fewer.
 
-Hold {interact} beside one to repair it. Alone it takes {repair}; several mice at one are faster together.
+Hold {interact} beside one to repair it. Alone it takes {repair}; two at one are {two} times as fast, not twice, because they get in each other's way.
 
 Now and then a [b]skill check[/b] comes. If you fail, you lose {fail}% of the work and the noise shows the cat where you are. Which kind of skill check you get can be chosen in the settings.
 
@@ -137,9 +137,9 @@ The colour tells the quality: brown, green, blue, and red, the best. The better 
 
 What is left in it stays: half a medkit that you put down is half a medkit for whoever takes it.""",
 
-	"Perks": """In a [b]Match[/b] everyone brings along one ability, a [b]perk[/b]. You choose it in the lobby, under your look: one for when you are a mouse, one for when you are the cat. There is one for every way to play. Nobody else sees which one you have.
+	"Perks": """In a [b]Match[/b] everyone brings along one ability, a [b]perk[/b]. You choose it in the lobby, under your look; you see those of the side you are on. There is one for every way to play. The others of your side see which one you have, the other side does not.
 
-As a mouse you can also bring an [b]item[/b], common or uncommon. Better ones are only found in the chests.
+As a mouse you can also bring a common [b]item[/b]. Better ones are only found in the chests.
 
 In the match the picture of your perk is at the bottom right. If it has to rest, the seconds are on it. The other modes have no perks.""",
 

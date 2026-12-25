@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 		var cat := node as PlayerCharacter
 		if cat.role != Rules.Role.CAT:
 			continue
-		var shown := me != null and me.role == Rules.Role.MOUSE and cat.posture != Rules.Posture.STUNNED and not cat.ghost and (multiplayer.is_server()
+		var shown := me != null and me.role == Rules.Role.MOUSE and cat.posture != Rules.Posture.STUNNED and not cat.ghost and not cat.is_undetectable() and (multiplayer.is_server()
 			or Time.get_ticks_msec() / 1000.0 - cat.last_net_time < Rules.NET_STALE_TIME)
 		_shown[cat.peer_id] = move_toward(_shown.get(cat.peer_id, 0.0), 1.0 if shown else 0.0, delta / FADE_TIME)
 		any = any or _shown[cat.peer_id] > 0.0
@@ -132,7 +132,7 @@ static func _reach(cat: PlayerCharacter, way: Vector2, under: Array[RID]) -> flo
 
 ## True if `mouse` sees some of the ground the stain of `cat` falls on.
 static func visible_to(mouse: PlayerCharacter, cat: PlayerCharacter, map: WorldMap) -> bool:
-	if map == null or cat.role != Rules.Role.CAT or cat.posture == Rules.Posture.STUNNED:
+	if map == null or cat.role != Rules.Role.CAT or cat.posture == Rules.Posture.STUNNED or cat.is_undetectable():
 		return false
 	var at := cat.global_position
 	var from := mouse.global_position

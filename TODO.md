@@ -7,7 +7,8 @@
 - Botok kipróbálása emberrel (nehézségi szintek: `BotSkill`). Bot az egy bot ellen a hard egér alig bírja tovább, mint az easy; a hard macska viszont kb. feleannyi idő alatt elkapja az egeret.
 - Infection Tag kipróbálása emberekkel és az idők hangolása (`Rules.INFECTION_*`): botok között eddig a macskák győznek, 7 fővel nagyjából 2 perc alatt mindenkit elkapnak.
 - Internetes csatlakozás kipróbálása két különböző otthoni hálózatról (`OnlineFinder`). Szimmetrikus NAT mögül (mobilnet, céges és vendég wifi) a noray-jel nem megy: oda saját közvetítő szerver kell, amely kóddal azonosítja a játékost, nem a címével, vagy az Epic Online Services.
-- A perkek számainak hangolása emberekkel (`Rules.PERK_*`).
+- A perkek számainak hangolása emberekkel (`Rules.PERK_*`), és a közös javításé (`Rules.REPAIR_TOGETHER`).
+- Statistics gomb: a főmenüből egyelőre lekerült. A lap (`StatsPage`) és a számlálás megvan, csak a gomb kell vissza.
 - További valódi hangok a még generáltak helyett (gyors szekrény, hatch, kész generátor, madarak), a `tools/import_sounds.py` táblázatába. A bent lévő felvételek: `assets/sounds/CREDITS.md`. További CC0 források (a licenc az oldalukon olvasható, forrásmegjelölés nem kell):
   - opengameart.org: Meow, Mouse Imitation.
   - opengameart.org, zene: Horror Loop, Horror Cliche (feszült), The Hunt (üldözés).

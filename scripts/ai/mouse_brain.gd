@@ -196,7 +196,7 @@ func _look(world: WorldMap) -> void:
 		if c.ghost or not Sight.can_see(me, c, world):
 			if c.role == Rules.Role.CAT and _clock >= _stain_after:
 				_stain_after = _clock + 0.1
-				if RedStain.visible_to(me, c, world): # round the corner: it must be right behind its light
+				if Auras.shows(me, c) or RedStain.visible_to(me, c, world): # round the corner: it must be right behind its light
 					_cat = c
 					_cat_at = c.position
 					_cat_time = _clock
@@ -637,7 +637,7 @@ func _options(world: WorldMap, objects: MatchObjects) -> Array:
 			var urgency: float = 1.0 + generator["progress"] * 0.8 + (0.2 if generator["regressing"] else 0.0)
 			var workers := mice.filter(func(c: PlayerCharacter) -> bool:
 				return c.action_name == "repair" and MatchObjects.near(generator, c.position)).size()
-			urgency *= 1.15 if workers == 1 else (0.7 if workers >= 2 else 1.0)
+			urgency *= 1.0 if workers == 0 else 1.2 if me.perk == Perks.Perk.TEAMWORK else 0.9 if workers == 1 else 0.6
 			if _cat_seen_within(10.0) and _cat_at.distance_to(center) / Rules.CELL_SIZE < 12.0:
 				urgency *= 0.3
 			var spot := _generator_spot(objects, i, mice)
@@ -646,8 +646,8 @@ func _options(world: WorldMap, objects: MatchObjects) -> Array:
 			options.append({"kind": "repair", "key": "repair %d" % i, "urgency": urgency, "target": i, "spot": spot})
 
 	# Its own state and things.
-	if me.health == Rules.Health.INJURED and _has_medkit():
-		options.append({"kind": "self_heal", "key": "self heal", "urgency": 1.4, "spot": me.position})
+	if me.health == Rules.Health.INJURED and _can_heal_itself():
+		options.append({"kind": "self_heal", "key": "self heal", "urgency": 1.4 if _has_medkit() else 1.0, "spot": me.position})
 	if _needs_item():
 		var lying := _ground_items()
 		for id: int in lying.items if lying else {}:
@@ -700,6 +700,14 @@ func _has_medkit() -> bool:
 	return me.item == Rules.Item.MEDKIT and me.item_charge > 0.0
 
 
+## With a medkit, or by hand (Perks.Perk.SELF_CARE) where the key means nothing else.
+func _can_heal_itself() -> bool:
+	if _has_medkit() or me.perk != Perks.Perk.SELF_CARE:
+		return _has_medkit()
+	var rules := me.get_tree().current_scene.get_node_or_null("MatchRules") as MatchRules
+	return rules != null and rules._interact_use(me).get("do", "") == "heal itself"
+
+
 func _ground_items() -> GroundItems:
 	return me.get_tree().current_scene.get_node_or_null("GroundItems") as GroundItems
 
@@ -723,7 +731,7 @@ func _goal_valid(objects: MatchObjects) -> bool:
 		"take":
 			return _needs_item() and _ground_items().items.has(_goal["target"])
 		"self_heal":
-			return me.health == Rules.Health.INJURED and _has_medkit()
+			return me.health == Rules.Health.INJURED and _can_heal_itself()
 		"unhook", "heal":
 			var c := me.get_parent().get_node_or_null(str(_goal["target"])) as PlayerCharacter
 			if c == null:
@@ -768,7 +776,8 @@ func _pursue(delta: float, world: WorldMap, objects: MatchObjects) -> void:
 					input.interact = true
 					return
 		"self_heal":
-			input.use_item = true
+			input.use_item = _has_medkit()
+			input.interact = not input.use_item
 			return
 		"escape":
 			if _goal["key"] == "hatch" and objects.hatch_near(me.position):

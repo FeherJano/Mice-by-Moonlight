@@ -233,6 +233,7 @@ func _make_row(id: int, entry: Dictionary) -> Control:
 	var infection: bool = Network.setup["mode"] == MatchSetup.Mode.INFECTION
 	var first: bool = infection and Network.setup["cat"] == id
 	if entry["bot"]:
+		_add_loadout(row, id)
 		if first:
 			_hint(row, "begins as the cat")
 		_fill_bot_row(row, id, entry)
@@ -240,6 +241,7 @@ func _make_row(id: int, entry: Dictionary) -> Control:
 	var mine := id == multiplayer.get_unique_id()
 	if mine:
 		player.theme_type_variation = &"SectionLabel"
+	_add_loadout(row, id)
 	var tags: Array[String] = []
 	if mine:
 		tags.append("you")
@@ -261,6 +263,16 @@ func _make_row(id: int, entry: Dictionary) -> Control:
 		change.pressed.connect(func() -> void: Network.send_role(entry["role"] if entry["swap"] else other))
 		row.add_child(change)
 	return box
+
+
+## What the mice of one's own side bring, for all of them to see.
+func _add_loadout(row: HBoxContainer, id: int) -> void:
+	var seen := Network.loadout_seen(id)
+	if seen.is_empty():
+		return
+	row.add_child(LoadoutPicker.picture(Perks.icon(seen["perk"]), LoadoutPicker.perk_tip(seen["perk"])))
+	if seen["item"] != Rules.Item.NONE:
+		row.add_child(LoadoutPicker.picture(LoadoutPicker.item_icon(seen["item"]), LoadoutPicker.item_tip(seen["item"])))
 
 
 ## Infection Tag: the host is the cat if it likes, the others ask, and the host lets them.

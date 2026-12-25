@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8o40uidvuekq"
-path="res://.godot/imported/icon_perk_handy_small.png-aa0105b8c1ba5fa13cfa30d9948bb8ed.ctex"
+uid="uid://dncfy0u217db6"
+path="res://.godot/imported/icon_perk_self_care_small.png-4163c1cc8eb8cc087d9c17b20164f93a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icon_perk_handy_small.png"
-dest_files=["res://.godot/imported/icon_perk_handy_small.png-aa0105b8c1ba5fa13cfa30d9948bb8ed.ctex"]
+source_file="res://assets/ui/icon_perk_self_care_small.png"
+dest_files=["res://.godot/imported/icon_perk_self_care_small.png-4163c1cc8eb8cc087d9c17b20164f93a.ctex"]
 
 [params]
 

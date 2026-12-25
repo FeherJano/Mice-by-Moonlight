@@ -159,7 +159,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `book_window.gd` | nagy olvasóablak fejezetekkel (a szabálykönyv és a statisztika alapja) |
 | `loadout_picker.gd` | perk- és tárgyválasztó a lobbyban |
 | `look_picker.gd` | kinézetválasztó a lobbyban |
-| `stats_page.gd` | a statisztika lapja |
+| `stats_page.gd` | a statisztika lapja (most nem nyitja meg semmi) |
 | `main_menu.gd` | főmenü |
 | `match_end.gd` | eredmény, utána pontszámok |
 | `match_hud.gd` | óra, collapse-sáv, állapotok, számlálók, tárgyhely |

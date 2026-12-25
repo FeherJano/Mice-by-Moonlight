@@ -16,6 +16,7 @@ enum Kind { RING, ARROWS, SLIDER }
 enum Result { FAIL, GOOD, GREAT } # same values as MatchRules.Result
 
 const WARNING_TIME := 0.45
+const DROPPED_MSEC := 400
 const RING_RADIUS := 46.0
 const RING_PERIOD := 1.1 ## Seconds per sweep at speed 1.
 const RING_ZONE := 50.0 ## Degrees.
@@ -37,6 +38,7 @@ static var active := false
 ## Dev: the answer bots give (a Result), or -1 for a random one.
 static var bot_result := -1
 static var _released_frame := -1
+static var _dropped_at := -DROPPED_MSEC
 
 var _kind := Kind.RING
 var _speed := 1.0
@@ -82,8 +84,24 @@ func start(kind: int, speed: float, answer: Callable) -> void:
 	SoundBoard.ui_from(self, "skill_warning")
 	if Network.bot_mode or (DevSettings.active() and DevSettings.auto_skill_checks):
 		get_tree().create_timer(0.6).timeout.connect(func() -> void:
-			if active:
+			if active and _answer == answer: # (not one that came after it)
 				_finish(bot_result if bot_result >= 0 else [Result.FAIL, Result.GOOD, Result.GOOD, Result.GOOD, Result.GREAT].pick_random()))
+
+
+## Its job is over (done by now, or given up): it goes away and counts for nothing.
+func drop() -> void:
+	if not active:
+		return
+	active = false
+	visible = false
+	_flash_time = 0.0
+	_answer = Callable()
+	_dropped_at = Time.get_ticks_msec()
+
+
+## True for a moment after one went away unasked: the press meant for it is not a vault.
+static func just_dropped() -> bool:
+	return Time.get_ticks_msec() - _dropped_at < DROPPED_MSEC
 
 
 func _process(delta: float) -> void:
