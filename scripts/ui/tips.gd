@@ -31,6 +31,12 @@ const MAPS := {
 	"Sycamore Street": "A street in the suburbs. Rows of houses with gardens and fences on both sides, two of them with an upper floor, one with the basement, and a park on either side.",
 	"Lumber Camp": "A small chase map in the forest: a shack, a hut, logs and fences to run around.",
 	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",
+	"Warehouse": "Indoors: long rows of racks full of boxes, a loading bay and store rooms. Built anew every time.",
+	"Parking garage": "Indoors: parked cars between concrete posts, workshops and tyres. Built anew every time.",
+	"Laboratory": "Indoors: white rooms with benches, server racks, scanners and a hall of glowing tanks. Built anew every time.",
+	"Apartment house": "Indoors: flats with bedrooms, kitchens and living rooms along carpeted corridors. Built anew every time.",
+	"School": "Indoors: classrooms, a library, a canteen and a big gym. Built anew every time.",
+	"Prison": "Indoors: rows of barred cells, showers and a canteen. Built anew every time.",
 	"Random": "A new map every time. Under \"Advanced settings\" you can set how it should be.",
 }
 const ONLINE_CODE := "Copies a code to send to your friends. With it they can join from anywhere: Play, Join Lobby, paste it. Whoever has the code can join, and players who join see each other's internet address, as in most games without a server of their own."

@@ -73,7 +73,7 @@ var _crowns: Node2D # over the trees that stick out of the fog
 func _ready() -> void:
 	_sheet = SpriteBank.texture("ambient/critters.png")
 	critters = find(world)
-	var forest: AudioStreamOggVorbis = load("res://assets/sounds/amb_forest.ogg")
+	var forest: AudioStreamOggVorbis = load("res://assets/sounds/%s.ogg" % ("amb_forest" if MapGenerator.building == "" else "amb_indoor"))
 	forest.loop = true
 	_forest.stream = forest
 	_forest.volume_db = FOREST_LOUDNESS + linear_to_db(maxf(Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds], 0.001))
@@ -186,7 +186,8 @@ func _blow(delta: float) -> void:
 	if _until_gust <= 0.0:
 		_until_gust = randf_range(GUST_EVERY[0], GUST_EVERY[1])
 		_gust = GUST_TIME
-		_play("wind", Vector2.INF)
+		if MapGenerator.building == "":
+			_play("wind", Vector2.INF)
 	_gust = maxf(_gust - delta, 0.0)
 	wind = sin(PI * _gust / GUST_TIME)
 	SoftWalls.material().set_shader_parameter("wind", 0.25 + 0.75 * wind)
@@ -297,6 +298,8 @@ static func _could_live(world: WorldMap, cell: Vector2i, places: Dictionary) -> 
 				_add(places, Critter.Kind.SPIDER, center + Vector2(corner) * 7.0, -Vector2(corner))
 		if roomy:
 			_add(places, Critter.Kind.DRIP, center, Vector2.RIGHT)
+		return
+	if MapGenerator.building != "": # (only the empty strips beside its basement, where nobody comes)
 		return
 	for direction: Vector2i in MapCanvas.DIRECTIONS:
 		var beside := world.kind_at(cell + direction)

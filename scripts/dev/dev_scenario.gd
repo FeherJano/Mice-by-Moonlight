@@ -138,6 +138,8 @@ func _play_scenario() -> void:
 			await _poses()
 		"motions":
 			await _motions()
+		"indoor":
+			await _indoor()
 		"ambience":
 			await _ambience()
 		"sway":
@@ -1154,7 +1156,7 @@ func _look_down() -> void:
 					if not outside.is_empty() and not inside.is_empty():
 						spot = {"window": cell, "outward": outward, "offset": offset, "outside": outside[0], "inside": inside[0]}
 						break
-	_check("an upper floor with a window", not spot.is_empty())
+	_check("an upper floor with a window", not spot.is_empty() or MapGenerator.building != "")
 	if spot.is_empty():
 		return
 	var window: Vector2i = spot["window"]
@@ -1228,7 +1230,7 @@ func _falls() -> void:
 				for way in MapCanvas.DIRECTIONS:
 					if world.kind_at(cell + way) == WallKind.AIR:
 						exits.append([cell, way, WallKind.is_vault(kind)])
-	_check("%d ways out of the upper floors" % exits.size(), not exits.is_empty())
+	_check("%d ways out of the upper floors" % exits.size(), not exits.is_empty() or MapGenerator.building != "")
 	for character: PlayerCharacter in [_mouse, _cat]:
 		var who := "mouse" if character == _mouse else "cat"
 		_game.control(character.peer_id)
@@ -2280,7 +2282,10 @@ func _gathers() -> void:
 			mouse.perk = Perks.Perk.NONE
 	var next := INF # (where the next one is far, two go to one as well)
 	for i in range(1, _objects.generators.size()):
-		next = minf(next, _objects.generators[i]["center"].distance_to(_objects.generators[0]["center"]) / Rules.CELL_SIZE)
+		if MapGenerator.level_at(NavGrid.cell_of(_objects.generators[i]["center"])) != MapGenerator.level_at(NavGrid.cell_of(_objects.generators[0]["center"])):
+			continue
+		next = minf(next, NavGrid.of(_game._world_map).way_length(_objects.generator_spot(0, _objects.generators[0]["sides"][0]),
+			_objects.generator_spot(i, _objects.generators[i]["sides"][0]), false))
 	_check("without Teamwork each its own: %s, the next %.0f cells away" % [firsts[Perks.Perk.NONE], next], firsts[Perks.Perk.NONE][0] != firsts[Perks.Perk.NONE][1] or next > 40.0)
 	_check("with it the same: %s" % [firsts[Perks.Perk.TEAMWORK]], firsts[Perks.Perk.TEAMWORK][0] == firsts[Perks.Perk.TEAMWORK][1])
 	helper.position = Vector2.ONE * 3.0 * Rules.CELL_SIZE
@@ -2898,6 +2903,35 @@ func _film(part: String, who: PlayerCharacter, at: Vector2, seconds: float, watc
 	return [most]
 
 
+## An indoor map is a building through and through: its look, its floors, what one hears and
+## what lives there; and one gets everywhere.
+func _indoor() -> void:
+	var board: SoundBoard = _game.get_node("SoundBoard")
+	var world: WorldMap = _game._world_map
+	_check("%s: a building, an ordinary match on it" % MapGenerator.layout_name, IndoorTheme.BUILDINGS.has(MapGenerator.building) and not Network.is_chase())
+	_check("its walls have a picture of their own", SpriteBank.fill(WallKind.BRICK) != SpriteBank.texture("fills/brick_wall.png"))
+	var grounds := {}
+	var outdoors := 0
+	for y in MapGenerator.ground_size.y:
+		for x in MapGenerator.ground_size.x:
+			var cell := Vector2i(x, y)
+			if world.is_open_floor(cell):
+				outdoors += 0 if world.is_indoor(cell) else 1
+				grounds[board.ground_at(NavGrid.center_of(cell))] = true
+	_check("one is indoors everywhere (%d not), steps on %s" % [outdoors, grounds.keys()], outdoors == 0 and not grounds.has("grass"))
+	var nav := NavGrid.of(world)
+	var far: Array = []
+	for thing: Dictionary in _objects.generators + _objects.gates:
+		var cell: Vector2i = thing["rect"].position if thing.has("rect") else thing["cells"][0]
+		if nav.path(_mouse.position, NavGrid.center_of(nav.nearest_open(cell, nav.grid_for(true))), true).is_empty():
+			far.append(cell)
+	_check("a cat gets to every generator and gate %s" % [far], far.is_empty())
+	var birds := (_game.get_node("Ambience") as Ambience).critters.filter(func(critter: Critter) -> bool:
+		return critter.kind in [Critter.Kind.BIRD, Critter.Kind.FROG, Critter.Kind.LEAVES, Critter.Kind.OWL])
+	_check("nothing lives here that belongs outside %s" % [birds.map(func(critter: Critter) -> Array:
+		return [Critter.Kind.keys()[critter.kind], NavGrid.cell_of(critter.home), world.is_indoor(NavGrid.cell_of(critter.home))])], birds.is_empty())
+
+
 ## The little things that live on the map: the same ones every time, no part of the game,
 ## and a bird only minds whom this peer sees. With --shot=PATH pictures of each kind.
 func _ambience() -> void:
@@ -2908,7 +2942,7 @@ func _ambience() -> void:
 		var kind: String = Critter.Kind.keys()[critter.kind]
 		kinds[kind] = kinds.get(kind, 0) + 1
 	print("%d live here: %s" % [ambience.critters.size(), kinds])
-	_check("something lives here", ambience.critters.size() >= 12 and kinds.size() >= 4)
+	_check("something lives here", ambience.critters.size() >= 12 and kinds.size() >= (4 if MapGenerator.building == "" else 2))
 	var again := Ambience.find(world)
 	_check("the same ones every time", again.size() == ambience.critters.size() and range(again.size()).all(func(k: int) -> bool:
 		return again[k].kind == ambience.critters[k].kind and again[k].home == ambience.critters[k].home))
@@ -2918,7 +2952,7 @@ func _ambience() -> void:
 		if critter.kind == Critter.Kind.BIRD and MapGenerator.level_at(Vector2i(critter.home / Rules.CELL_SIZE)).get("level", 0) == 0:
 			bird = critter
 			break
-	_check("a bird lives here", bird != null)
+	_check("a bird lives here, if there is a sky", (bird != null) == (MapGenerator.building == ""))
 	if bird:
 		var markers: WorldMarkers = _game._markers
 		var board := get_tree().get_first_node_in_group(SoundBoard.GROUP) as SoundBoard
@@ -3421,10 +3455,14 @@ func _music_follows() -> void:
 		_check("%s: chase music" % Rules.role_name(c.role), music.wanted() == "chase")
 	_mouse._chase_left = 30.0
 	await _seconds(MatchMusic.FADE_OUT + 1.5)
-	_check("only the chase music plays", music.is_playing("chase") and not music.is_playing("calm"))
+	_check("only the chase music plays", music.is_playing("chase") and not music.is_playing("calm") and not Network.menu_music.is_playing())
+	music.over = true
+	await _seconds(MatchMusic.FADE_OUT + 0.5)
+	_check("the match is over: the music of the menus", not music.is_playing("chase") and Network.menu_music.is_playing())
+	music.over = false
 	Settings.music = 0
 	await _seconds(MatchMusic.FADE_OUT + 0.5)
-	_check("Off: no music", not music.is_playing("chase") and not music.is_playing("calm"))
+	_check("Off: no music", not music.is_playing("chase") and not music.is_playing("calm") and not Network.menu_music.is_playing())
 	Settings.music = kept
 	_mouse._chase_left = 0.0
 	_game.control(_mouse.peer_id)
@@ -3446,7 +3484,7 @@ func _sounds() -> void:
 		for x in MapGenerator.width:
 			var ground := board.ground_at(NavGrid.center_of(Vector2i(x, y)))
 			grounds[ground] = grounds.get(ground, 0) + 1
-	_check("steps by the ground: %s, each with its sound" % grounds, grounds.has("grass") and grounds.has("wood") \
+	_check("steps by the ground: %s, each with its sound" % grounds, (grounds.has("grass") and grounds.has("wood") or MapGenerator.building != "") \
 		and (grounds.has("concrete") or MapGenerator.surfaces.is_empty() and MapGenerator.levels.size() < 2) \
 		and grounds.keys().all(func(ground: String) -> bool: return SoundBoard.VARIED.has("footstep_" + ground)))
 	before = board.played()
@@ -4627,7 +4665,7 @@ func _aim() -> void:
 ## Terror radius strength by distance, and scratch marks only from running.
 func _cues() -> void:
 	var scratches: ScratchMarks = _game.get_node("ScratchMarks")
-	_mouse.position = _open_strip(-11, 11) # room to run 10 cells either way
+	_mouse.position = _open_strip(-11, 11, 1) # room to run 10 cells either way
 	# Toward the middle of the ground floor, so the cat stays on it (levels lie to the right).
 	var inward := Vector2.LEFT if _mouse.position.x > MapGenerator.ground_size.x * Rules.CELL_SIZE / 2.0 else Vector2.RIGHT
 	for distance in [5.0, 40.0, 79.0, 100.0]:
@@ -4755,12 +4793,12 @@ func _open_square(radius: int) -> Vector2:
 
 
 ## The centre of a cell with every cell from `left` to `right` columns away (and
-## one row above and below) free.
-func _open_strip(left: int, right: int) -> Vector2:
+## one row above and `below` rows under it) free: with room for a step aside, if there is such a place.
+func _open_strip(left: int, right: int, below := 4) -> Vector2:
 	for y in range(2, MapGenerator.height - 2):
 		for x in range(-left + 1, MapGenerator.width - right - 1):
 			var ok := true
-			for dy in range(-1, 2):
+			for dy in range(-1, below + 1):
 				for dx in range(left, right + 1):
 					if _game._world_map.kind_at(Vector2i(x + dx, y + dy)) != WallKind.EMPTY:
 						ok = false
@@ -4769,7 +4807,7 @@ func _open_strip(left: int, right: int) -> Vector2:
 					break
 			if ok:
 				return (Vector2(x, y) + Vector2(0.5, 0.5)) * Rules.CELL_SIZE
-	return _mouse.position
+	return _open_strip(left, right, 1) if below > 1 else _mouse.position
 
 
 static func _cells_of(rect: Rect2i) -> Array:

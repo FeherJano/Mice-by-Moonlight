@@ -1005,9 +1005,11 @@ func _wall_spot(cell: Vector2i, back: Vector2i) -> bool:
 ## True if a hook, a chest, a generator or the like stands in the cells around `rect`:
 ## smaller than their cells, there would be a slit between them.
 func beside_thing(rect: Rect2i) -> bool:
+	var things := [WallKind.HOOK, WallKind.CHEST, WallKind.GENERATOR, WallKind.POLE, WallKind.GATE_SWITCH, WallKind.FURNITURE]
+	if MapGenerator.building != "": # (there all furniture stands on the cells)
+		things.append_array([WallKind.SHED, WallKind.ROCK, WallKind.LOW_ROCK, WallKind.LOG_PILE])
 	return MapPieces.rect_cells(rect.grow(1)).any(func(cell: Vector2i) -> bool:
-		return not rect.has_point(cell) and get_kind(cell) in [WallKind.HOOK, WallKind.CHEST, WallKind.GENERATOR, WallKind.POLE,
-			WallKind.GATE_SWITCH, WallKind.FURNITURE])
+		return not rect.has_point(cell) and get_kind(cell) in things)
 
 
 ## Grows an organic blob of about `count` cells of `kind` inside `area`, keeping

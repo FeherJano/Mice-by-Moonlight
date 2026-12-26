@@ -8,6 +8,8 @@ extends RefCounted
 ## - objects/<name>.png: square frames side by side, facing south, west, north, east.
 ## - cars/car_WxL.png: cars W cells wide and L long, the same 4 directions.
 ## - trees/canopy_N.png: a tree's crown over N x N trunk cells.
+## - indoor/<building>/: tiles, fills, cars and windows of an indoor map's kind of building, drawn
+##   instead of the ordinary ones while MapGenerator.building is set (tools/indoor_sprites.py).
 ## - ground/*.png: grass detail (tinted by the ground colour), wood floor,
 ##   asphalt, paving (64 x 64, repeated).
 ## - characters/<role>_<animation>.png: 8 rows (east, south-east ... north-east,
@@ -20,6 +22,7 @@ const TILE := 16
 static var _cache := {}
 static var _meta := {}
 static var _hitboxes := {}
+static var _indoor := {}
 
 
 static func texture(path: String) -> Texture2D:
@@ -50,6 +53,26 @@ static func meta() -> Dictionary:
 		if file:
 			_meta = JSON.parse_string(file.get_as_text())
 	return _meta
+
+
+## `path` as it looks in the building of the current map, if it has a picture of its own there.
+static func skinned(path: String) -> Texture2D:
+	if MapGenerator.building != "":
+		var own := texture("indoor/%s/%s" % [MapGenerator.building, path])
+		if own:
+			return own
+	return texture(path)
+
+
+## The big things of the current map's building ("sizes", "cars" as in hitboxes()), or {} outdoors.
+static func _big_things() -> Dictionary:
+	if MapGenerator.building == "":
+		return {}
+	if _indoor.is_empty():
+		var file := FileAccess.open(ROOT + "indoor/hitboxes.json", FileAccess.READ)
+		if file:
+			_indoor = JSON.parse_string(file.get_as_text())
+	return _indoor.get(MapGenerator.building, {})
 
 
 ## The solid pixels of every sprite as rectangles (hitboxes.json, written by
@@ -87,7 +110,8 @@ static func object_rects(name: String, center: Vector2, facing: Vector2i) -> Arr
 ## The solid rectangles of the car drawn in `rect` (cells), facing `facing`.
 static func car_rects(rect: Rect2i, facing: Vector2i) -> Array[Rect2]:
 	var choice := car_choice(rect)
-	var frames: Array = hitboxes().get("cars", {}).get("%dx%d" % choice[0], [])
+	var boxes: Dictionary = _big_things().get("cars", hitboxes().get("cars", {}))
+	var frames: Array = boxes.get("%dx%d" % choice[0], [])
 	if frames.is_empty():
 		return []
 	var center := (Vector2(rect.position) + Vector2(rect.size) / 2.0) * TILE
@@ -107,11 +131,11 @@ static func kind_file(kind: int) -> String:
 
 ## The tile atlas of a wall or terrain kind, or null if it has none.
 static func tiles(kind: int) -> Texture2D:
-	return texture("tiles/%s.png" % kind_file(kind))
+	return skinned("tiles/%s.png" % kind_file(kind))
 
 
 static func fill(kind: int) -> Texture2D:
-	return texture("fills/%s.png" % kind_file(kind))
+	return skinned("fills/%s.png" % kind_file(kind))
 
 
 static func tile_region(mask: int) -> Rect2:
@@ -131,7 +155,7 @@ static func object_frame(facing: Vector2i) -> int:
 
 ## Draws object `name` facing `facing`, its square frame centred on `center`.
 static func draw_object(target: CanvasItem, name: String, center: Vector2, facing: Vector2i, modulate := Color.WHITE) -> void:
-	var sheet := texture("objects/%s.png" % name)
+	var sheet := skinned("objects/%s.png" % name)
 	if sheet == null:
 		return
 	var side := float(sheet.get_height())
@@ -154,7 +178,7 @@ static func draw_part(target: CanvasItem, name: String, stage: int, center: Vect
 static func draw_car(target: CanvasItem, rect: Rect2i, facing: Vector2i) -> void:
 	var choice := car_choice(rect)
 	var best: Array = choice[0]
-	var sheet := texture("cars/car_%dx%d.png" % best)
+	var sheet := skinned("cars/car_%dx%d.png" % best)
 	if sheet == null:
 		return
 	var side := float(sheet.get_height())
@@ -170,7 +194,10 @@ static func car_choice(rect: Rect2i) -> Array:
 	var long := maxi(rect.size.x, rect.size.y)
 	var best := [3, 6]
 	var best_gap := 1000
-	for size: Array in meta().get("cars", []):
+	var sizes: Array = _big_things().get("sizes", meta().get("cars", []))
+	if sizes.all(func(size: Array) -> bool: return int(size[0]) != wide): # (a building has only a few)
+		sizes = meta().get("cars", [])
+	for size: Array in sizes:
 		if int(size[0]) == wide and absi(int(size[1]) - long) < best_gap:
 			best = [int(size[0]), int(size[1])]
 			best_gap = absi(int(size[1]) - long)

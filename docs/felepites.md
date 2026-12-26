@@ -55,7 +55,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `ground_items.gd` | a földön lévő tárgyak |
 | `infection.gd` | az Infection Tag mód: idő, cincogás, átváltozás, befejezés |
 | `level_window.gd` | az emelet alatti földszint élő képe |
-| `match_music.gd` | zene: nyugodt, üldözéskor feszült |
+| `match_music.gd` | zene meccs közben: nyugodt, üldözéskor feszült |
 | `match_objects.gd` | raklapok, generátorok, kampók, kijárati kapuk állapota és rajza |
 | `match_rules.gd` | a szerver meccsszabályai: Space/E, skill checkek, kampó, menekülés, meccs vége |
 | `match_stats.gd` | ki mit csinált a meccsben, pontszámok |
@@ -103,7 +103,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `load_tick.gd` | életjel a töltőképernyőnek hosszú munka közben |
 | `map_blocks.gd` | sziklák, tavak, bokrok kis négyzetes blokkokból |
 | `map_canvas.gd` | rajzoló segédfüggvények, ASCII stampek, vault javítás, összefüggőség |
-| `map_edge.gd` | a sziklafal a pálya szélén (shader) |
+| `map_edge.gd` | a sziklafal a pálya szélén, beltéren az épület külső fala (shader) |
 | `map_file.gd` | egy teljes pálya adatként: mentés, betöltés, felépítés |
 | `map_generator.gd` | belépési pont: seed + pályatípus -> grid, a pálya mérete, spawn pontok |
 | `map_hill.gd` | a dombok alakja, feljárója és rajza |
@@ -140,6 +140,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `map_theme.gd` | pályatípus alaposztály |
 | `street_theme.gd` | Sycamore Street |
 | `suburb_theme.gd` | kertváros pályatípus |
+| `indoor_theme.gd` | beltéri pályák: raktár, garázs, labor, társasház, iskola, börtön |
 | `test_theme.gd` | a Test map |
 | `tutorial_theme.gd` | a tutorial pályája |
 
@@ -155,7 +156,8 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `edge_indicators.gd` | képernyőszéli nyilak |
 | `generator_news.gd` | értesítés és közös örömhang, ha kész egy generátor |
 | `interaction_hints.gd` | a gombok azon, amit a játékos épp használni tud |
-| `loading_screen.gd` | töltőképernyő: pálya betöltése, várakozás a többiekre, csatlakozás |
+| `loading_screen.gd` | töltőképernyő: a macska körbe-körbe kergeti az egeret, alul a töltéssáv; pálya betöltése, várakozás a többiekre, csatlakozás |
+| `menu_music.gd` | zene meccsen kívül: menük, lobby, töltés, szerkesztő, eredmények |
 | `lobby.gd` | lobby: névsor, meccs beállításai |
 | `book_window.gd` | nagy olvasóablak fejezetekkel (a szabálykönyv és a statisztika alapja) |
 | `loadout_picker.gd` | perk- és tárgyválasztó a lobbyban |
@@ -224,7 +226,9 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `import_sounds.py` | a felvett hangok és a zene kivágása az eredetikből (python, ffmpeg) |
 | `item_sprites.py` | a játékegér, a zokni és a zseblámpa képei |
 | `licenses.gd` | a kiadás LICENSES.txt fájlja |
+| `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |
+| `make_music.py` | a menü zenéje és a beltéri alapzaj (python, numpy, ffmpeg) |
 | `make_sprites.py` | a sprite-ok generátora |
 | `make_ui.py` | a menük képei |
 | `motion_sprites.py` | a tárgyak mozgó részei és a hozzájuk tartozó pózok (a make_sprites.py is futtatja) |

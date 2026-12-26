@@ -231,6 +231,8 @@ func _place_generator(c: MapCanvas, area: Rect2i) -> bool:
 		if not c.is_empty(spot) or c.beside_thing(spot) or MapPieces.rect_cells(spot.grow(1)).any(
 				func(cell: Vector2i) -> bool: return c.touched.has(cell)):
 			continue
+		if MapGenerator.building != "" and _by_an_edge(c, spot):
+			continue
 		var open := open_sides_of(c, spot)
 		if open == 0 or absi(open - wanted) >= best_gap:
 			continue
@@ -245,6 +247,15 @@ func _place_generator(c: MapCanvas, area: Rect2i) -> bool:
 		return false
 	c.fill(best, WallKind.GENERATOR)
 	return true
+
+
+## True if the end or the corner of a wall is diagonally beside `rect`: thin walls leave a slit there.
+static func _by_an_edge(c: MapCanvas, rect: Rect2i) -> bool:
+	for way in MapCanvas.DIAGONALS:
+		var corner := Vector2i(rect.position.x - 1 if way.x < 0 else rect.end.x, rect.position.y - 1 if way.y < 0 else rect.end.y)
+		if not c.is_free(corner) and c.is_free(corner - Vector2i(way.x, 0)) and c.is_free(corner - Vector2i(0, way.y)):
+			return true
+	return false
 
 
 ## Open sides (all cells along the side free, and the row beyond it, room to stand);

@@ -12,7 +12,7 @@ extends RefCounted
 ## tiles with its own objects, through MapCanvas; then MapCanvas.finish() repairs
 ## vaults and makes sure every walkable area is reachable.
 
-enum MapType { SUBURB, FOREST, STREET, TEST, CHASE, TUTORIAL }
+enum MapType { SUBURB, FOREST, STREET, TEST, CHASE, TUTORIAL, INDOOR }
 
 const THEME_SCRIPTS := {
 	MapType.SUBURB: preload("res://scripts/map/themes/suburb_theme.gd"),
@@ -21,6 +21,7 @@ const THEME_SCRIPTS := {
 	MapType.TEST: preload("res://scripts/map/themes/test_theme.gd"),
 	MapType.CHASE: preload("res://scripts/map/themes/chase_theme.gd"),
 	MapType.TUTORIAL: preload("res://scripts/map/themes/tutorial_theme.gd"),
+	MapType.INDOOR: preload("res://scripts/map/themes/indoor_theme.gd"),
 }
 const MAX_ATTEMPTS := 200
 
@@ -32,6 +33,29 @@ static var height := Rules.MAP_HEIGHT
 static var layout_name := ""
 ## Outdoor ground shade of each tile of the last map (tile -> index into GROUND_COLORS).
 static var tile_shades := {}
+## The kind of building an indoor map is (a key of IndoorTheme.BUILDINGS), "" outdoors: it
+## decides how everything looks (SpriteBank.skinned()).
+static var building := ""
+## The floors of an indoor map, the later over the earlier: {rect: Rect2i (cells), kind: a
+## picture in sprites/ground/}, and lines painted on them: [Rect2 (pixels), Color].
+static var floors: Array = []
+static var floor_marks: Array = []
+
+
+static func _clear_building() -> void:
+	building = ""
+	floors = []
+	floor_marks = []
+
+
+## The picture of the floor at `cell` of an indoor map, or "".
+static func floor_at(cell: Vector2i) -> String:
+	for k in range(floors.size() - 1, -1, -1):
+		if (floors[k]["rect"] as Rect2i).has_point(cell):
+			return floors[k]["kind"]
+	return ""
+
+
 ## Takes a ready grid (a map from the editor) as the current map: one level, no
 ## stairs, no painted ground.
 static func use_grid(grid: PackedByteArray, size: Vector2i, name := "Custom map") -> PackedByteArray:
@@ -43,6 +67,7 @@ static func use_grid(grid: PackedByteArray, size: Vector2i, name := "Custom map"
 	surfaces = []
 	staircases = []
 	_clear_free()
+	_clear_building()
 	levels = [{"name": "Ground floor", "level": 0, "area": Rect2i(Vector2i.ZERO, size), "anchor": Vector2i.ZERO}]
 	tile_shades.clear()
 	for y in ceili(float(size.y) / MapLayouts.TILE_SIZE):
@@ -54,8 +79,12 @@ static func use_grid(grid: PackedByteArray, size: Vector2i, name := "Custom map"
 ## A random map's layout: one of the shapes of MapLayouts.SHELVED_LAYOUTS, built
 ## by the suburb map type with nothing fixed: the main building, the shack and
 ## the landmark are made up and placed anew, every tile drawn from the pool.
-## `options` (MatchSetup.values_of()): the size picks the shapes, SuburbTheme reads the rest.
+## `options` (MatchSetup.values_of()): the size picks the shapes, the setting whether it is
+## a building (IndoorTheme), SuburbTheme reads the rest.
 static func random_layout(picker: RandomNumberGenerator, options := {}) -> Dictionary:
+	var setting: int = options.get("setting", Setting.OUTDOOR)
+	if setting == Setting.INDOOR or setting == Setting.ANY and picker.randf() < INDOOR_SHARE:
+		return indoor_layout(picker, picker.randi_range(0, IndoorTheme.BUILDINGS.size() - 1), options)
 	var shapes: Array = [MapLayouts.SMALL_SHAPES, MapLayouts.SHELVED_LAYOUTS, MapLayouts.LARGE_SHAPES][options.get("size", 1)]
 	var shape: Dictionary = shapes[picker.randi_range(0, shapes.size() - 1)]
 	var props := {}
@@ -67,6 +96,19 @@ static func random_layout(picker: RandomNumberGenerator, options := {}) -> Dicti
 	return {"name": "Random (%s)" % shape["name"], "theme": MapType.SUBURB, "random": true, "options": options,
 		"rows": shape["rows"], "walls": shape.get("walls", []), "props": props,
 		"landmark": ["pool", "wheat field", "playground", "fountain", "log yard"][picker.randi_range(0, 4)]}
+
+
+## What the host may choose for a random map (MatchSetup.OPTIONS).
+enum Setting { ANY, OUTDOOR, INDOOR }
+const INDOOR_SHARE := 0.4 ## Of the random maps, if the host has no wish.
+
+
+## A random map inside one building: the `which`-th kind of IndoorTheme.BUILDINGS.
+static func indoor_layout(picker: RandomNumberGenerator, which: int, options := {}) -> Dictionary:
+	var shapes: Array = MapLayouts.INDOOR_SHAPES[options.get("size", 1)]
+	var kind: String = IndoorTheme.BUILDINGS.keys()[which]
+	return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.INDOOR, "random": true, "options": options,
+		"rows": shapes[picker.randi_range(0, shapes.size() - 1)], "building": kind}
 
 
 ## A random chase map: a different loop on every tile.
@@ -141,12 +183,16 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	var picker := RandomNumberGenerator.new()
 	picker.seed = map_seed
 	var preset := MapLayouts.by_index(layout)
-	if preset.is_empty():
+	if MapLayouts.is_indoor(layout):
+		preset = indoor_layout(picker, MapLayouts.INDOOR - layout, options)
+	elif preset.is_empty():
 		preset = random_chase_layout(picker, options) if layout == MapLayouts.CHASE_RANDOM else random_layout(picker, options)
 	layout_name = preset["name"]
 	map_type = preset.get("theme", map_type)
 	ground_colors = preset.get("ground", GROUND_COLORS)
 	surfaces = []
+	_clear_building()
+	building = preset.get("building", "")
 	var size := MapLayouts.size_in_tiles(preset) * MapLayouts.TILE_SIZE
 	width = size.x
 	height = size.y
@@ -166,6 +212,9 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	levels = [{"name": "Ground floor", "level": 0, "area": Rect2i(Vector2i.ZERO, ground_size), "anchor": Vector2i.ZERO}]
 	staircases = []
 	_add_levels(canvas, builder)
+	if building != "":
+		for k in range(1, levels.size()):
+			floors.append({"rect": levels[k]["area"], "kind": "cell_floor"})
 	for node in canvas.scene_nodes:
 		node.free()
 	var grid := finish_grid(canvas.grid)

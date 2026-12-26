@@ -100,7 +100,7 @@ Parancssoros debug kapcsolók (a `--` után):
 | `--bot-level=SZINT` | a botok nehézsége: `easy`, `normal`, `hard` (alap) |
 | `--bot-style=STÍLUS` | a bot stílusa; egér: `balanced` (alap), `objective`, `altruist`, `chaser`; macska: `balanced` (alap), `patroller`, `hunter`, `camper` |
 | `--test=cat` / `--test=mouse` | azonnal dev teszt futást indít (macska és egér), ezt a karaktert irányítva |
-| `--map=N` | az N-edik elrendezés-preset (0-tól), dev tesztben és hostként |
+| `--map=N` | az N-edik elrendezés-preset (0-tól; -1 véletlen, -20-tól -25-ig a beltéri épületek), dev tesztben és hostként |
 | `--quit-after=MP` | ennyi másodperc után kiírja az állapotot és kilép |
 
 A `--headless` kapcsolóval ablak nélkül is fut, így két botos példánnyal végig lehet tesztelni egy meccset.

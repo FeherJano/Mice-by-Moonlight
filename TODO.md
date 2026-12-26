@@ -16,6 +16,6 @@
 
 ## Nagyobb ötletek
 - **Kihívások:** például "szökj meg kampó nélkül", új kinézettel jutalomként. Még nincs eldöntve, hol és milyenek legyenek; a számok már megvannak hozzá (`PlayerStats`).
-- **További pályatípusok:** kórház, börtön, labor, szántó, mind saját objektumokkal és elrendezéssel.
+- **További pályatípusok:** kórház (új épület az `IndoorTheme`-ben), szántó. A beltéri pályák emelete még hiányzik (galéria a nagy terem fölött).
 - **Többféle macska:** eltérő magassággal és képességekkel.
 

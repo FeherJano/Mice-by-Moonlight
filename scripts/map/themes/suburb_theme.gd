@@ -60,19 +60,13 @@ const FIRE_ESCAPE_CHANCE := 0.4
 
 
 ## What the host may choose for a random map (MatchSetup.OPTIONS).
-enum Setting { MIXED, OUTDOOR, INDOOR }
 enum Amount { FEW, NORMAL, MANY }
 
 
 # --- Slots -------------------------------------------------------------------------
 
-## A big family house made up anew. An outdoor map has ordinary tiles there.
+## A big family house made up anew.
 func build_main_building(c: MapCanvas, area: Rect2i) -> void:
-	if option("setting", Setting.MIXED) == Setting.OUTDOOR:
-		for y in range(area.position.y, area.end.y, MapLayouts.TILE_SIZE):
-			for x in range(area.position.x, area.end.x, MapLayouts.TILE_SIZE):
-				build_tile(c, Rect2i(x, y, MapLayouts.TILE_SIZE, MapLayouts.TILE_SIZE))
-		return
 	var rect := area.grow(-5)
 	rect = rect.grow_individual(-c.rng.randi_range(0, 3), -c.rng.randi_range(0, 3),
 		-c.rng.randi_range(0, 3), -c.rng.randi_range(0, 3))
@@ -105,15 +99,9 @@ func _filler_pallets(c: MapCanvas, area: Rect2i, chance: float) -> void:
 			_structure(c, "filler_pallet", area)
 
 
-## The weights of the ordinary tiles for the setting and the hills the host chose.
+## The weights of the ordinary tiles for the hills the host chose.
 func _tile_weights() -> Dictionary:
 	var weights := TILE_WEIGHTS.duplicate()
-	match option("setting", Setting.MIXED):
-		Setting.OUTDOOR:
-			weights.erase("house")
-			weights.erase("garage")
-		Setting.INDOOR:
-			weights = {"house": 9.0, "garage": 1.0, "hill": 0.0}
 	match option("hills", Amount.NORMAL):
 		Amount.FEW:
 			weights.erase("hill")
@@ -138,10 +126,9 @@ var _hill_tile := -1 ## Which of the first ordinary tiles gets a hill for sure.
 func build_tile(c: MapCanvas, area: Rect2i) -> void:
 	var inner := area.grow(-TILE_MARGIN)
 	var kind: String = c.pick_weighted(_tile_weights())
-	var indoor := option("setting", Setting.MIXED) == Setting.INDOOR
 	if _hill_tile < 0:
 		_hill_tile = c.rng.randi_range(0, 5)
-	if _tiles_built == _hill_tile and not indoor and option("hills", Amount.NORMAL) != Amount.FEW: # (every map has a hill)
+	if _tiles_built == _hill_tile and option("hills", Amount.NORMAL) != Amount.FEW: # (every map has a hill)
 		kind = "hill"
 	_tiles_built += 1
 	match kind:
@@ -150,7 +137,7 @@ func build_tile(c: MapCanvas, area: Rect2i) -> void:
 		"trees":
 			_trees(c, inner, c.rng.randi_range(6, 10))
 		"house":
-			_house(c, inner, indoor)
+			_house(c, inner)
 		_:
 			_structure(c, c.pick(TILE_SCENES[kind]), inner)
 	_filler_pallets(c, inner, FILLER_PALLET_CHANCE)
@@ -161,8 +148,6 @@ func build_tile(c: MapCanvas, area: Rect2i) -> void:
 
 func build_open_tile(c: MapCanvas, area: Rect2i) -> void:
 	var inner := area.grow(-TILE_MARGIN)
-	if option("setting", Setting.MIXED) == Setting.INDOOR:
-		_house(c, inner, true)
 	_trees(c, inner, c.rng.randi_range(2, 5))
 	_filler_pallets(c, inner, FILLER_PALLET_CHANCE * 0.7)
 	_dress(c, inner, 1, 2)
@@ -239,14 +224,8 @@ func _open_upper_wall(c: MapCanvas, area: Rect2i, kind: int, width: int) -> void
 
 
 ## A house with rooms, two doors and windows; most have an upper floor (stairs
-## inside, or a fire escape outside), some a cellar (stairs by a corner). `big`: it
-## fills most of the tile, on one floor (an indoor map).
-func _house(c: MapCanvas, area: Rect2i, big := false) -> void:
-	if big:
-		var hall := c.find_spot(Vector2i(c.rng.randi_range(22, 28), c.rng.randi_range(20, 26)), area, 1)
-		if hall.has_area():
-			_building(c, hall, 4, 3, 2, 8, 14, 1)
-		return
+## inside, or a fire escape outside), some a cellar (stairs by a corner).
+func _house(c: MapCanvas, area: Rect2i) -> void:
 	var spot := c.find_spot(Vector2i(c.rng.randi_range(14, 20), c.rng.randi_range(12, 17)), area, 1)
 	if not spot.has_area():
 		return

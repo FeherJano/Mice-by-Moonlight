@@ -149,6 +149,22 @@ const LARGE_SHAPES := [
 ]
 
 
+## The shapes of the indoor maps (IndoorTheme), by size: small, medium, large.
+const INDOOR_SHAPES := [
+	[["MMt", "MMt", "tSt"], ["ttMM", "tSMM", "tttt"], ["tott", "tMMS", "tMMt"]],
+	[["ttttt", "tMMot", "tMMtt", "tttS."], ["ttMMt", "toMMt", "ttttS", "tttt."], [".tttt", "ttMMt", "toMMt", "tttSt"],
+		["tttt", "tMMt", "tMMS", "tott", "tttt"]],
+	[["tttttt", "tMMott", "tMMttt", "ttottt", "ttSttt"], ["ttMMtt", "ttMMot", "tttttt", "totStt", ".tttt."],
+		["tttttt.", "ttMMtot", "tSMMttt", "tottttt"]],
+]
+## An indoor map of one kind of building: INDOOR - k for the k-th of IndoorTheme.BUILDINGS.
+const INDOOR := -20
+
+
+static func is_indoor(layout: int) -> bool:
+	return layout <= INDOOR and layout > INDOOR - IndoorTheme.BUILDINGS.size()
+
+
 ## The Test map (layout index TEST): a small map with one of everything, for
 ## trying things out quickly. Dev test runs start on it (Network.test_layout).
 const TEST := -2
@@ -207,7 +223,7 @@ const CHASE_PIECES := ["pine_hollow/shack", "pine_hollow/jungle_a", "pine_hollow
 
 
 static func is_chase(layout: int) -> bool:
-	return layout <= CHASE
+	return layout <= CHASE and layout > INDOOR or layout == CHASE_RANDOM
 
 
 ## The layout with index `layout`; empty for a random map (-1, CHASE_RANDOM).
@@ -228,9 +244,17 @@ static func choices() -> Array:
 	var list: Array = [["Random", -1]]
 	for k in LAYOUTS.size():
 		list.append([LAYOUTS[k]["name"], k])
+	list.append_array(indoor_choices())
 	for k in CHASE_LAYOUTS.size():
 		list.append(["Chase (1v1): %s" % CHASE_LAYOUTS[k]["name"], CHASE - k])
 	list.append(["Chase (1v1): Random", CHASE_RANDOM])
+	return list
+
+
+static func indoor_choices() -> Array:
+	var list: Array = []
+	for kind: String in IndoorTheme.BUILDINGS:
+		list.append([IndoorTheme.BUILDINGS[kind]["name"], INDOOR - list.size()])
 	return list
 
 

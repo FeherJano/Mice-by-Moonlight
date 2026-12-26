@@ -17,7 +17,7 @@ extends Node
 ##   --tutorial=mouse|cat  that tutorial
 ##   --bot                 this peer's character moves by itself
 ##   --test=cat|mouse      start an offline dev test run controlling that character
-##   --map=N               map layout preset (index into MapLayouts.LAYOUTS; -1 random, -10 and -11 chase,
+##   --map=N               map layout preset (index into MapLayouts.LAYOUTS; -1 random, -20 to -25 indoor, -10 and -11 chase,
 ##                         "test" the Test map, which the menu's Dev Test button loads)
 ##   --scenario=NAME       with --test: a scripted check (pallet, objectives, hook)
 ##   --quit-after=SECONDS  print a state dump and quit
@@ -111,6 +111,7 @@ var _online_wanted := "" # the code of a game that is first looked for on this n
 const LOADING_TITLES := {GAME_SCENE: "Loading the map..."}
 
 var loading := LoadingScreen.new()
+var menu_music := MenuMusic.new()
 var _next_scene := "" # on the way to it
 var _loaded_peers: Array[int] = []
 var _autostart_players := 0
@@ -128,6 +129,7 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
 	add_child(_finder)
 	add_child(loading)
+	add_child(menu_music)
 	_finder.found.connect(_connect_to)
 	_finder.not_found.connect(_on_not_on_this_network)
 	add_child(_online)

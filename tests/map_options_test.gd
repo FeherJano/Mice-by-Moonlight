@@ -18,8 +18,9 @@ func _ready() -> void:
 		small["area"] < normal["area"] and normal["area"] < large["area"])
 	var outdoor := _look({"setting": 1})
 	var indoor := _look({"setting": 2})
-	_check("indoor floor: %.2f outdoor, %.2f mixed, %.2f indoor" % [outdoor["indoor"], normal["indoor"], indoor["indoor"]],
-		outdoor["indoor"] < normal["indoor"] * 0.5 and indoor["indoor"] > normal["indoor"] * 1.4)
+	_check("indoor floor: %.2f outdoors, all of it (%.2f) indoors" % [outdoor["indoor"], indoor["indoor"]],
+		outdoor["indoor"] < 0.3 and indoor["indoor"] > 0.99)
+	_buildings()
 	var few := _look({"pallets": 0})
 	var many := _look({"pallets": 2})
 	_check("pallets: %.1f, %.1f, %.1f" % [few["pallets"], normal["pallets"], many["pallets"]],
@@ -40,6 +41,36 @@ func _ready() -> void:
 		_check("a chase map of size %d: at least %.2f pallets a tile" % [size, fewest], fewest >= 0.5)
 	print("%d checks failed" % _failed)
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+## Every kind of building: a floor everywhere, nothing that grows, enough to run around,
+## the same from the same seed; and outdoors nothing of it is left.
+func _buildings() -> void:
+	const OUTDOORS := [WallKind.TREE, WallKind.HEDGE, WallKind.TALL_HEDGE, WallKind.BUSH, WallKind.WHEAT, WallKind.HILL, WallKind.LOG_WALL,
+		WallKind.WOOD_FENCE, WallKind.PICKET_FENCE]
+	for k in IndoorTheme.BUILDINGS.size():
+		var fewest := INF
+		var windows := INF
+		var grown := 0
+		var bare := 0
+		var same := true
+		for map_seed in 3:
+			var grid := MapGenerator.generate(map_seed, MapGenerator.MapType.SUBURB, MapLayouts.INDOOR - k)
+			var tiles := MapGenerator.ground_size.x * MapGenerator.ground_size.y / 1600.0
+			fewest = minf(fewest, _pallets(grid) / tiles)
+			windows = minf(windows, _kinds(grid, WallKind.WINDOW) / 2.0 / tiles)
+			for kind: int in OUTDOORS:
+				grown += _kinds(grid, kind)
+			for y in range(0, MapGenerator.height, 7):
+				for x in range(0, MapGenerator.width, 7):
+					if MapGenerator.kind_in(grid, Vector2i(x, y)) != WallKind.BORDER and MapGenerator.floor_at(Vector2i(x, y)) == "":
+						bare += 1
+			if map_seed == 0:
+				same = grid == MapGenerator.generate(0, MapGenerator.MapType.SUBURB, MapLayouts.INDOOR - k)
+		_check("%s: at least %.1f pallets and %.1f windows a tile, %d cells of things that grow, %d without a floor" % [
+			MapGenerator.layout_name, fewest, windows, grown, bare], fewest >= 1.0 and windows >= 0.5 and grown == 0 and bare == 0 and same)
+	MapGenerator.generate(1, MapGenerator.MapType.SUBURB, 0)
+	_check("outdoors no building is left", MapGenerator.building == "" and MapGenerator.floors.is_empty() and MapGenerator.floor_marks.is_empty())
 
 
 func _pallets(grid: PackedByteArray) -> int:

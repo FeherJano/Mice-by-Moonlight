@@ -168,9 +168,11 @@ func _footsteps(_delta: float) -> void:
 
 
 ## What one walks on at `at`: "wood" in a house, "concrete" on a pavement, a road and down
-## in a basement, "grass" elsewhere.
+## in a basement, "grass" elsewhere; in a building it depends on the floor.
 func ground_at(at: Vector2) -> String:
 	var cell := Vector2i((at / Rules.CELL_SIZE).floor())
+	if MapGenerator.building != "":
+		return "wood" if MapGenerator.floor_at(cell) in IndoorTheme.WOODEN else "concrete"
 	if MapGenerator.level_at(cell)["name"] in ["Basement", "Cellar"] or Ambience.is_paved(cell):
 		return "concrete"
 	var world := get_tree().get_first_node_in_group(WorldMap.GROUP) as WorldMap

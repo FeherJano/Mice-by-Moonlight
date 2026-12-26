@@ -1367,6 +1367,8 @@ def main():
     motion_sprites.main(preview)
     import ambient_sprites # (the little things that live on the map)
     ambient_sprites.main(preview)
+    import indoor_sprites # (the buildings of the indoor maps and their floors)
+    indoor_sprites.main(preview)
     print("sprites written to", os.path.abspath(OUT))
 
 

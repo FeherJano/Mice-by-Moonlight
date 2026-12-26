@@ -16,7 +16,7 @@ A sövényen, búzán, kiteregetett ruhán, függönyön és bokron át lehet me
 
 ## Átlátszó, de tömör falak
 
-Üveg és léckerítés csak röviden szerepel: egy fal kisebb részén, épületszintenként legfeljebb két helyen üveg, és egyben legfeljebb kb. 5 cella.
+Üveg és léckerítés csak röviden szerepel: egy fal kisebb részén, épületszintenként legfeljebb két helyen üveg, és egyben legfeljebb kb. 5 cella. (Kivétel a beltéri börtönpálya: ott minden cella eleje rövid rács.)
 
 ## Túl szűk rések (`TightGaps`)
 
@@ -104,6 +104,25 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 ## Véletlen pálya
 
 ("Random" a menüben és a dev menüben, `SuburbTheme`): a presetektől független kertváros. Az alakja öt közül véletlen (`SHELVED_LAYOUTS`), a többi mind újonnan készül. Az épületek (nagy családi ház emelettel, shack a pincelépcsővel, kisebb házak emelettel vagy pincével) véletlen méretűek, a szobáikat a generátor osztja fel, cellákon (néha függönnyel az ajtóban vagy a szoba közepén). Minden más pályajelenet (`maps/suburb/`, a Godot szerkesztőjében átrajzolható): kerítéses loopok vaulttal és raklappal (néha téglából), hosszú fal ablakkal, garázs, sövénysorok, búzamező, teregetős udvar (ruhák több sorban), kerti medence, játszótér, kis domb; pályánként egy nagy látványelem (szökőkutas tér, közösségi medence, nagy búzamező két tisztással, játszótér vagy farönktelep); és kis tárgyak (`props/`: pad, piknikasztal, autó, postaládák, oszlopok, kukák, buszmegálló), pályánként más keverékben. A generátor ezeket véletlenül tükrözi és a 8 égtáj egyike felé fordítva teszi le (átlósan: `MapScene.tilt()`; a beltéri padlósokat és a dombot csak negyedfordulatokkal). A ládahalmok, sziklák, bokrok és parkoló autók is egyenesen vagy átlósan állnak. A kampók, ládák és szekrények az átlós szabad falakhoz is odasimulnak (`MapCanvas.place_by_free_wall()`), az ablakok és raklapok előtt pedig mindig szabad hely marad (`keep_clear()`).
+
+## Beltéri pályák
+
+(`IndoorTheme`; a menüben épületenként, vagy "Random" és "Setting: Indoor", illetve "Any" mellett a véletlen pályák 40%-a). Az egész pálya egyetlen épület belseje: nincs fű, fa, domb, sövény, a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
+
+| Épület | Helyiségek | Nagy terem |
+|---|---|---|
+| Warehouse (raktár) | polcsorok, lerakodó konténerekkel, raktárszobák, irodák | polcsorok vagy lerakodó |
+| Parking garage (mélygarázs) | parkolóhelyek, műhely, raktárszobák, irodák | parkoló |
+| Laboratory (labor) | laborasztalok, szerverterem, szkennerszoba, megfigyelőcellák, irodák | izzó tartályok egy medence körül |
+| Apartment house (társasház) | lakások (nappali, háló, konyha, fürdő), mosókonyha, társalgó | előcsarnok |
+| School (iskola) | tantermek, könyvtár, ebédlő, tanári, zuhanyzó | tornaterem |
+| Prison (börtön) | cellasorok, ebédlő, zuhanyzó, raktár, őrszobák | cellák négy sorban, a középsők egymásnak háttal |
+
+- **Alaprajz:** a pálya alakja méret szerint néhány közül véletlen (`MapLayouts.INDOOR_SHAPES`); egy tile egy helyiségtömb (`t`), a négy `M` együtt a nagy terem, az `S` tömbben van a pincelépcső, az `o` egy kiszélesedő tér. A tömbök között folyosók futnak, de egy részük kiér a külső falig, vagy közös fala van a szomszédjával.
+- **Sorrend:** előbb minden fal, aztán az ajtók (3 cella: üres, raklap, vagy ritkán függöny, műanyag csíkfüggöny) és az ablakok, végül a berendezés, így semmi nem áll ajtóban. A folyosókon néhol raklapos fal van keresztben. Raklap áll a polcsorok végei között és a bútorsorokban (`_loop()`) is.
+- **Kinézet:** a szabályok ugyanazokat a faltípusokat látják, mint kint, csak a képük más (`SpriteBank.skinned()`): a polc, a szerver és a könyvespolc "shed" (közepes magas), az iskolapad és a doboz "furniture" (alacsony), a konténer, az ágy és a pingpongasztal "car". A padló helyiségenként más (`MapGenerator.floors`), a festett vonalak `floor_marks`.
+- **Rács:** a börtöncellák eleje 3 cellányi rács (átlátszó, tömör fal); a börtön az egyetlen hely, ahol sok ilyen van.
+- Dombok nincsenek, a "Hills" beállítás beltéren nem látszik. Új épület: egy sor a `BUILDINGS`-ben, egy a `tools/indoor_sprites.py` `BUILDINGS` és `BIG` táblájában, és egy leírás a `Tips.MAPS`-ben.
 
 ## Lépcsők a rajzokban
 

@@ -1248,7 +1248,15 @@ func _make_layers() -> void:
 	var floor_texture := SpriteBank.texture("ground/wood_floor.png")
 	var border := SpriteBank.fill(WallKind.BORDER)
 	_add_layer(func(node: Node2D) -> void:
+		for item: Dictionary in MapGenerator.floors:
+			var texture := SpriteBank.texture("ground/%s.png" % item["kind"])
+			var rect := Rect2(Vector2(item["rect"].position) * Rules.CELL_SIZE, Vector2(item["rect"].size) * Rules.CELL_SIZE)
+			node.draw_texture_rect_region(texture, rect, rect)
+		for mark: Array in MapGenerator.floor_marks:
+			node.draw_rect(mark[0], mark[1])
 		for item: Array in _draw_list:
+			if item[1] == -1 and MapGenerator.building != "":
+				continue # (the floors above)
 			if item[1] == -1 and floor_texture:
 				node.draw_texture_rect_region(floor_texture, item[0], item[0])
 			elif item[1] == WallKind.BORDER and border and item[0] is Rect2:

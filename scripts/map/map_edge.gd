@@ -1,5 +1,6 @@
 class_name MapEdge
 extends Node2D
+## (Of an indoor map: the building's outer wall, and nothing but black behind it.)
 ## The edge of the playable area: a sheer cliff all around it, rising in ledges that get
 ## darker and darker until they are lost in the black. Nothing gets over it.
 ##
@@ -18,6 +19,8 @@ uniform vec2 cells;
 uniform float depth;
 uniform float margin;
 uniform vec3 rock = vec3(0.36, 0.37, 0.41);
+uniform bool building = false;
+uniform sampler2D wall : filter_nearest, repeat_enable;
 const float CELL = 16.0;
 
 float hash(vec2 p) {
@@ -51,9 +54,24 @@ void vertex() {
 
 void fragment() {
 	vec2 at = floor(place) + 0.5; // whole pixels, like the rest of the art
-	if (texelFetch(distances, ivec2(at / CELL), 0).r == 0.0) {
+	float ring = texelFetch(distances, ivec2(at / CELL), 0).r;
+	if (ring == 0.0) {
 		discard; // ground
 	}
+	if (building) {
+		vec2 inside = mod(at, CELL);
+		ivec2 cell = ivec2(at / CELL);
+		if (ring > 1.5 / 16.0) {
+			COLOR = vec4(0.02, 0.02, 0.04, 1.0);
+		} else {
+			bool rim = inside.x < 1.0 && texelFetch(distances, cell - ivec2(1, 0), 0).r != ring
+				|| inside.x > CELL - 1.0 && texelFetch(distances, cell + ivec2(1, 0), 0).r != ring
+				|| inside.y < 1.0 && texelFetch(distances, cell - ivec2(0, 1), 0).r != ring
+				|| inside.y > CELL - 1.0 && texelFetch(distances, cell + ivec2(0, 1), 0).r != ring;
+			bool upright = texelFetch(distances, cell - ivec2(1, 0), 0).r != ring && texelFetch(distances, cell + ivec2(1, 0), 0).r != ring;
+			COLOR = rim ? vec4(0.05, 0.04, 0.06, 1.0) : texture(wall, (upright ? at.yx : at) / CELL);
+		}
+	} else {
 	float d = distance_at(at) - 0.5;
 	float here = ledge(at);
 	// The light comes from the top left: a rim that rises away from it is bright, one that
@@ -79,6 +97,7 @@ void fragment() {
 	float left = clamp(1.0 - (d + (hash(floor(at / 2.0) + 7.0) - 0.5) * 0.5) / (depth - 1.0), 0.0, 1.0);
 	left = floor(left * left * 14.0 + 0.5) / 14.0;
 	COLOR = vec4(mix(vec3(0.02, 0.02, 0.04), rock * light, left), 1.0);
+	}
 }"
 
 static var _shader: Shader
@@ -101,6 +120,9 @@ func setup(world: WorldMap) -> void:
 	rock.set_shader_parameter("cells", _size)
 	rock.set_shader_parameter("depth", float(DEPTH))
 	rock.set_shader_parameter("margin", float(MARGIN))
+	rock.set_shader_parameter("building", MapGenerator.building != "")
+	if MapGenerator.building != "":
+		rock.set_shader_parameter("wall", SpriteBank.fill(WallKind.BRICK))
 	material = rock
 	queue_redraw()
 

@@ -1,6 +1,6 @@
 # Sounds from others
 
-All of these are CC0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/): no credit is needed, this is only to know what is from where. Read on their pages on 2026-12-24 and 25. Cut by `tools/import_sounds.py`; every other sound here is made by `tools/make_sounds.py`.
+All of these are CC0 (public domain, https://creativecommons.org/publicdomain/zero/1.0/): no credit is needed, this is only to know what is from where. Read on their pages on 2026-12-24 and 25. Cut by `tools/import_sounds.py`; every other sound here is made by `tools/make_sounds.py`, music_menu and amb_indoor by `tools/make_music.py`.
 
 | File | Original | Page |
 |---|---|---|

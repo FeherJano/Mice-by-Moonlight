@@ -1,8 +1,10 @@
 class_name MatchMusic
 extends Node
 ## The music of a match, quietly under the sounds: a calm loop, and another one while
-## this peer's mouse is being chased, or its cat chases one. Settings: Music.
+## this peer's mouse is being chased, or its cat chases one. Before and after it plays
+## MenuMusic. Settings: Music.
 
+const GROUP := &"match_music"
 const LOUDNESS := {"calm": -16.0, "chase": -12.0} ## dB
 const FADE_IN := 1.0 ## Seconds.
 const FADE_OUT := 4.0
@@ -17,6 +19,7 @@ var _share := {"calm": 0.0, "chase": 0.0} # how far each has come in, 0..1
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	for which: String in LOUDNESS:
 		var stream: AudioStreamOggVorbis = load("res://assets/sounds/music_%s.ogg" % which)
 		stream.loop = true

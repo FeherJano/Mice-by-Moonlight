@@ -1,7 +1,7 @@
 class_name LoadingScreen
 extends CanvasLayer
-## Covers the change to a scene that takes a while (Network._goto()): a bar with the cat
-## after the mouse along it, and a tip. It stays until there is something to see: in a match
+## Covers the change to a scene that takes a while (Network._goto()): the cat chases the
+## mouse round and round in the middle, with a tip and a bar at the bottom. It stays until there is something to see: in a match
 ## until everyone has loaded and this player's character is there. It also covers the wait
 ## for a game one joins (wait_for()).
 ##
@@ -11,7 +11,12 @@ extends CanvasLayer
 ## every picture of the runners is a sprite of its own.
 
 const BACKGROUND := Color(0.02, 0.02, 0.04)
-const BAR := Vector2(560, 10) ## Pixels.
+const BAR_HEIGHT := 10.0 ## Pixels.
+const BAR_MARGIN := 64.0 ## Pixels from the bar to the edges of the screen.
+const RING := 112.0 ## Radius of the circle they run on, in pixels.
+const ROUND_TIME := 2.2 ## Seconds they take to run round it.
+const CAT_BEHIND := 1.15 ## Radians.
+const DOTS := 32 ## On the circle: bright behind the cat, then fading.
 const FRAME_GAP := 45 ## Milliseconds between two frames drawn by _tick().
 const STEP_TIME := 90 ## Milliseconds a step of the runners lasts.
 const FIRST_GUESS := 3.0 ## Seconds a scene takes to load, until it is known.
@@ -33,10 +38,14 @@ const TIPS: Array[String] = [
 var _root: Control
 var _title: Label
 var _tip: Label
-var _track: Node2D
+var _track: Node2D # the bar
 var _fill: Sprite2D
-var _mouse: Array[Node2D] = []
+var _bars: Array[Sprite2D] = [] # the bar's frame and its ground
+var _ring: Node2D
+var _dots: Array[Sprite2D] = []
+var _mouse: Array[Node2D] = [] # four steps for each of the eight ways
 var _cat: Array[Node2D] = []
+var _bar_length := 100.0
 var _began := 0 # milliseconds, when it opened
 var _last_drawn := 0
 var _took := {} # what was loaded -> seconds it took the last time
@@ -59,14 +68,19 @@ func _ready() -> void:
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(back)
-	_title = _label(&"HeaderLabel", -96.0)
-	_tip = _label(&"HudLabel", 56.0)
+	_title = _label(&"HeaderLabel", 0.5, -RING - 116.0)
+	_tip = _label(&"HudLabel", 1.0, -BAR_MARGIN - 44.0)
 	_track = Node2D.new()
 	_root.add_child(_track)
-	_track.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_strip(BAR + Vector2(8, 8), Vector2(-4, -4), UITheme.DARK)
-	_strip(BAR, Vector2.ZERO, UITheme.INK)
-	_fill = _strip(BAR, Vector2.ZERO, UITheme.GOLD)
+	_bars = [_strip(_track, Vector2(-4, -4), UITheme.DARK), _strip(_track, Vector2.ZERO, UITheme.INK)]
+	_fill = _strip(_track, Vector2.ZERO, UITheme.GOLD)
+	_ring = Node2D.new()
+	_ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_root.add_child(_ring)
+	for k in DOTS:
+		var dot := _strip(_ring, (Vector2.from_angle(TAU * k / DOTS) * RING).round() - Vector2(3, 3), UITheme.GOLD)
+		dot.scale = Vector2(6, 6)
+		_dots.append(dot)
 	_cat = _runner("cat_run", 48)
 	_mouse = _runner("mouse_run", 32)
 	LoadTick.listener = _tick
@@ -75,12 +89,12 @@ func _ready() -> void:
 	hide()
 
 
-func _label(variation: StringName, down: float) -> Label:
+func _label(variation: StringName, anchor: float, down: float) -> Label:
 	var label := Label.new()
 	label.theme_type_variation = variation
 	label.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
-	label.anchor_top = 0.5
-	label.anchor_bottom = 0.5
+	label.anchor_top = anchor
+	label.anchor_bottom = anchor
 	label.offset_top = down
 	label.offset_bottom = down + 30.0
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -88,36 +102,39 @@ func _label(variation: StringName, down: float) -> Label:
 	return label
 
 
-## A bar of one colour: a white pixel, stretched.
-func _strip(area: Vector2, at: Vector2, color: Color) -> Sprite2D:
+## Something of one colour: a white pixel, to be stretched.
+func _strip(parent: Node2D, at: Vector2, color: Color) -> Sprite2D:
 	var pixel := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
 	pixel.fill(Color.WHITE)
 	var strip := Sprite2D.new()
 	strip.texture = ImageTexture.create_from_image(pixel)
 	strip.centered = false
 	strip.position = at
-	strip.scale = area
 	strip.modulate = color
-	_track.add_child(strip)
+	parent.add_child(strip)
 	return strip
 
 
-## The four steps of a character running to the right, one node each.
+## The four steps of a running character for each of the eight ways, one node each.
 func _runner(sheet: String, side: int) -> Array[Node2D]:
 	var steps: Array[Node2D] = []
-	for step in 4:
+	for k in 32:
 		var sprite := Sprite2D.new()
 		sprite.scale = Vector2(2, 2)
 		sprite.texture = SpriteBank.texture("characters/%s.png" % sheet)
 		sprite.region_enabled = true
-		sprite.region_rect = Rect2(side * step, 0, side, side)
-		_track.add_child(sprite)
+		sprite.region_rect = Rect2(side * (k % 4), side * (k / 4), side, side)
+		_ring.add_child(sprite)
 		steps.append(sprite)
 	return steps
 
 
 func _lay_out() -> void:
-	_track.position = ((_root.size - BAR) / 2.0).round()
+	_bar_length = maxf(_root.size.x - 2.0 * BAR_MARGIN, 100.0)
+	_track.position = Vector2(BAR_MARGIN, _root.size.y - BAR_MARGIN).round()
+	_bars[0].scale = Vector2(_bar_length, BAR_HEIGHT) + Vector2(8, 8)
+	_bars[1].scale = Vector2(_bar_length, BAR_HEIGHT)
+	_ring.position = (_root.size / 2.0).round()
 
 
 ## Shows it, for loading `what` ("title" is what it says).
@@ -175,13 +192,21 @@ func _place() -> void:
 	var guess: float = _took.get(_what, FIRST_GUESS)
 	# (Later than expected it goes on, slower and slower.)
 	_progress = maxf(_progress, 1.0 if _loaded_for >= 0.0 else minf(spent / guess, 0.9) * 0.9 + 0.19 * (1.0 - exp(-maxf(spent / guess - 0.9, 0.0))))
-	_fill.scale = Vector2(maxf(BAR.x * _progress, 0.01), BAR.y)
-	var step := int(Time.get_ticks_msec() / STEP_TIME) % 4
-	for k in 4:
-		_mouse[k].position = Vector2(BAR.x * _progress, -26.0).round()
-		_cat[k].position = Vector2(BAR.x * _progress - 104.0, -30.0).round()
-		_mouse[k].modulate.a = 1.0 if k == step else 0.0
-		_cat[k].modulate.a = 1.0 if k == step else 0.0
+	_fill.scale = Vector2(maxf(_bar_length * _progress, 0.01), BAR_HEIGHT)
+	var turn := TAU * fposmod(Time.get_ticks_msec() / 1000.0 / ROUND_TIME, 1.0)
+	_run(_mouse, turn)
+	_run(_cat, turn - CAT_BEHIND)
+	for k in DOTS:
+		var behind := fposmod(turn - CAT_BEHIND - TAU * k / DOTS, TAU) / TAU
+		_dots[k].modulate.a = maxf(0.9 - behind * 1.1, 0.12)
+
+
+## Puts a runner on the circle at `angle`, facing the way it runs.
+func _run(runner: Array[Node2D], angle: float) -> void:
+	var shown := SpriteBank.character_row(Vector2.from_angle(angle + PI / 2.0)) * 4 + int(Time.get_ticks_msec() / STEP_TIME) % 4
+	for k in runner.size():
+		runner[k].position = (Vector2.from_angle(angle) * RING).round()
+		runner[k].modulate.a = 1.0 if k == shown else 0.0
 
 
 func _process(delta: float) -> void:

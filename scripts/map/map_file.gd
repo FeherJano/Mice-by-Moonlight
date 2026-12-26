@@ -69,7 +69,8 @@ static func capture(grid: PackedByteArray) -> Dictionary:
 	return {"version": VERSION, "name": MapGenerator.layout_name, "size": MapGenerator.ground_size,
 		"width": MapGenerator.width, "height": MapGenerator.height, "grid": painted, "walls": walls, "pieces": pieces,
 		"stairs": stairs, "levels": MapGenerator.levels.duplicate(true), "tile_shades": MapGenerator.tile_shades.duplicate(),
-		"ground_colors": MapGenerator.ground_colors.duplicate(), "surfaces": MapGenerator.surfaces.duplicate(true)}
+		"ground_colors": MapGenerator.ground_colors.duplicate(), "surfaces": MapGenerator.surfaces.duplicate(true),
+		"building": MapGenerator.building, "floors": MapGenerator.floors.duplicate(true), "floor_marks": MapGenerator.floor_marks.duplicate(true)}
 
 
 ## Makes `data` the current map (MapGenerator's) and returns its grid, with the
@@ -107,6 +108,10 @@ static func use(data: Dictionary) -> void:
 		MapGenerator.tile_shades = data["tile_shades"].duplicate()
 		MapGenerator.ground_colors = data["ground_colors"].duplicate()
 		MapGenerator.surfaces = data["surfaces"].duplicate(true)
+	if data.has("building"):
+		MapGenerator.building = data["building"]
+		MapGenerator.floors = data["floors"].duplicate(true)
+		MapGenerator.floor_marks = data["floor_marks"].duplicate(true)
 
 
 static func stairs_shape(stairs: Dictionary) -> Dictionary:

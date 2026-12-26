@@ -17,6 +17,7 @@ func _run() -> void:
 	await _scene("MainMenu")
 	await _shot("main")
 	var menu := get_tree().current_scene
+	_check("the menu has music", Network.menu_music.wanted() and Network.menu_music.is_playing())
 	menu.get_node("%PlayButton").pressed.emit()
 	await _shot("play")
 	menu.get_node("%TrainingPageButton").pressed.emit()
