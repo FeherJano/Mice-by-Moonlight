@@ -1,5 +1,5 @@
 class_name LoadoutPicker
-extends HBoxContainer
+extends HFlowContainer
 ## What this player brings into a match (Perks), in the lobby, for the side it is on: a perk, and
 ## as a mouse a common item, too. The others of its side see it in the line-up.
 
@@ -8,10 +8,12 @@ const SIDE := 36.0
 var _role := -1 # whose buttons are here
 var _perks := {} # perk -> its button
 var _items := {} # item -> its button
+var _row: HBoxContainer # the one being filled
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("h_separation", 18)
+	add_theme_constant_override("v_separation", 6)
 	refresh()
 
 
@@ -33,23 +35,27 @@ func _fill() -> void:
 		old.queue_free()
 	_perks.clear()
 	_items.clear()
-	_label("Your perk")
+	_part("Your perk")
 	var group := ButtonGroup.new()
 	for perk: Perks.Perk in Perks.LISTS[_role]:
 		_perks[perk] = _button(Perks.icon(perk), perk_tip(perk), group, {"cat" if _role == Rules.Role.CAT else "mouse": perk})
 	if _role == Rules.Role.CAT:
 		return
-	_label("   and item")
+	_part("Your item")
 	group = ButtonGroup.new()
 	for item: int in Rules.Item.values():
 		_items[item] = _button(item_icon(item), item_tip(item), group, {"item": item})
 
 
-func _label(text: String) -> void:
+## A row of buttons begins; where there is no room for both beside each other they stand in two lines.
+func _part(text: String) -> void:
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 6)
+	add_child(_row)
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = &"SectionLabel"
-	add_child(label)
+	_row.add_child(label)
 
 
 func _button(texture: Texture2D, tip: String, group: ButtonGroup, choice: Dictionary) -> Button:
@@ -66,7 +72,7 @@ func _button(texture: Texture2D, tip: String, group: ButtonGroup, choice: Dictio
 	else:
 		button.text = "-"
 	button.pressed.connect(func() -> void: Network.send_loadout(choice))
-	add_child(button)
+	_row.add_child(button)
 	return button
 
 

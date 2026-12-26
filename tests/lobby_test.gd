@@ -183,6 +183,7 @@ func _chat() -> void:
 	var lobby := await _scene("Lobby")
 	var box := _box(lobby)
 	_check("a chat in the lobby, empty", box != null and Network.chat.is_empty())
+	await _layout(lobby, box)
 	Network.say("  hello [b]you[/b]\nthere ")
 	Network.say("   ")
 	_check("said: %s" % [Network.chat], Network.chat == [{"name": "Ann", "text": "hello [b]you[/b] there"}])
@@ -227,6 +228,27 @@ func _chat() -> void:
 	_check("a new session, a new conversation", Network.chat.is_empty())
 	Network.start_training("Ann", MatchSetup.Mode.MATCH)
 	await _scene("Lobby")
+
+
+## The main settings show without scrolling, above the chat in the corner; what one brings is
+## left of it. Opened, the advanced ones scroll, with a bar one can see.
+func _layout(lobby: Node, box: ChatBox) -> void:
+	await get_tree().process_frame
+	var scroll: ScrollContainer = lobby.get_node("%Side").get_node("SetupScroll")
+	var shown := scroll.get_global_rect()
+	_check("mode, map, sandbox and advanced settings all show", [lobby._options["mode"], lobby._options["layout"], lobby._sandbox_check,
+		lobby._advanced_check].all(func(one: Control) -> bool: return one.is_visible_in_tree() and shown.encloses(one.get_global_rect())))
+	var chat := box.get_global_rect()
+	_check("the chat is below them, in the corner", chat.position.y >= shown.end.y
+		and chat.end.distance_to(lobby._panel.get_global_rect().end) < 40.0)
+	_check("the loadout ends before the chat", lobby._loadout.get_global_rect().end.x <= chat.position.x
+		and lobby._looks.get_global_rect().end.x <= chat.position.x and lobby._loadout.get_global_rect().position.y > chat.position.y)
+	lobby._advanced_check.button_pressed = true
+	for k in 3:
+		await get_tree().process_frame
+	var bar := scroll.get_v_scroll_bar()
+	_check("the advanced settings scroll, by a bar %.0f wide" % bar.size.x, bar.visible and bar.size.x >= 14.0)
+	lobby._advanced_check.button_pressed = false
 
 
 func _box(scene: Node) -> ChatBox:

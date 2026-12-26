@@ -163,11 +163,13 @@ func _caught_myself() -> void:
 	_check("this player is a cat, too", _me().role == Rules.Role.CAT and _me().action_name == "" and _game._markers.squeaks_for(_me()).size() == _game._markers.recent_squeaks().size())
 	var input := _me().get_node("Input") as PlayerInput
 	var from := _me().position
+	var furthest := 0.0 # (at the end it may be back where it began)
 	for way: Vector2 in [Vector2.DOWN, Vector2.UP, Vector2.RIGHT, Vector2.LEFT]:
 		input.direction = way
 		await _seconds(0.3)
+		furthest = maxf(furthest, from.distance_to(_me().position))
 	input.direction = Vector2.ZERO
-	_check("and walks as fast as one", from != _me().position and _me().max_speed() >= Rules.CAT_SPEED - 0.01 if _me().has_method("max_speed") else from != _me().position)
+	_check("and walks as fast as one", furthest > 1.0 and _me().max_speed() >= Rules.CAT_SPEED - 0.01 if _me().has_method("max_speed") else furthest > 1.0)
 	await _shot("me_cat")
 
 

@@ -2,11 +2,11 @@ extends Control
 ## Lobby, for hosted games and for training: who plays the cat and who the mice (humans
 ## and bots), and the match settings (MatchSetup). Everyone sees it all; the host changes
 ## the settings and the bots, everyone their own side. The host starts once the line-up
-## is right and every other human is ready. After a match its scores open here first. Under
-## the settings the players can talk (ChatBox), under the line-up each chooses its look
-## (LookPicker) and what it brings into a match (LoadoutPicker). In Infection Tag there is one list, and the host may say who begins as the cat.
+## is right and every other human is ready. After a match its scores open here first. The settings
+## are on the right and the chat (ChatBox) in the corner below them; on the left, beside the chat,
+## each chooses under the line-up its look (LookPicker) and what it brings into a match (LoadoutPicker). In Infection Tag there is one list, and the host may say who begins as the cat.
 
-const MOST_SIZE := Vector2(1080, 610)
+const MOST_SIZE := Vector2(1200, 680)
 
 var _options := {} # setup key -> OptionButton
 var _advanced_labels := {} # setup key -> Label
@@ -58,7 +58,7 @@ func _ready() -> void:
 		footer.get_parent().move_child(picker, footer.get_index())
 	if ChatBox.has_company():
 		var chat := ChatBox.new()
-		chat.custom_minimum_size.y = 230
+		chat.custom_minimum_size.y = 250 # (what is left shows the main settings without scrolling)
 		%Side.add_child(chat)
 	Network.players_changed.connect(_refresh)
 	resized.connect(_fit)
