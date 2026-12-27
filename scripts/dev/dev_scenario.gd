@@ -3523,6 +3523,40 @@ func _indicators() -> void:
 	await _seconds(Rules.PICKUP_TIME + 0.3)
 	_check("carrying shows on the cat (is_carrying)", _cat.is_carrying)
 	await _seconds(1.5)
+	await _arrows_to_floors()
+
+
+## What is on another floor says so by an arrow up or down, off the screen and on it. With
+## --shot=PATH a picture from each floor.
+func _arrows_to_floors() -> void:
+	var edges: EdgeIndicators = _game._edges
+	_game.control(_cat.peer_id)
+	for level: Dictionary in MapGenerator.levels:
+		var area: Rect2i = level["area"]
+		var world: WorldMap = _game._world_map
+		var spot := Vector2i(-1, -1)
+		for y in range(area.position.y, area.end.y):
+			for x in range(area.position.x, area.end.x):
+				if spot.x < 0 and (level["level"] != 1 or world.is_indoor(Vector2i(x, y))) and Ambience.is_roomy(world, Vector2i(x, y)) and world.is_open_floor(Vector2i(x, y)):
+					spot = Vector2i(x, y)
+		_cat.position = NavGrid.center_of(spot)
+		await _seconds(0.5)
+		var wrong: Array = []
+		var others := 0
+		for generator: Dictionary in _objects.generators:
+			if generator["done"]:
+				continue
+			var floors: int = MapGenerator.level_at(generator["cell"])["level"] - level["level"]
+			others += 1 if floors != 0 else 0
+			edges._arrows.clear()
+			edges._arrow(generator["center"], _cat, Color.WHITE, "G")
+			if edges._arrows.is_empty() and floors != 0 or not edges._arrows.is_empty() and edges._arrows[0][6] != floors:
+				wrong.append(generator["cell"])
+		_check("%s: arrows to %d generators of other floors, each up or down as it is %s" % [level["name"], others, wrong], wrong.is_empty())
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--shot="):
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(arg.trim_prefix("--shot=").replace(".png", "_%s.png" % level["name"].to_lower().replace(" ", "_")))
 
 
 ## Footsteps, a hit and a pallet make sounds; a generator being repaired hums.
