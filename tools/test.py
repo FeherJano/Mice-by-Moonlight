@@ -3,7 +3,7 @@
     python tools/test.py                    everything (about 4 minutes)
     python tools/test.py unit               the tests in tests/ only
     python tools/test.py kick locker hill   these scenarios (every map) and unit tests
-    python tools/test.py kick --map test    on one map: 0, 1, -1 (random), test, -20 to -25 (indoor)
+    python tools/test.py kick --map test    on one map: 0, 1, -1 (random), test, -20 to -25 (indoor), -30 to -34 (styles)
 Options: --jobs N (8 at a time), --godot PATH (or the GODOT environment variable).
 
 A scenario is a scripted run of the real game (scripts/dev/dev_scenario.gd). The whole
@@ -22,20 +22,21 @@ GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LOGS = os.path.join(tempfile.gettempdir(), "topview_dbd_tests")
 MAPS = ["0", "1", "-1", "test"]
 INDOOR = ["-20", "-21", "-22", "-23", "-24", "-25"]  # (MapLayouts.INDOOR)
+STYLED = ["-30", "-31", "-32", "-33", "-34"]  # (MapLayouts.STYLED)
 TIMEOUT = 400
 SHOWN = 6  # failed lines printed for a run
 
 # Scenario -> the character it is played with.
 SCENARIOS = {name: "cat" for name in "aim aimatch attack habits devswitch extras falls generator hud motions poses ambience sway chase daze indicators kick wits".split()}
 SCENARIOS.update({name: "mouse" for name in """auras eightways carry cheats heal news spectate cues devmenu dying edge editor free freemap hints hook hooked slip items locker perks toy socks flashlight itemrow
-    indoor ledges lookdown objectives pallet reveal snap sounds stain stairs start""".split()})
-ONLY_ON = {"indoor": INDOOR, "free": ["test"], "freemap": ["0", "1", "test"], "hud": ["test"], "itemrow": ["test"], "poses": ["test"], "sway": ["test"], "chase": ["-10", "-11"], "wits": ["-10", "-11"], "start": ["-10", "-11"], "stain": ["0", "1", "-1"]}
+    indoor styles ledges lookdown objectives pallet reveal snap sounds stain stairs start""".split()})
+ONLY_ON = {"indoor": INDOOR, "styles": STYLED, "free": ["test"], "freemap": ["0", "1", "test"], "hud": ["test"], "itemrow": ["test"], "poses": ["test"], "sway": ["test"], "chase": ["-10", "-11"], "wits": ["-10", "-11"], "start": ["-10", "-11"], "stain": ["0", "1", "-1"]}
 
 # Unit test -> how it is started.
 UNITS = {name: ["--script", "tests/%s_test.gd" % name] for name in
          "eight_directions map_file start_spots soft_walls stairs_room tight_gaps wall_heights wall_joints online".split()}
 UNITS.update({name: ["res://tests/%s_test.tscn" % name] for name in
-              "diagonal infection loadout lobby map_options menus sight vault wall_speed window_block".split()})
+              "diagonal infection loadout lobby map_options map_styles menus sight vault wall_speed window_block".split()})
 UNITS.update({"tutorial_" + side: ["res://tests/tutorial_test.tscn", "--", "--only=" + side] for side in ("mouse", "cat")})
 UNITS["hill"] = ["--fixed-fps", "60", "res://tests/hill_test.tscn"]
 UNITS["ledge"] = ["--fixed-fps", "60", "res://tests/ledge_test.tscn"]
@@ -79,7 +80,7 @@ def run(godot, name, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*")
-    parser.add_argument("--map", choices=MAPS + INDOOR)
+    parser.add_argument("--map", choices=MAPS + INDOOR + STYLED)
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--godot", default=os.environ.get("GODOT", r"C:\Program Files\Godot\Godot.exe"))
     options = parser.parse_args()

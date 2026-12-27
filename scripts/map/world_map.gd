@@ -1247,20 +1247,24 @@ func _make_layers() -> void:
 	drawn_version += 1
 	var floor_texture := SpriteBank.texture("ground/wood_floor.png")
 	var border := SpriteBank.fill(WallKind.BORDER)
-	_add_layer(func(node: Node2D) -> void:
+	var draw_floors := func(node: Node2D, inside: bool) -> void:
 		for item: Dictionary in MapGenerator.floors:
-			var texture := SpriteBank.texture("ground/%s.png" % item["kind"])
-			var rect := Rect2(Vector2(item["rect"].position) * Rules.CELL_SIZE, Vector2(item["rect"].size) * Rules.CELL_SIZE)
-			node.draw_texture_rect_region(texture, rect, rect)
-		for mark: Array in MapGenerator.floor_marks:
-			node.draw_rect(mark[0], mark[1])
+			if item.has("inside") == inside:
+				var texture := SpriteBank.texture("ground/%s.png" % item["kind"])
+				var rect := Rect2(Vector2(item["rect"].position) * Rules.CELL_SIZE, Vector2(item["rect"].size) * Rules.CELL_SIZE)
+				node.draw_texture_rect_region(texture, rect, rect)
+	_add_layer(func(node: Node2D) -> void:
+		draw_floors.call(node, false)
 		for item: Array in _draw_list:
 			if item[1] == -1 and MapGenerator.building != "":
 				continue # (the floors above)
 			if item[1] == -1 and floor_texture:
 				node.draw_texture_rect_region(floor_texture, item[0], item[0])
 			elif item[1] == WallKind.BORDER and border and item[0] is Rect2:
-				node.draw_texture_rect_region(border, item[0], item[0]))
+				node.draw_texture_rect_region(border, item[0], item[0])
+		draw_floors.call(node, true)
+		for mark: Array in MapGenerator.floor_marks:
+			node.draw_rect(mark[0], mark[1]))
 	var decals := _in_chunks(_decal_draws, func(item: Array) -> Vector2: return item[3] if item.size() > 3 else item[1].position)
 	for chunk: Vector2i in decals:
 		_add_layer(_draw_decals.bind(decals[chunk]))

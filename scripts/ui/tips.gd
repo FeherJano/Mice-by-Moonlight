@@ -26,17 +26,27 @@ const MOUSE_STYLES := {
 	MouseBrain.Style.ALTRUIST: "Altruist: saves and heals the others first.",
 	MouseBrain.Style.CHASER: "Chaser: draws the cat away and makes it run round pallets and windows.",
 }
+## Of the options "outdoor_style" and "indoor_style" of the lobby, by their names (MatchSetup.OPTIONS).
+const STYLES := {
+	"Any": "One of them, by chance.",
+	"Suburb": "Streets, gardens, fences and brick houses.",
+	"Snowy village": "Log cabins, igloos, a snow fort and frozen ponds. It keeps snowing.",
+	"Summer camp": "Cabins and tents around campfires, canoes and a cave to run through.",
+	"Farm": "A barn, a stable, ploughed fields of maize, machines and hay.",
+	"Fair": "Rows of stalls, a stage with benches before it, and a carousel.",
+	"Junkyard": "Rows of wrecks and pressed cars, scrap heaps, a crane and burning drums.",
+	"Warehouse": "Long rows of racks full of boxes, a loading bay and store rooms. Containers in the yard.",
+	"Parking garage": "Parked cars between concrete posts, workshops and tyres.",
+	"Laboratory": "White rooms with benches, server racks, scanners and a hall of glowing tanks. A garden with pools.",
+	"Apartment house": "Flats with bedrooms, kitchens and living rooms along carpeted corridors. Washing in the courtyard.",
+	"School": "Classrooms, a library, a canteen, a big gym and a playground.",
+	"Prison": "Rows of barred cells, showers, a canteen and an exercise yard.",
+}
 const MAPS := {
 	"Pine Hollow": "A dark forest. Always the same places: a log house with an upper floor at one end, the shack with the basement at the other, and rocks, log piles and huts between them.",
 	"Sycamore Street": "A street in the suburbs. Rows of houses with gardens and fences on both sides, two of them with an upper floor, one with the basement, and a park on either side.",
 	"Lumber Camp": "A small chase map in the forest: a shack, a hut, logs and fences to run around.",
 	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",
-	"Warehouse": "Indoors: long rows of racks full of boxes, a loading bay and store rooms. Built anew every time.",
-	"Parking garage": "Indoors: parked cars between concrete posts, workshops and tyres. Built anew every time.",
-	"Laboratory": "Indoors: white rooms with benches, server racks, scanners and a hall of glowing tanks. Built anew every time.",
-	"Apartment house": "Indoors: flats with bedrooms, kitchens and living rooms along carpeted corridors. Built anew every time.",
-	"School": "Indoors: classrooms, a library, a canteen and a big gym. Built anew every time.",
-	"Prison": "Indoors: rows of barred cells, showers and a canteen. Built anew every time.",
 	"Random": "A new map every time. Under \"Advanced settings\" you can set how it should be.",
 }
 const ONLINE_CODE := "Copies a code to send to your friends. With it they can join from anywhere: Play, Join Lobby, paste it. Whoever has the code can join, and players who join see each other's internet address, as in most games without a server of their own."

@@ -27,6 +27,12 @@ const GUST_TIME := 4.5
 const COMMON := {Critter.Kind.BIRD: 1.6, Critter.Kind.FROG: 6.0, Critter.Kind.GRASSHOPPER: 3.0, Critter.Kind.FIREFLIES: 3.0,
 	Critter.Kind.BEETLE: 1.0, Critter.Kind.SPIDER: 2.0, Critter.Kind.PAPER: 0.9, Critter.Kind.ANTS: 2.0,
 	Critter.Kind.DRIP: 1.5, Critter.Kind.RIPPLES: 6.0}
+## What does not live in a style (MapGenerator.style).
+const NOT_IN := {"snow": [Critter.Kind.FROG, Critter.Kind.GRASSHOPPER, Critter.Kind.FIREFLIES, Critter.Kind.BEETLE, Critter.Kind.ANTS,
+	Critter.Kind.RIPPLES, Critter.Kind.LEAVES, Critter.Kind.FLIES, Critter.Kind.MOTHS]}
+## What a theme asks for (MapGenerator.decor).
+const DECOR := {"hens": [Critter.Kind.HEN, Critter.Kind.HEN, Critter.Kind.HEN, Critter.Kind.HEN], "crows": [Critter.Kind.BIRD, Critter.Kind.BIRD, Critter.Kind.BIRD],
+	"bats": [Critter.Kind.BATS]}
 const SOUNDS := {
 	"chirp": preload("res://assets/sounds/amb_chirp.wav"),
 	"flutter": preload("res://assets/sounds/amb_flutter.wav"),
@@ -38,10 +44,21 @@ const SOUNDS := {
 	"owl": preload("res://assets/sounds/amb_owl.wav"),
 	"rustle": preload("res://assets/sounds/amb_rustle.wav"),
 	"wind": preload("res://assets/sounds/amb_wind.wav"),
+	"cluck": preload("res://assets/sounds/amb_cluck.wav"),
+	# Of MapLife:
+	"fire": preload("res://assets/sounds/amb_fire.wav"),
+	"creak": preload("res://assets/sounds/amb_creak.wav"),
+	"flap": preload("res://assets/sounds/amb_flap.wav"),
+	"zap": preload("res://assets/sounds/amb_zap.wav"),
+	"hiss": preload("res://assets/sounds/amb_hiss.wav"),
+	"clank": preload("res://assets/sounds/amb_clank.wav"),
+	"bell": preload("res://assets/sounds/amb_bell.wav"),
+	"tune": preload("res://assets/sounds/amb_tune.wav"),
 }
 const FOREST_LOUDNESS := -20.0 ## dB, of the forest that goes on under everything.
 const LOUDNESS := {"chirp": -20.0, "flutter": -20.0, "croak": -18.0, "cricket": -24.0, "plop": -20.0, "drip": -20.0,
-	"buzz": -26.0, "owl": -17.0, "rustle": -24.0, "wind": -24.0}
+	"buzz": -26.0, "owl": -17.0, "rustle": -24.0, "wind": -24.0, "cluck": -22.0, "fire": -20.0, "creak": -24.0, "flap": -22.0,
+	"zap": -25.0, "hiss": -28.0, "clank": -27.0, "bell": -28.0, "tune": -24.0}
 
 var characters: Node
 var world: WorldMap
@@ -78,7 +95,7 @@ func _ready() -> void:
 	_forest.stream = forest
 	_forest.volume_db = FOREST_LOUDNESS + linear_to_db(maxf(Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds], 0.001))
 	add_child(_forest)
-	if Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds] > 0.0:
+	if Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds] > 0.0 and MapGenerator.style != "snow": # (nothing sings there: only the wind)
 		_forest.play()
 
 
@@ -113,7 +130,7 @@ func _process(frame: float) -> void:
 		_until_sorted = 0.4
 		_sort_out()
 	var seen := _seen()
-	var view := _view()
+	var in_view := view()
 	_shown = [[], [], []]
 	for critter in _near:
 		var near := INF
@@ -125,9 +142,9 @@ func _process(frame: float) -> void:
 				nearest = one[0]
 		critter.step(delta, near, nearest, wind)
 		if critter.sound != "":
-			_play(critter.sound, critter.at)
+			say(critter.sound, critter.at)
 			critter.sound = ""
-		if view.has_point(critter.at) or view.has_point(critter.home):
+		if in_view.has_point(critter.at) or in_view.has_point(critter.home):
 			if critter.kind == Critter.Kind.OWL:
 				if fog.shows_piece(critter.piece):
 					_shown[2].append(critter)
@@ -150,11 +167,11 @@ func _draw_on(canvas: CanvasItem, layer: int) -> void:
 
 
 ## What is on the screen, and a little more; upstairs the view is as if from the ground too.
-func _view() -> Rect2:
-	var view := get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
-	var middle := view.get_center()
+func view() -> Rect2:
+	var seen := get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
+	var middle := seen.get_center()
 	var below := MapGenerator.logical_position(middle)
-	return view.merge(Rect2(view.position + below - middle, view.size)).grow(70.0) if below != middle else view.grow(70.0)
+	return seen.merge(Rect2(seen.position + below - middle, seen.size)).grow(70.0) if below != middle else seen.grow(70.0)
 
 
 ## Those near what this peer looks at; upstairs also what lives on the ground below.
@@ -184,17 +201,17 @@ func _seen() -> Array:
 func _blow(delta: float) -> void:
 	_until_gust -= delta
 	if _until_gust <= 0.0:
-		_until_gust = randf_range(GUST_EVERY[0], GUST_EVERY[1])
+		_until_gust = randf_range(GUST_EVERY[0], GUST_EVERY[1]) * (0.5 if MapGenerator.style == "snow" else 1.0)
 		_gust = GUST_TIME
 		if MapGenerator.building == "":
-			_play("wind", Vector2.INF)
+			say("wind", Vector2.INF)
 	_gust = maxf(_gust - delta, 0.0)
 	wind = sin(PI * _gust / GUST_TIME)
 	SoftWalls.material().set_shader_parameter("wind", 0.25 + 0.75 * wind)
 
 
 ## Plays `sound` at `at` (Vector2.INF: everywhere), quietly, if not too many do already.
-func _play(sound: String, at: Vector2) -> void:
+func say(sound: String, at: Vector2) -> void:
 	var share: float = Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds]
 	var camera := get_viewport().get_camera_2d()
 	if share <= 0.0 or voices >= VOICES:
@@ -250,6 +267,12 @@ static func find(world: WorldMap) -> Array[Critter]:
 			WallKind.HOOK, WallKind.HOOK_QUAD:
 				if rng.randf() < 0.6:
 					found.append(Critter.new(Critter.Kind.FLIES, at))
+	for item: Array in MapGenerator.decor:
+		var some: Array = DECOR.get(item[0], [])
+		for k in some.size():
+			found.append(Critter.new(some[k], item[1] + Vector2.from_angle(k * 2.4) * (14.0 + 8.0 * k), Vector2.RIGHT, k))
+	var gone: Array = NOT_IN.get(MapGenerator.style, [])
+	found = found.filter(func(critter: Critter) -> bool: return critter.kind not in gone)
 	for y in range(0, MapGenerator.height, BLOCK):
 		for x in range(0, MapGenerator.width, BLOCK):
 			LoadTick.tick()
@@ -262,6 +285,8 @@ static func _settle(world: WorldMap, block: Rect2i, rng: RandomNumberGenerator, 
 	for y in range(block.position.y, block.end.y):
 		for x in range(block.position.x, block.end.x):
 			_could_live(world, Vector2i(x, y), places)
+	for kind: int in NOT_IN.get(MapGenerator.style, []):
+		places.erase(kind)
 	for k in PER_BLOCK:
 		var total := NOBODY
 		for kind: int in places:
@@ -287,11 +312,7 @@ static func _could_live(world: WorldMap, cell: Vector2i, places: Dictionary) -> 
 		return
 	if world.kind_at(cell) != WallKind.EMPTY:
 		return
-	var roomy := true
-	for direction in AROUND:
-		if not world.is_open_floor(cell + direction):
-			roomy = false
-			break
+	var roomy := is_roomy(world, cell)
 	if world.is_indoor(cell):
 		for corner: Vector2i in MapCanvas.DIAGONALS:
 			if WallKind.is_support(world.kind_at(cell + Vector2i(corner.x, 0))) and WallKind.is_support(world.kind_at(cell + Vector2i(0, corner.y))):
@@ -299,7 +320,7 @@ static func _could_live(world: WorldMap, cell: Vector2i, places: Dictionary) -> 
 		if roomy:
 			_add(places, Critter.Kind.DRIP, center, Vector2.RIGHT)
 		return
-	if MapGenerator.building != "": # (only the empty strips beside its basement, where nobody comes)
+	if MapGenerator.building != "" and not Rect2i(Vector2i.ZERO, MapGenerator.ground_size).has_point(cell): # (the empty strips beside the basement)
 		return
 	for direction: Vector2i in MapCanvas.DIRECTIONS:
 		var beside := world.kind_at(cell + direction)
@@ -323,8 +344,13 @@ static func _could_live(world: WorldMap, cell: Vector2i, places: Dictionary) -> 
 	_add(places, Critter.Kind.BIRD, center, Vector2.RIGHT)
 
 
+## True if there is open floor all around `cell`.
+static func is_roomy(world: WorldMap, cell: Vector2i) -> bool:
+	return AROUND.all(func(direction: Vector2i) -> bool: return world.is_open_floor(cell + direction))
+
+
 static func is_paved(cell: Vector2i) -> bool:
-	return MapGenerator.surfaces.any(func(surface: Dictionary) -> bool:
+	return MapGenerator.floor_at(cell) in ["paving", "concrete", "gravel", "oily"] or MapGenerator.surfaces.any(func(surface: Dictionary) -> bool:
 		return surface["kind"] in ["road", "sidewalk"] and (surface["rect"] as Rect2i).has_point(cell))
 
 

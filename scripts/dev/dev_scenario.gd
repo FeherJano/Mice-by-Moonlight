@@ -142,6 +142,8 @@ func _play_scenario() -> void:
 			await _indoor()
 		"ambience":
 			await _ambience()
+		"styles":
+			await _styles()
 		"sway":
 			await _sway()
 		"chase":
@@ -2903,8 +2905,88 @@ func _film(part: String, who: PlayerCharacter, at: Vector2, seconds: float, watc
 	return [most]
 
 
+## A styled outdoor map: its own look, some of it under a roof, little details that are only for
+## show; and one gets everywhere. With --shot=PATH pictures of each kind of detail.
+func _styles() -> void:
+	var world: WorldMap = _game._world_map
+	var life: MapLife = _game.get_node("MapLife")
+	_check("%s: a style of its own" % MapGenerator.layout_name, StyleTheme.STYLES.has(MapGenerator.style) and MapGenerator.building == "")
+	for kind: int in [WallKind.BRICK, WallKind.ROCK, WallKind.SHED, WallKind.FURNITURE]:
+		_check("%s has a picture of its own" % WallKind.name_of(kind), SpriteBank.fill(kind) != SpriteBank.texture("fills/%s.png" % WallKind.name_of(kind).replace(" ", "_")))
+	var roofed := 0
+	for y in MapGenerator.ground_size.y:
+		for x in MapGenerator.ground_size.x:
+			roofed += 1 if world.is_indoor(Vector2i(x, y)) else 0
+	_check("a part of it is indoors (%d cells)" % roofed, roofed > 200)
+	await _life_checks(life)
+	var nav := NavGrid.of(world)
+	var far: Array = []
+	for thing: Dictionary in _objects.generators + _objects.gates:
+		var cell: Vector2i = thing["rect"].position if thing.has("rect") else thing["cells"][0]
+		if nav.path(_mouse.position, NavGrid.center_of(nav.nearest_open(cell, nav.grid_for(true))), true).is_empty():
+			far.append(cell)
+	_check("a cat gets to every generator and gate %s" % [far], far.is_empty())
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			await _picture_life(life, arg.trim_prefix("--shot="))
+
+
+## What MapLife puts on a map is only for show, the same every time, and enough of it.
+func _life_checks(life: MapLife) -> void:
+	var kinds := {}
+	for thing in life.things:
+		var kind: String = MapLife.Kind.keys()[thing.kind]
+		kinds[kind] = kinds.get(kind, 0) + 1
+	print("%d little things: %s" % [life.things.size(), kinds])
+	_check("it has little things of its own", life.things.size() >= 10 and kinds.size() >= 2)
+	var again := MapLife.find(life.world)
+	_check("the same ones every time", again.size() == life.things.size() and range(again.size()).all(func(k: int) -> bool:
+		return again[k].kind == life.things[k].kind and again[k].at == life.things[k].at))
+	_check("without bodies", life.find_children("*", "CollisionObject2D", true, false).is_empty())
+	var ambience := life.ambience
+	ambience._gust = Ambience.GUST_TIME
+	await _seconds(0.6)
+	_check("few sounds at a time (%d)" % ambience.voices, ambience.voices <= Ambience.VOICES)
+
+
+## A strip of six pictures of one of each kind, in a gust.
+func _picture_life(life: MapLife, path: String) -> void:
+	_game.set_fog(false)
+	var camera := Camera2D.new()
+	camera.zoom = Vector2.ONE * 3.0
+	_game.add_child(camera)
+	camera.make_current()
+	_characters_hidden(true)
+	_game.get_node("HUD").visible = false
+	var side := 280
+	var rows: Array[Image] = []
+	for kind: int in MapLife.Kind.values():
+		var alike := life.things.filter(func(thing: MapLife.Thing) -> bool: return thing.kind == kind)
+		if alike.is_empty():
+			continue
+		var one: MapLife.Thing = alike[alike.size() / 2]
+		camera.position = one.at
+		one.next = 1.0
+		life.ambience._gust = Ambience.GUST_TIME
+		await _seconds(0.7)
+		var strip := Image.create(side * 6, side, false, Image.FORMAT_RGB8)
+		for k in 6:
+			await _seconds(0.2)
+			await RenderingServer.frame_post_draw
+			var picture := get_viewport().get_texture().get_image()
+			picture.convert(Image.FORMAT_RGB8)
+			strip.blit_rect(picture, Rect2i(picture.get_size() / 2 - Vector2i.ONE * side / 2, Vector2i.ONE * side), Vector2i(k * side, 0))
+		print("row %d: %s" % [rows.size(), MapLife.Kind.keys()[kind]])
+		rows.append(strip)
+	var all := Image.create(side * 6, side * rows.size(), false, Image.FORMAT_RGB8)
+	for k in rows.size():
+		all.blit_rect(rows[k], Rect2i(Vector2i.ZERO, rows[k].get_size()), Vector2i(0, k * side))
+	all.save_png(path)
+	camera.queue_free()
+
+
 ## An indoor map is a building through and through: its look, its floors, what one hears and
-## what lives there; and one gets everywhere.
+## what lives there; but for its yard, under the sky; and one gets everywhere.
 func _indoor() -> void:
 	var board: SoundBoard = _game.get_node("SoundBoard")
 	var world: WorldMap = _game._world_map
@@ -2912,13 +2994,16 @@ func _indoor() -> void:
 	_check("its walls have a picture of their own", SpriteBank.fill(WallKind.BRICK) != SpriteBank.texture("fills/brick_wall.png"))
 	var grounds := {}
 	var outdoors := 0
+	var roofed := 0
 	for y in MapGenerator.ground_size.y:
 		for x in MapGenerator.ground_size.x:
 			var cell := Vector2i(x, y)
 			if world.is_open_floor(cell):
 				outdoors += 0 if world.is_indoor(cell) else 1
+				roofed += 1 if world.is_indoor(cell) else 0
 				grounds[board.ground_at(NavGrid.center_of(cell))] = true
-	_check("one is indoors everywhere (%d not), steps on %s" % [outdoors, grounds.keys()], outdoors == 0 and not grounds.has("grass"))
+	_check("nearly everywhere indoors (%d cells of yard, %d not), steps on %s" % [outdoors, roofed, grounds.keys()], outdoors > 300 and outdoors < roofed / 4)
+	await _life_checks(_game.get_node("MapLife"))
 	var nav := NavGrid.of(world)
 	var far: Array = []
 	for thing: Dictionary in _objects.generators + _objects.gates:
@@ -2927,8 +3012,8 @@ func _indoor() -> void:
 			far.append(cell)
 	_check("a cat gets to every generator and gate %s" % [far], far.is_empty())
 	var birds := (_game.get_node("Ambience") as Ambience).critters.filter(func(critter: Critter) -> bool:
-		return critter.kind in [Critter.Kind.BIRD, Critter.Kind.FROG, Critter.Kind.LEAVES, Critter.Kind.OWL])
-	_check("nothing lives here that belongs outside %s" % [birds.map(func(critter: Critter) -> Array:
+		return critter.kind in [Critter.Kind.BIRD, Critter.Kind.FROG] and world.is_indoor(NavGrid.cell_of(critter.home)))
+	_check("nothing lives indoors that belongs outside %s" % [birds.map(func(critter: Critter) -> Array:
 		return [Critter.Kind.keys()[critter.kind], NavGrid.cell_of(critter.home), world.is_indoor(NavGrid.cell_of(critter.home))])], birds.is_empty())
 
 
@@ -2952,7 +3037,7 @@ func _ambience() -> void:
 		if critter.kind == Critter.Kind.BIRD and MapGenerator.level_at(Vector2i(critter.home / Rules.CELL_SIZE)).get("level", 0) == 0:
 			bird = critter
 			break
-	_check("a bird lives here, if there is a sky", (bird != null) == (MapGenerator.building == ""))
+	_check("a bird lives here, under the sky", bird != null or MapGenerator.building != "")
 	if bird:
 		var markers: WorldMarkers = _game._markers
 		var board := get_tree().get_first_node_in_group(SoundBoard.GROUP) as SoundBoard

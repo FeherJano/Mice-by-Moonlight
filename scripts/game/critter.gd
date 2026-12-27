@@ -5,12 +5,12 @@ extends RefCounted
 ## sees, but nothing in the game minds it: it has no body, hides nothing and is not told to anyone.
 
 ## The first ones are the rows of ambient/critters.png (tools/ambient_sprites.py).
-enum Kind { BIRD, FROG, GRASSHOPPER, MOTHS, LEAVES, BEETLE, SPIDER, PAPER, OWL, FIREFLIES, ANTS, FLIES, DRIP, RIPPLES }
+enum Kind { BIRD, FROG, GRASSHOPPER, MOTHS, LEAVES, BEETLE, SPIDER, PAPER, OWL, HEN, BATS, FIREFLIES, ANTS, FLIES, DRIP, RIPPLES }
 ## These are up in the air, over the characters.
-const AIRBORNE := [Kind.MOTHS, Kind.LEAVES, Kind.FIREFLIES, Kind.FLIES]
+const AIRBORNE := [Kind.MOTHS, Kind.LEAVES, Kind.FIREFLIES, Kind.FLIES, Kind.BATS]
 const SIDE := 12.0 ## Pixels of a frame of the sheet.
 ## How near somebody may come (pixels) before it gets away; half as near when crouching.
-const SHY := {Kind.BIRD: 60.0, Kind.FROG: 42.0, Kind.GRASSHOPPER: 30.0, Kind.BEETLE: 18.0, Kind.SPIDER: 34.0}
+const SHY := {Kind.BIRD: 60.0, Kind.FROG: 42.0, Kind.GRASSHOPPER: 30.0, Kind.BEETLE: 18.0, Kind.SPIDER: 34.0, Kind.HEN: 34.0}
 ## How long it stays away then, seconds: at least, at most.
 const AWAY := {Kind.BIRD: [14.0, 30.0], Kind.FROG: [10.0, 20.0], Kind.GRASSHOPPER: [5.0, 10.0], Kind.SPIDER: [6.0, 12.0]}
 const FLIGHT := 1.1 ## Seconds a bird is seen flying off, or coming back.
@@ -74,6 +74,8 @@ func step(delta: float, near: float, nearest: Vector2, wind: float) -> void:
 			_hopper()
 		Kind.BEETLE, Kind.SPIDER:
 			_crawler(delta)
+		Kind.HEN:
+			_hen(delta)
 		Kind.PAPER:
 			_paper(wind)
 		Kind.OWL:
@@ -134,6 +136,11 @@ func _get_away(from: Vector2) -> void:
 			_from = at
 			_to = home
 			_do("off", 0.4)
+		Kind.HEN: # runs a little way, always near its place
+			_to = home + (off * 40.0).limit_length(26.0)
+			_left_side = _to.x < at.x
+			_do("run", 0.9)
+			sound = "cluck"
 		Kind.BEETLE: # plays dead
 			_do("still", 2.5)
 
@@ -247,6 +254,23 @@ func _crawler(delta: float) -> void:
 			_frame = int(_age * (16.0 if spider else 7.0)) % 2 if at != before else 0
 
 
+## Struts about, pecks, and runs from whom it sees.
+func _hen(delta: float) -> void:
+	_say("cluck", 6.0, 16.0)
+	var before := at
+	at = at.move_toward(_to, (55.0 if _doing == "run" else 9.0) * delta) if _to != Vector2.ZERO else at
+	if at != before:
+		_frame = int(_age * (14.0 if _doing == "run" else 6.0)) % 2 * 2
+	elif _next > 0.0:
+		_frame = 1 if fmod(_age, 0.8) < 0.3 else 0
+	if _doing == "run" and _left <= 0.0:
+		_do("", 0.0)
+	elif _doing == "" and _next <= 0.0:
+		_next = _rng.randf_range(2.0, 5.0)
+		_to = home + Vector2(_rng.randf_range(-22, 22), _rng.randf_range(-16, 16))
+		_left_side = _to.x < at.x
+
+
 func _paper(wind: float) -> void:
 	if _doing == "" and wind > 0.5 and _next <= 0.0:
 		_next = 6.0
@@ -288,7 +312,11 @@ func draw(canvas: CanvasItem, sheet: Texture2D) -> void:
 			var flown := clampf(_left / FLIGHT, 0.0, 1.0)
 			var high := 1.0 - flown if _doing == "off" else (flown if _doing == "back" else 0.0)
 			_draw_frame(canvas, sheet, at + Vector2(0, -30.0 * high), minf((1.0 - high) * 2.5, 1.0), 1.0 + 0.6 * high)
-		Kind.OWL, Kind.PAPER:
+		Kind.BATS:
+			for k in 3:
+				var t := _age * (1.1 + 0.2 * k) + k * 2.4
+				_draw_part(canvas, sheet, int(_age * 11.0 + k) % 2, home + Vector2(sin(t) * 34.0, sin(t * 1.9 + k) * 20.0), 0.9)
+		Kind.OWL, Kind.PAPER, Kind.HEN:
 			_draw_frame(canvas, sheet, at)
 		Kind.FROG, Kind.GRASSHOPPER, Kind.BEETLE, Kind.SPIDER:
 			var up := sin(PI * clampf(_left / 0.3, 0.0, 1.0)) * 5.0 if _doing in ["off", "hop"] and kind != Kind.SPIDER else 0.0

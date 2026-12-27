@@ -537,6 +537,14 @@ func mark_indoor(rect: Rect2i) -> void:
 				grid[MapGenerator.index(x, y)] |= WallKind.INDOOR
 
 
+## The opposite: `rect` lies under the open sky.
+func mark_outdoor(rect: Rect2i) -> void:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			if MapGenerator.is_inside(Vector2i(x, y)):
+				grid[MapGenerator.index(x, y)] &= ~WallKind.INDOOR
+
+
 func is_diagonal(cell: Vector2i) -> bool:
 	return MapGenerator.is_diagonal_in(grid, cell)
 
@@ -1006,7 +1014,7 @@ func _wall_spot(cell: Vector2i, back: Vector2i) -> bool:
 ## smaller than their cells, there would be a slit between them.
 func beside_thing(rect: Rect2i) -> bool:
 	var things := [WallKind.HOOK, WallKind.CHEST, WallKind.GENERATOR, WallKind.POLE, WallKind.GATE_SWITCH, WallKind.FURNITURE]
-	if MapGenerator.building != "": # (there all furniture stands on the cells)
+	if MapGenerator.look() != "": # (there more of it stands on the cells)
 		things.append_array([WallKind.SHED, WallKind.ROCK, WallKind.LOW_ROCK, WallKind.LOG_PILE])
 	return MapPieces.rect_cells(rect.grow(1)).any(func(cell: Vector2i) -> bool:
 		return not rect.has_point(cell) and get_kind(cell) in things)

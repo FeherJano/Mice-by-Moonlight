@@ -207,8 +207,8 @@ static func boxes(piece: Dictionary) -> Array:
 
 static func draw(canvas: CanvasItem, piece: Dictionary, modulate := Color.WHITE, ramps_too := true) -> void:
 	var form := shape(piece)
-	var atlas := SpriteBank.texture("tiles/hill.png")
-	var ramp := SpriteBank.texture("objects/hill_ramp.png")
+	var atlas := SpriteBank.skinned("tiles/hill.png")
+	var ramp := SpriteBank.skinned("objects/hill_ramp.png")
 	if atlas == null or ramp == null:
 		return
 	if ramps_too:

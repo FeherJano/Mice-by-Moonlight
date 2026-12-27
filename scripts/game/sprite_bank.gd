@@ -8,8 +8,9 @@ extends RefCounted
 ## - objects/<name>.png: square frames side by side, facing south, west, north, east.
 ## - cars/car_WxL.png: cars W cells wide and L long, the same 4 directions.
 ## - trees/canopy_N.png: a tree's crown over N x N trunk cells.
-## - indoor/<building>/: tiles, fills, cars and windows of an indoor map's kind of building, drawn
-##   instead of the ordinary ones while MapGenerator.building is set (tools/indoor_sprites.py).
+## - indoor/<building>/ and outdoor/<style>/: tiles, fills, cars, trees and so on of an indoor map's
+##   kind of building or of an outdoor map's style, drawn instead of the ordinary ones on such a map
+##   (MapGenerator.look(); tools/indoor_sprites.py, tools/outdoor_sprites.py).
 ## - ground/*.png: grass detail (tinted by the ground colour), wood floor,
 ##   asphalt, paving (64 x 64, repeated).
 ## - characters/<role>_<animation>.png: 8 rows (east, south-east ... north-east,
@@ -22,7 +23,7 @@ const TILE := 16
 static var _cache := {}
 static var _meta := {}
 static var _hitboxes := {}
-static var _indoor := {}
+static var _own := {} # "indoor", "outdoor" -> the hitboxes.json there
 
 
 static func texture(path: String) -> Texture2D:
@@ -55,24 +56,27 @@ static func meta() -> Dictionary:
 	return _meta
 
 
-## `path` as it looks in the building of the current map, if it has a picture of its own there.
+## `path` as it looks on the current map, if its building or style has a picture of its own.
 static func skinned(path: String) -> Texture2D:
-	if MapGenerator.building != "":
-		var own := texture("indoor/%s/%s" % [MapGenerator.building, path])
+	var look := MapGenerator.look()
+	if look != "":
+		var own := texture(look + "/" + path)
 		if own:
 			return own
 	return texture(path)
 
 
-## The big things of the current map's building ("sizes", "cars" as in hitboxes()), or {} outdoors.
+## The big things of the current map's building or style ("sizes", "cars" and "trees" as in
+## hitboxes()), or {}.
 static func _big_things() -> Dictionary:
-	if MapGenerator.building == "":
+	var look := MapGenerator.look()
+	if look == "":
 		return {}
-	if _indoor.is_empty():
-		var file := FileAccess.open(ROOT + "indoor/hitboxes.json", FileAccess.READ)
-		if file:
-			_indoor = JSON.parse_string(file.get_as_text())
-	return _indoor.get(MapGenerator.building, {})
+	var folder := look.get_slice("/", 0)
+	if not _own.has(folder):
+		var file := FileAccess.open(ROOT + folder + "/hitboxes.json", FileAccess.READ)
+		_own[folder] = JSON.parse_string(file.get_as_text()) if file else {}
+	return _own[folder].get(look.get_slice("/", 1), {})
 
 
 ## The solid pixels of every sprite as rectangles (hitboxes.json, written by
@@ -110,8 +114,8 @@ static func object_rects(name: String, center: Vector2, facing: Vector2i) -> Arr
 ## The solid rectangles of the car drawn in `rect` (cells), facing `facing`.
 static func car_rects(rect: Rect2i, facing: Vector2i) -> Array[Rect2]:
 	var choice := car_choice(rect)
-	var boxes: Dictionary = _big_things().get("cars", hitboxes().get("cars", {}))
-	var frames: Array = boxes.get("%dx%d" % choice[0], [])
+	var name := "%dx%d" % choice[0]
+	var frames: Array = _big_things().get("cars", {}).get(name, hitboxes().get("cars", {}).get(name, []))
 	if frames.is_empty():
 		return []
 	var center := (Vector2(rect.position) + Vector2(rect.size) / 2.0) * TILE
@@ -122,7 +126,7 @@ static func car_rects(rect: Rect2i, facing: Vector2i) -> Array[Rect2]:
 static func canopy_rects(rect: Rect2i) -> Array[Rect2]:
 	var cells := clampi(maxi(rect.size.x, rect.size.y), 1, 4)
 	var center := (Vector2(rect.position) + Vector2(rect.size) / 2.0) * TILE
-	return _rects(hitboxes().get("trees", {}).get(str(cells), []), center)
+	return _rects(_big_things().get("trees", hitboxes().get("trees", {})).get(str(cells), []), center)
 
 
 static func kind_file(kind: int) -> String:
@@ -190,7 +194,7 @@ static func draw_car(target: CanvasItem, rect: Rect2i, facing: Vector2i) -> void
 
 ## Which car sprite draws a car filling `rect` (cells): [[wide, long], scale].
 static func car_choice(rect: Rect2i) -> Array:
-	var wide := clampi(mini(rect.size.x, rect.size.y), 2, 4)
+	var wide := clampi(mini(rect.size.x, rect.size.y), 2, 4 if MapGenerator.style == "" else 8)
 	var long := maxi(rect.size.x, rect.size.y)
 	var best := [3, 6]
 	var best_gap := 1000
@@ -207,7 +211,7 @@ static func car_choice(rect: Rect2i) -> Array:
 ## Draws a tree's crown filling `rect` (cells).
 static func draw_canopy(target: CanvasItem, rect: Rect2i) -> void:
 	var cells := clampi(maxi(rect.size.x, rect.size.y), 1, 4)
-	var crown := texture("trees/canopy_%d.png" % cells)
+	var crown := skinned("trees/canopy_%d.png" % cells)
 	if crown == null:
 		return
 	var center := (Vector2(rect.position) + Vector2(rect.size) / 2.0) * TILE

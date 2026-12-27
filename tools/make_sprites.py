@@ -1369,6 +1369,8 @@ def main():
     ambient_sprites.main(preview)
     import indoor_sprites # (the buildings of the indoor maps and their floors)
     indoor_sprites.main(preview)
+    import outdoor_sprites # (the styles of the outdoor maps)
+    outdoor_sprites.main(preview)
     print("sprites written to", os.path.abspath(OUT))
 
 

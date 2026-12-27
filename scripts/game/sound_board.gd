@@ -15,6 +15,8 @@ const HEARING := 45.0 ## Cells at which a sound has faded out.
 ## Sounds heard from further away: cells. A mouse that is caught cries out,
 ## and longer when it is hung on a hook.
 const FAR := {"mouse_down": 150.0, "mouse_hooked": 150.0, "squeak": 120.0, "transform": 80.0}
+const SNOWY := ["snow_path"] ## Floors (sprites/ground/) that crunch.
+const SOFT := ["lawn", "straw", "plough", "mud", "sawdust"] ## Those one hears as grass.
 const STEP_DISTANCE := 3.0 ## Cells between footsteps.
 const SOUNDS := {
 	"heartbeat": preload("res://assets/sounds/heartbeat.wav"),
@@ -61,6 +63,8 @@ const SOUNDS := {
 const VARIED := {
 	"footstep_grass": [preload("res://assets/sounds/footstep_grass_0.wav"), preload("res://assets/sounds/footstep_grass_1.wav"), preload("res://assets/sounds/footstep_grass_2.wav"),
 		preload("res://assets/sounds/footstep_grass_3.wav"), preload("res://assets/sounds/footstep_grass_4.wav")],
+	"footstep_snow": [preload("res://assets/sounds/footstep_snow_0.wav"), preload("res://assets/sounds/footstep_snow_1.wav"), preload("res://assets/sounds/footstep_snow_2.wav"),
+		preload("res://assets/sounds/footstep_snow_3.wav"), preload("res://assets/sounds/footstep_snow_4.wav")],
 	"footstep_wood": [preload("res://assets/sounds/footstep_wood_0.wav"), preload("res://assets/sounds/footstep_wood_1.wav"), preload("res://assets/sounds/footstep_wood_2.wav"),
 		preload("res://assets/sounds/footstep_wood_3.wav"), preload("res://assets/sounds/footstep_wood_4.wav")],
 	"footstep_concrete": [preload("res://assets/sounds/footstep_concrete_0.wav"), preload("res://assets/sounds/footstep_concrete_1.wav"), preload("res://assets/sounds/footstep_concrete_2.wav"),
@@ -171,12 +175,17 @@ func _footsteps(_delta: float) -> void:
 ## in a basement, "grass" elsewhere; in a building it depends on the floor.
 func ground_at(at: Vector2) -> String:
 	var cell := Vector2i((at / Rules.CELL_SIZE).floor())
-	if MapGenerator.building != "":
-		return "wood" if MapGenerator.floor_at(cell) in IndoorTheme.WOODEN else "concrete"
+	var floor_kind := MapGenerator.floor_at(cell)
+	if floor_kind in SNOWY:
+		return "snow"
+	if floor_kind != "" and floor_kind not in SOFT:
+		return "wood" if floor_kind in IndoorTheme.WOODEN else "concrete"
 	if MapGenerator.level_at(cell)["name"] in ["Basement", "Cellar"] or Ambience.is_paved(cell):
 		return "concrete"
 	var world := get_tree().get_first_node_in_group(WorldMap.GROUP) as WorldMap
-	return "wood" if world and world.is_indoor(cell) else "grass"
+	if floor_kind == "" and world and world.is_indoor(cell):
+		return "wood"
+	return "snow" if MapGenerator.style == "snow" and floor_kind == "" else "grass"
 
 
 func _crackles(delta: float) -> void:

@@ -417,9 +417,9 @@ def tile(name, pattern, mask):
     return Image.fromarray(ms.map_tile(name, mask))
 
 
-def tiles_of(building, folder):
+def tiles_of(kinds, folder):
     ordinary = ms.pattern
-    for name, own in BUILDINGS[building].items():
+    for name, own in kinds.items():
         file_name = name.replace(" ", "_") + ".png"
         ms.pattern = lambda _pat, x, y, along_x=True: own(x, y, *((x, y) if along_x else (y, x)))
         atlas = Image.new("RGBA", (T * 4, T * 4))
@@ -638,20 +638,27 @@ def windows_of(building, folder):
     ms.PALETTE.update(kept)
 
 
+def look(folder, kinds, big):
+    """The pictures of a kind of building (or of an outdoor style, outdoor_sprites.py): its walls and
+    things, and the big things. Returns the solid pixels of those."""
+    for part in ("tiles", "fills", "cars"):
+        os.makedirs(os.path.join(folder, part), exist_ok=True)
+    tiles_of(kinds, folder)
+    boxes = {"sizes": [], "cars": {}}
+    for wide, long, made in big:
+        sheet = ms.object_sheet(made(wide, long), (wide * 16, long * 16))
+        sheet.save(os.path.join(folder, "cars", "car_%dx%d.png" % (wide, long)))
+        boxes["sizes"].append([wide, long])
+        boxes["cars"]["%dx%d" % (wide, long)] = ms.sheet_rects(sheet)
+    return boxes
+
+
 def main(preview=None):
     boxes_of = {}
     for building in BUILDINGS:
         folder = os.path.join(OUT, building)
-        for part in ("tiles", "fills", "cars"):
-            os.makedirs(os.path.join(folder, part), exist_ok=True)
-        tiles_of(building, folder)
+        boxes_of[building] = look(folder, BUILDINGS[building], BIG[building])
         windows_of(building, folder)
-        boxes_of[building] = {"sizes": [], "cars": {}}
-        for wide, long, made in BIG[building]:
-            sheet = ms.object_sheet(made(wide, long), (wide * 16, long * 16))
-            sheet.save(os.path.join(folder, "cars", "car_%dx%d.png" % (wide, long)))
-            boxes_of[building]["sizes"].append([wide, long])
-            boxes_of[building]["cars"]["%dx%d" % (wide, long)] = ms.sheet_rects(sheet)
     with open(os.path.join(OUT, "hitboxes.json"), "w") as f:
         json.dump(boxes_of, f, separators=(",", ":"))
     for name, at in FLOORS.items():

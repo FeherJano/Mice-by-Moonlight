@@ -14,6 +14,9 @@ extends MapTheme
 ##   o  a wide place in the corridors ("open")
 ## First all walls are drawn, then the doors are cut, then the rooms are furnished, so
 ## nothing stands in a doorway. Straight lines only: it is a building.
+##
+## One block (on a large map two) has no roof: a yard under the open sky ("yard", YARDS), with
+## grass, trees and what else fits the building.
 
 const CORRIDOR := 3 ## Cells of corridor on each side of a tile's edge.
 const EDGE_CORRIDOR := 4 ## Along the outer wall (an exit gate needs that much before it).
@@ -42,10 +45,20 @@ const BUILDINGS := {
 	"prison": {"name": "Prison", "corridor": "cell_floor", "wide": 2, "long": 4,
 		"rooms": {"cells": 3.5, "canteen": 1.0, "showers": 0.8, "stores": 0.8, "offices": 0.7}, "hall": {"cells": 1.0}},
 }
+## The yards: "ground", "trees" (how many), "hedges", "bushes", "path": a way across it, "loops":
+## what the walls with a pallet in them are made of, "rows": things in even rows [kind, size, gap].
+const YARDS := {
+	"warehouse": {"ground": "gravel", "trees": 3, "hedges": 0, "bushes": 3, "loops": [WallKind.LOG_PILE, WallKind.SHED], "rows": [WallKind.CAR, Vector2i(3, 8), 5]},
+	"garage": {"ground": "gravel", "trees": 4, "hedges": 1, "bushes": 3, "loops": [WallKind.LOG_PILE, WallKind.LOW_ROCK], "rows": [WallKind.CAR, Vector2i(3, 6), 5]},
+	"laboratory": {"ground": "lawn", "path": "paving", "trees": 5, "hedges": 5, "bushes": 3, "loops": [WallKind.HEDGE], "rows": [WallKind.WATER, Vector2i(5, 5), 9]},
+	"apartments": {"ground": "lawn", "path": "paving", "trees": 5, "hedges": 4, "bushes": 4, "loops": [WallKind.WOOD_FENCE], "rows": [WallKind.LAUNDRY, Vector2i(6, 1), 5]},
+	"school": {"ground": "paving", "trees": 6, "hedges": 3, "bushes": 1, "loops": [WallKind.WOOD_FENCE, WallKind.LOG_PILE], "rows": [WallKind.LOG_PILE, Vector2i(4, 1), 6]},
+	"prison": {"ground": "mud", "trees": 1, "hedges": 0, "bushes": 3, "loops": [WallKind.WOOD_FENCE, WallKind.SHED], "rows": [WallKind.FURNITURE, Vector2i(4, 2), 5]},
+}
 ## Rooms of a flat: their floors.
 const FLAT_ROOMS := {"living": "parquet", "bedroom": "carpet_blue", "kitchen": "checker", "bathroom": "bathroom"}
 ## Floors one hears as wood (SoundBoard).
-const WOODEN := ["parquet", "carpet", "carpet_blue", "wood_floor"]
+const WOODEN := ["parquet", "carpet", "carpet_blue", "wood_floor", "deck"]
 
 var kind := "" ## Of building.
 var _own: Dictionary ## Its row in BUILDINGS.
@@ -64,6 +77,7 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	c.mark_indoor(whole)
 	_floor(whole, _own["corridor"])
 	_plan(c, tiles)
+	_open_yards(c)
 	for block: Dictionary in _blocks:
 		_walls(c, block["rect"])
 		block["rooms"] = _rooms_of(c, block)
@@ -90,6 +104,41 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	spots["t"] = tiles.get("t", []) + tiles.get("M", [])
 	place_objectives(c, spots)
 	ensure_basement(c, tiles)
+
+
+## Takes the roof off one of the ordinary blocks (of two on a large map).
+func _open_yards(c: MapCanvas) -> void:
+	var some := _blocks.filter(func(block: Dictionary) -> bool: return not block["stairs"] and block["rect"].size.x < MapLayouts.TILE_SIZE * 1.5)
+	c.shuffle(some)
+	for block: Dictionary in some.slice(0, 2 if option("size", 1) == 2 else 1):
+		block["what"] = "yard"
+
+
+func _yard(c: MapCanvas, inner: Rect2i) -> void:
+	var own: Dictionary = YARDS[kind]
+	c.mark_outdoor(inner)
+	_floor(inner, own["ground"])
+	if own.has("path"):
+		var middle := inner.get_center()
+		_floor(Rect2i(Vector2i(inner.position.x, middle.y - 2), Vector2i(inner.size.x, 4)), own["path"])
+		_floor(Rect2i(Vector2i(middle.x - 2, inner.position.y), Vector2i(4, inner.size.y)), own["path"])
+	if kind == "school": # a court to play on
+		_frame(Rect2(inner.grow(-5)), WHITE)
+		_frame(Rect2(Vector2(inner.get_center()) - Vector2(4, 4), Vector2(8, 8)), WHITE)
+	if kind == "prison": # the round they walk
+		_frame(Rect2(inner.grow(-3)), WHITE)
+		_frame(Rect2(inner.grow(-6)), WHITE)
+	MapGenerator.decor.append(["yard", Vector2(inner.get_center()) * Rules.CELL_SIZE])
+	for k in 2:
+		_loop(c, inner.grow(-3), c.pick(own["loops"]))
+	var rows: Array = own["rows"]
+	_rows(c, inner.grow(-3), rows[1] if c.chance(0.5) else Vector2i(rows[1].y, rows[1].x), Vector2i.ONE * rows[2], rows[0], 0.5)
+	for k in own["trees"]:
+		c.place_rect(Vector2i(3, 3) if c.chance(0.35) else Vector2i(2, 2), inner.grow(-1), WallKind.TREE, 2)
+	for k in own["hedges"]:
+		c.place_rect(Vector2i(6, 1) if c.chance(0.5) else Vector2i(1, 6), inner.grow(-1), WallKind.HEDGE, 2)
+	for k in own["bushes"]:
+		c.place_rect(Vector2i(3, 2) if c.chance(0.5) else Vector2i(2, 3), inner.grow(-1), WallKind.BUSH, 1)
 
 
 # --- The plan: blocks and corridors ----------------------------------------------------
@@ -504,6 +553,8 @@ func _furnish(c: MapCanvas, room: Rect2i, what: String) -> void:
 			_gym(c, inner)
 		"showers":
 			_showers(c, inner)
+		"yard":
+			_yard(c, inner)
 
 
 ## High racks (servers, bookcases) in rows, some of them low; pallets between the ends.

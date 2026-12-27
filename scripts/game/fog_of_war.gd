@@ -275,6 +275,11 @@ func shows_piece(k: int) -> bool:
 	return not enabled or _view_points.is_empty() or _shown_pieces.has(k)
 
 
+## True if the top of the wall or thing on `cell` shows above the fog, or there is no fog.
+func shows_top(cell: Vector2i) -> bool:
+	return not enabled or _view_points.is_empty() or _shown_tops.has(MapGenerator.index(cell.x, cell.y))
+
+
 ## What this peer's character sees, as an outline; empty without fog.
 func view_outline() -> PackedVector2Array:
 	return _view_points if enabled else PackedVector2Array()

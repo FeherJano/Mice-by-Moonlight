@@ -26,7 +26,9 @@ Két fal vagy tárgy között vagy átfér egy karakter (12,8 pixel széles), va
 
 Ahol valaki átmegy egy áthatolható falon vagy bokron, az a járás irányába hajlik, utána visszaleng (`SoftSway`, shaderrel). Csak látvány, és csak annál, akit az adott gép lát: a rejtőzőt nem árulja el.
 
-## Élővilág
+## Élővilág és apróságok
+
+A stílusok hangulatát a `MapLife` adja: tábortűz, égő hordó, gyertyák, lámpások, pislákoló neoncső, szikrázó vezeték, huzatban csapkodó spaletta, gőz és füst, forgó jelzőfény, ventilátor árnyéka, színes égősorok, körhinta, színpadi fények, a börtönudvar pásztázó fénye, hóesés, pelyva, konfetti, pernye. Mind csak látvány és halk hang: nincs teste, nem megy át a hálózaton, a botok és a szabályok nem tudnak róla. A helyüket a pálya adja (`ON_THINGS`: melyik nagy tárgyon mi van, `ON_WALLS`: mi lóg a falakon), vagy a téma kéri (`MapGenerator.decor`). Csak az kerülhet egy helyre, ami oda való: hideg fényű neoncső az épületpályákon van, elszakadt vezeték a raktárban, a garázsban és a roncstelepen. A farmon tyúkok, a barlangban denevérek is élnek (`Critter`); havas pályán nincs béka, tücsök, lepke.
 
 Minden pályán élnek apróságok (`Ambience`, `Critter`): csipegető madarak, békák és vízgyűrűk a tónál, tücskök és szentjánosbogarak a sövénynél, hulló levelek és néha egy bagoly a fáknál, molyok az oszlopoknál, legyek a kampóknál, hangyák, bogarak, pókok és csöpögés a házakban, papírlapok az úton, időnként széllökés. Csak díszítés: nincs testük, nem takarnak, a botok és a szabályok nem tudnak róluk, a hálózaton nem mennek át. A köd alatt vannak (a bagoly szeme csak akkor látszik, ha a fája is), és csak attól ijednek meg, akit az adott gép lát, így rejtőzőt nem árulnak el. A hangjuk halk és csak közelről hallatszik; a Settings / World sounds kapcsolóval halkítható vagy kikapcsolható.
 
@@ -105,9 +107,25 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 
 ("Random" a menüben és a dev menüben, `SuburbTheme`): a presetektől független kertváros. Az alakja öt közül véletlen (`SHELVED_LAYOUTS`), a többi mind újonnan készül. Az épületek (nagy családi ház emelettel, shack a pincelépcsővel, kisebb házak emelettel vagy pincével) véletlen méretűek, a szobáikat a generátor osztja fel, cellákon (néha függönnyel az ajtóban vagy a szoba közepén). Minden más pályajelenet (`maps/suburb/`, a Godot szerkesztőjében átrajzolható): kerítéses loopok vaulttal és raklappal (néha téglából), hosszú fal ablakkal, garázs, sövénysorok, búzamező, teregetős udvar (ruhák több sorban), kerti medence, játszótér, kis domb; pályánként egy nagy látványelem (szökőkutas tér, közösségi medence, nagy búzamező két tisztással, játszótér vagy farönktelep); és kis tárgyak (`props/`: pad, piknikasztal, autó, postaládák, oszlopok, kukák, buszmegálló), pályánként más keverékben. A generátor ezeket véletlenül tükrözi és a 8 égtáj egyike felé fordítva teszi le (átlósan: `MapScene.tilt()`; a beltéri padlósokat és a dombot csak negyedfordulatokkal). A ládahalmok, sziklák, bokrok és parkoló autók is egyenesen vagy átlósan állnak. A kampók, ládák és szekrények az átlós szabad falakhoz is odasimulnak (`MapCanvas.place_by_free_wall()`), az ablakok és raklapok előtt pedig mindig szabad hely marad (`keep_clear()`).
 
+## Kültéri stílusok
+
+(`StyleTheme`; a menüben "Random", "Setting: Outdoor" és a "Style" beállítás. "Any": bármelyik, a kertvárost is beleértve.) Az alakjuk és a tile-jaik kiosztása olyan, mint a kertvárosé, de mindnek saját földje, fái, falai, tárgyai, sziklafala és szerkezetei vannak. A szabályok ugyanazokat a falfajtákat látják: egy sátor vagy egy stand "shed", egy traktor "car". A pályák indexe -30-tól -34-ig (`MapLayouts.STYLED`), a dev menüben is ott vannak.
+
+| Stílus | Ami csak ott van |
+|---|---|
+| Snowy village | rönkházak, jégkunyhók, hóerőd, befagyott tavak, hóemberek, szánok, hókotró, behavazott autók |
+| Summer camp | faházak, sátrak, tábortűz ülőrönkökkel (minden táborban van), kenuk, piknikasztalok, barlang két teremmel |
+| Farm | pajta, istálló bokszokkal, szántóföld kukoricasorokkal és madárijesztővel, tökföld, tyúkudvar, traktor, kombájn, szénásszekér |
+| Fair | standok sorokban, színpad (domb) a padsorok előtt, körhinta, büfékocsi, lufik, zászlófüzérek |
+| Junkyard | roncsok és bálázott autók sorai, daru, busz, gumi- és hulladékhalmok, égő olajoshordó |
+
+- Minden kültéri pályán van beltéri rész is: a nagy épület, a shack a pincével, a kis házak, a barlang, az istálló.
+- A tile-okat kitaposott utak kötik össze. Az összetettebb szerkezetek ASCII-rajzok a `PLANS`-ban (véletlenül tükrözve és negyedfordulatokkal).
+- Új stílus: egy sor a `STYLES`-ban, a képei a `tools/outdoor_sprites.py`-ban, a neve a `MatchSetup.OPTIONS`-ban, a leírása a `Tips.STYLES`-ban, az apróságai a `MapLife` tábláiban.
+
 ## Beltéri pályák
 
-(`IndoorTheme`; a menüben épületenként, vagy "Random" és "Setting: Indoor", illetve "Any" mellett a véletlen pályák 40%-a). Az egész pálya egyetlen épület belseje: nincs fű, fa, domb, sövény, a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
+(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). Az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
 
 | Épület | Helyiségek | Nagy terem |
 |---|---|---|
@@ -122,7 +140,7 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 - **Sorrend:** előbb minden fal, aztán az ajtók (3 cella: üres, raklap, vagy ritkán függöny, műanyag csíkfüggöny) és az ablakok, végül a berendezés, így semmi nem áll ajtóban. A folyosókon néhol raklapos fal van keresztben. Raklap áll a polcsorok végei között és a bútorsorokban (`_loop()`) is.
 - **Kinézet:** a szabályok ugyanazokat a faltípusokat látják, mint kint, csak a képük más (`SpriteBank.skinned()`): a polc, a szerver és a könyvespolc "shed" (közepes magas), az iskolapad és a doboz "furniture" (alacsony), a konténer, az ágy és a pingpongasztal "car". A padló helyiségenként más (`MapGenerator.floors`), a festett vonalak `floor_marks`.
 - **Rács:** a börtöncellák eleje 3 cellányi rács (átlátszó, tömör fal); a börtön az egyetlen hely, ahol sok ilyen van.
-- Dombok nincsenek, a "Hills" beállítás beltéren nem látszik. Új épület: egy sor a `BUILDINGS`-ben, egy a `tools/indoor_sprites.py` `BUILDINGS` és `BIG` táblájában, és egy leírás a `Tips.MAPS`-ben.
+- Dombok nincsenek, a "Hills" beállítás beltéren nem látszik. Új épület: egy sor a `BUILDINGS`-ben, egy a `tools/indoor_sprites.py` `BUILDINGS` és `BIG` táblájában, egy udvar a `YARDS`-ban, és egy leírás a `Tips.STYLES`-ban.
 
 ## Lépcsők a rajzokban
 

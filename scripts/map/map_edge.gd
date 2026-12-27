@@ -121,6 +121,8 @@ func setup(world: WorldMap) -> void:
 	rock.set_shader_parameter("depth", float(DEPTH))
 	rock.set_shader_parameter("margin", float(MARGIN))
 	rock.set_shader_parameter("building", MapGenerator.building != "")
+	if MapGenerator.style != "":
+		rock.set_shader_parameter("rock", StyleTheme.STYLES[MapGenerator.style]["cliff"])
 	if MapGenerator.building != "":
 		rock.set_shader_parameter("wall", SpriteBank.fill(WallKind.BRICK))
 	material = rock

@@ -119,6 +119,7 @@ func build_landmark(c: MapCanvas, area: Rect2i) -> void:
 	_dress(c, inner, 1, 3)
 
 
+var _last_spot := Rect2i() ## Where _structure() put the last scene.
 var _tiles_built := 0
 var _hill_tile := -1 ## Which of the first ordinary tiles gets a hill for sure.
 
@@ -253,7 +254,7 @@ func _structure(c: MapCanvas, name: String, area: Rect2i, margin := 2) -> bool:
 	var brick := name.begins_with("fence_") and c.chance(BRICK_CHANCE)
 	var tilt := PI / 4.0 if c.chance(TILT_CHANCE) else 0.0
 	for angle: float in [tilt, 0.0]: # (straight, if it does not fit so)
-		var scene := c.open_scene((SUBURB_SCENES if name not in HILLS else HILL_SCENES) + name + ".tscn", c.rng.randi_range(0, 3), c.chance(0.5))
+		var scene := c.open_scene(_path_of(name), c.rng.randi_range(0, 3), c.chance(0.5))
 		var hilly := scene.get_children().any(func(child: Node) -> bool: return child is MapArea and child.kind == "hill")
 		if angle != 0.0 and not scene.indoor.has_area() and not hilly: # (a hill lies on the cells)
 			scene.tilt(angle)
@@ -268,11 +269,16 @@ func _structure(c: MapCanvas, name: String, area: Rect2i, margin := 2) -> bool:
 					child.kind = "window"
 		var before := MapGenerator.free_pieces.size()
 		c.stamp_scene(scene, spot.position)
+		_last_spot = spot
 		for piece: Dictionary in MapGenerator.free_pieces.slice(before):
 			if piece["kind"] in [WallKind.PALLET, WallKind.WINDOW, WallKind.FENCE_VAULT]:
 				c.keep_clear(piece["position"], Vector2.RIGHT.rotated(piece["rotation"]), piece["half"].x)
 		return true
 	return false
+
+
+func _path_of(name: String) -> String:
+	return (SUBURB_SCENES if name not in HILLS else HILL_SCENES) + name + ".tscn"
 
 
 ## A few cars side by side, straight or all of them slantwise.

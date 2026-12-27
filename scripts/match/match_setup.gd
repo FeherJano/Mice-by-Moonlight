@@ -17,6 +17,11 @@ const TRAINING_INFECTION := 7 ## How many play a training match of it, if one do
 const OPTIONS := {
 	"size": {"label": "Map size", "names": ["Small", "Medium", "Large"], "values": [0, 1, 2], "default": 1, "chase": true},
 	"setting": {"label": "Setting", "names": ["Any", "Outdoor", "Indoor"], "values": [0, 1, 2], "default": 0},
+	# (Each only with its setting. "": any of them.)
+	"outdoor_style": {"label": "Style", "names": ["Any", "Suburb", "Snowy village", "Summer camp", "Farm", "Fair", "Junkyard"],
+		"values": ["", "suburb", "snow", "camp", "farm", "fair", "junkyard"], "default": 0},
+	"indoor_style": {"label": "Style", "names": ["Any", "Warehouse", "Parking garage", "Laboratory", "Apartment house", "School", "Prison"],
+		"values": ["", "warehouse", "garage", "laboratory", "apartments", "school", "prison"], "default": 0},
 	"generators": {"label": "Generators to repair", "names": ["Auto", "1", "2", "3", "4", "5", "6", "7"],
 		"values": [0, 1, 2, 3, 4, 5, 6, 7], "default": 0, "preset": true},
 	"pallets": {"label": "Pallets", "names": ["Few", "Normal", "Many"], "values": [0, 1, 2], "default": 1},
@@ -45,12 +50,11 @@ static func layouts(mode: int) -> Array:
 	list.append(["Random", -1])
 	for k in MapLayouts.LAYOUTS.size():
 		list.append([MapLayouts.LAYOUTS[k]["name"], k])
-	list.append_array(MapLayouts.indoor_choices())
 	return list
 
 
 static func is_random(setup: Dictionary) -> bool:
-	return setup["layout"] in [-1, MapLayouts.CHASE_RANDOM] or MapLayouts.is_indoor(setup["layout"])
+	return setup["layout"] in [-1, MapLayouts.CHASE_RANDOM]
 
 
 ## The options that count with this mode and map.
@@ -60,9 +64,10 @@ static func options_of(setup: Dictionary) -> Array:
 			return is_random(setup) and OPTIONS[key].get("chase", false)
 		if setup["mode"] == Mode.INFECTION and key == "generators":
 			return false
-		if MapLayouts.is_indoor(setup["layout"]) and key in ["setting", "hills"]: # (it is one, and has none)
+		var setting: int = OPTIONS["setting"]["values"][setup["setting"]]
+		if key == "outdoor_style" and setting != MapGenerator.Setting.OUTDOOR or key == "indoor_style" and setting != MapGenerator.Setting.INDOOR:
 			return false
-		if key == "hills" and OPTIONS["setting"]["values"][setup["setting"]] == MapGenerator.Setting.INDOOR:
+		if key == "hills" and setting == MapGenerator.Setting.INDOOR:
 			return false
 		return is_random(setup) or OPTIONS[key].get("preset", false))
 

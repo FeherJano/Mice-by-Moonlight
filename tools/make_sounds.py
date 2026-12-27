@@ -264,4 +264,35 @@ save("squeak", mix(chirp(0.13, 2100, 3300, 120, 30), delay(chirp(0.2, 2500, 3700
 n = length(1.5)
 growl = [(2 * ((i * (58 + 34 * i / n) / RATE) % 1.0) - 1) * (0.6 + 0.4 * math.sin(2 * math.pi * 23 * i / RATE)) * math.sin(math.pi * i / n) for i in range(n)]
 save("transform", mix(chirp(0.5, 3000, 1500, 200, 18), delay(chirp(0.6, 1900, 620, 160, 14), 0.45), delay(lowpass(growl, 0.25), 0.9), delay(chirp(0.7, 420, 760, 40, 7), 1.9)))
+
+# Steps in snow: it is pressed together in many little crunches.
+for k in range(5):
+    n = length(0.2)
+    crunch = [0.0] * n
+    for _ in range(26):
+        at, loud = int(random.random() ** 1.3 * n * 0.8), random.uniform(0.3, 1.0)
+        for i in range(at, min(n, at + 90)):
+            crunch[i] += random.uniform(-1, 1) * loud * math.exp(-(i - at) / 28)
+    save("footstep_snow_%d" % k, [s * 0.34 * math.sin(math.pi * i / n) for i, s in enumerate(lowpass(crunch, 0.5))])
+
+# What belongs to the places of a map (MapLife): quiet, and like nothing in the match.
+n = length(1.4)
+fire = [s * 0.5 * math.sin(math.pi * i / n) for i, s in enumerate(lowpass(noise(n), 0.06))]
+for _ in range(9):
+    at, loud = random.randrange(n - 400), random.uniform(0.2, 0.6)
+    for i in range(300):
+        fire[at + i] += random.uniform(-1, 1) * loud * math.exp(-i / 40)
+save("amb_fire", fire)
+n = length(0.7)
+save("amb_creak", [0.35 * math.sin(math.pi * i / n) * (1.0 if math.sin(2 * math.pi * (26 + 30 * i / n) * i / RATE) > 0.6 else 0.0) * math.sin(2 * math.pi * (420 + 160 * i / n) * i / RATE) for i in range(n)])
+save("amb_flap", [s * envelope(i, length(0.14), 0.004, 0.04) * 1.6 for i, s in enumerate(lowpass(noise(length(0.14)), 0.12))])
+save("amb_cluck", mix(chirp(0.07, 620, 480), delay(chirp(0.06, 560, 430), 0.16), delay(chirp(0.14, 640, 880, 60, 24), 0.32)))
+n = length(0.35)
+save("amb_zap", [0.35 * random.uniform(-1, 1) * (1.0 if math.sin(2 * math.pi * 47 * i / RATE + 3 * math.sin(i / 500)) > 0.4 else 0.1) * envelope(i, n, 0.002, 0.12) for i in range(n)])
+n = length(0.9)
+save("amb_hiss", [s * 0.35 * math.sin(math.pi * i / n) ** 0.7 for i, s in enumerate(noise(n))])
+save("amb_clank", mix(tone(0.5, 640, 0.1, volume=0.4), tone(0.5, 1130, 0.07, volume=0.3), tone(0.5, 1710, 0.05, volume=0.2)))
+save("amb_bell", mix(tone(0.8, 1480, 0.2, volume=0.35), tone(0.8, 2210, 0.12, volume=0.2)))
+notes = [659, 784, 988, 784, 880, 1047, 988, 784, 659, 587, 659, 784]
+save("amb_tune", mix(*[delay(mix(tone(0.5, f, 0.16, volume=0.3), tone(0.4, f * 2, 0.08, volume=0.12)), 0.26 * k) for k, f in enumerate(notes)]))
 print("sounds written to", os.path.abspath(OUT))

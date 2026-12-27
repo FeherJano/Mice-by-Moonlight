@@ -16,6 +16,7 @@
 
 ## Nagyobb ötletek
 - **Kihívások:** például "szökj meg kampó nélkül", új kinézettel jutalomként. Még nincs eldöntve, hol és milyenek legyenek; a számok már megvannak hozzá (`PlayerStats`).
-- **További pályatípusok:** kórház (új épület az `IndoorTheme`-ben), szántó. A beltéri pályák emelete még hiányzik (galéria a nagy terem fölött).
+- **A pályastílusok finomítása, stílusonként:** nem csak a tárgyak adják a stílust, hanem az elrendezésük is: a szobák és folyosók kialakítása, az elágazások, hogy mi mi mellett áll. A kültéri stílusok most a kertváros tile-kiosztását használják. Amelyik elem nem illik a helyre, az menjen ki.
+- **További pályatípusok:** kórház (új épület az `IndoorTheme`-ben). A stílusokból később presetek készülnek. A beltéri pályák emelete még hiányzik (galéria a nagy terem fölött).
 - **Többféle macska:** eltérő magassággal és képességekkel.
 

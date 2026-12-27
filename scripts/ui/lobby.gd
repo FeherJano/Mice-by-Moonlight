@@ -173,6 +173,8 @@ func _refresh_setup() -> void:
 		_options[key].select(setup[key])
 		_options[key].visible = key in shown
 		_advanced_labels[key].visible = key in shown
+	for key: String in ["outdoor_style", "indoor_style"]:
+		Tips.explain(_options[key], MatchSetup.OPTIONS[key]["names"].map(func(style: String) -> String: return Tips.STYLES[style]))
 
 
 ## Infection Tag: chance, or one of the players.

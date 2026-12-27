@@ -6,6 +6,12 @@ var _failed := 0
 
 
 func _ready() -> void:
+	if name == "MapStylesTest": # (map_styles_test.tscn: a test of its own, so that the two run side by side)
+		_buildings()
+		_styles()
+		print("%d checks failed" % _failed)
+		get_tree().quit(1 if _failed > 0 else 0)
+		return
 	var normal := _look({})
 	for size in 3:
 		for setting in 3:
@@ -18,9 +24,8 @@ func _ready() -> void:
 		small["area"] < normal["area"] and normal["area"] < large["area"])
 	var outdoor := _look({"setting": 1})
 	var indoor := _look({"setting": 2})
-	_check("indoor floor: %.2f outdoors, all of it (%.2f) indoors" % [outdoor["indoor"], indoor["indoor"]],
-		outdoor["indoor"] < 0.3 and indoor["indoor"] > 0.99)
-	_buildings()
+	_check("indoor floor: %.2f outdoors, nearly all of it (%.2f) indoors, but for a yard" % [outdoor["indoor"], indoor["indoor"]],
+		outdoor["indoor"] > 0.02 and outdoor["indoor"] < 0.3 and indoor["indoor"] > 0.8 and indoor["indoor"] < 0.99)
 	var few := _look({"pallets": 0})
 	var many := _look({"pallets": 2})
 	_check("pallets: %.1f, %.1f, %.1f" % [few["pallets"], normal["pallets"], many["pallets"]],
@@ -43,7 +48,48 @@ func _ready() -> void:
 	get_tree().quit(1 if _failed > 0 else 0)
 
 
-## Every kind of building: a floor everywhere, nothing that grows, enough to run around,
+## Every style of the outdoor maps: the option brings it, it has a look of its own, a part under a
+## roof, enough to run around, and is the same from the same seed.
+func _styles() -> void:
+	var asked := MatchSetup.OPTIONS["outdoor_style"]["names"].size() - 1 # (without "Any")
+	_check("a style for each choice of the lobby (%d)" % asked, asked == StyleTheme.STYLES.size() + 1)
+	var looks := {}
+	var suburb := 0.0 # pallets a tile
+	for choice in range(1, asked + 1):
+		var indoor := INF
+		var pallets := 0.0
+		var things := INF
+		for map_seed in 3:
+			var grid := MapGenerator.generate(map_seed, MapGenerator.MapType.SUBURB, -1, {"setting": 1, "outdoor_style": MatchSetup.OPTIONS["outdoor_style"]["values"][choice]})
+			looks[MapGenerator.style] = true
+			var ground := MapGenerator.ground_size
+			var roofed := 0
+			for y in range(0, ground.y, 2):
+				for x in range(0, ground.x, 2):
+					roofed += 4 if grid[MapGenerator.index(x, y)] & WallKind.INDOOR else 0
+			indoor = minf(indoor, roofed / float(ground.x * ground.y))
+			pallets += _pallets(grid) / (ground.x * ground.y / 1600.0) / 3.0
+			things = minf(things, MapGenerator.free_pieces.filter(func(piece: Dictionary) -> bool: return piece["kind"] == WallKind.CAR).size())
+			if map_seed == 0:
+				_check("%s: the same from the same seed" % MapGenerator.layout_name,
+					grid == MapGenerator.generate(0, MapGenerator.MapType.SUBURB, -1, {"setting": 1, "outdoor_style": MatchSetup.OPTIONS["outdoor_style"]["values"][choice]}))
+		if choice == 1:
+			suburb = pallets
+		_check("%s: at least %.2f of it under a roof, %.2f pallets a tile, %d big things" % [MapGenerator.layout_name, indoor, pallets, things],
+			indoor > 0.01 and pallets >= suburb * 0.9 and things >= (4 if choice > 1 else 0))
+	_check("each looks like nothing else %s" % [looks.keys()], looks.size() == asked)
+	var building := {}
+	for choice in range(1, IndoorTheme.BUILDINGS.size() + 1):
+		MapGenerator.generate(1, MapGenerator.MapType.SUBURB, -1, {"setting": 2, "indoor_style": MatchSetup.OPTIONS["indoor_style"]["values"][choice]})
+		building[MapGenerator.building] = true
+	_check("and the building one asks for %s" % [building.keys()], building.size() == IndoorTheme.BUILDINGS.size() and not building.has(""))
+	var names: Array = MatchSetup.layouts(MatchSetup.Mode.MATCH).map(func(choice: Array) -> String: return choice[0])
+	_check("no style is in the list of maps %s" % [names], not names.any(func(name: String) -> bool:
+		return StyleTheme.STYLES.values().any(func(style: Dictionary) -> bool: return style["name"] in name) \
+			or IndoorTheme.BUILDINGS.values().any(func(kind: Dictionary) -> bool: return kind["name"] in name)))
+
+
+## Every kind of building: a floor everywhere, nothing that grows but in the yard, enough to run around,
 ## the same from the same seed; and outdoors nothing of it is left.
 func _buildings() -> void:
 	const OUTDOORS := [WallKind.TREE, WallKind.HEDGE, WallKind.TALL_HEDGE, WallKind.BUSH, WallKind.WHEAT, WallKind.HILL, WallKind.LOG_WALL,
@@ -52,6 +98,7 @@ func _buildings() -> void:
 		var fewest := INF
 		var windows := INF
 		var grown := 0
+		var yard := 0
 		var bare := 0
 		var same := true
 		for map_seed in 3:
@@ -59,18 +106,28 @@ func _buildings() -> void:
 			var tiles := MapGenerator.ground_size.x * MapGenerator.ground_size.y / 1600.0
 			fewest = minf(fewest, _pallets(grid) / tiles)
 			windows = minf(windows, _kinds(grid, WallKind.WINDOW) / 2.0 / tiles)
-			for kind: int in OUTDOORS:
-				grown += _kinds(grid, kind)
+			for i in grid.size():
+				if grid[i] & WallKind.KIND_MASK in OUTDOORS:
+					var cell := Vector2i(i % MapGenerator.width, i / MapGenerator.width)
+					if not MapCanvas.DIRECTIONS.any(func(way: Vector2i) -> bool: return _in_yard(cell + way)):
+						grown += 1
+				elif i % 5 == 0 and _in_yard(Vector2i(i % MapGenerator.width, i / MapGenerator.width)):
+					yard += 5
 			for y in range(0, MapGenerator.height, 7):
 				for x in range(0, MapGenerator.width, 7):
 					if MapGenerator.kind_in(grid, Vector2i(x, y)) != WallKind.BORDER and MapGenerator.floor_at(Vector2i(x, y)) == "":
 						bare += 1
 			if map_seed == 0:
 				same = grid == MapGenerator.generate(0, MapGenerator.MapType.SUBURB, MapLayouts.INDOOR - k)
-		_check("%s: at least %.1f pallets and %.1f windows a tile, %d cells of things that grow, %d without a floor" % [
-			MapGenerator.layout_name, fewest, windows, grown, bare], fewest >= 1.0 and windows >= 0.5 and grown == 0 and bare == 0 and same)
+		_check("%s: at least %.1f pallets and %.1f windows a tile, %d cells of yard, %d of things that grow elsewhere, %d without a floor" % [
+			MapGenerator.layout_name, fewest, windows, yard, grown, bare], yard > 1000 and fewest >= 1.0 and windows >= 0.5 and grown == 0 and bare == 0 and same)
 	MapGenerator.generate(1, MapGenerator.MapType.SUBURB, 0)
 	_check("outdoors no building is left", MapGenerator.building == "" and MapGenerator.floors.is_empty() and MapGenerator.floor_marks.is_empty())
+
+
+## True if `cell` has the ground of a yard.
+func _in_yard(cell: Vector2i) -> bool:
+	return MapGenerator.floor_at(cell) in ["lawn", "gravel", "paving", "mud"]
 
 
 func _pallets(grid: PackedByteArray) -> int:

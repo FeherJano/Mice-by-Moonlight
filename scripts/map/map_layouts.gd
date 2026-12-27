@@ -165,6 +165,14 @@ static func is_indoor(layout: int) -> bool:
 	return layout <= INDOOR and layout > INDOOR - IndoorTheme.BUILDINGS.size()
 
 
+## An outdoor map of one style: STYLED - k for the k-th of StyleTheme.STYLES.
+const STYLED := -30
+
+
+static func is_styled(layout: int) -> bool:
+	return layout <= STYLED and layout > STYLED - StyleTheme.STYLES.size()
+
+
 ## The Test map (layout index TEST): a small map with one of everything, for
 ## trying things out quickly. Dev test runs start on it (Network.test_layout).
 const TEST := -2
@@ -239,22 +247,18 @@ static func by_index(layout: int) -> Dictionary:
 	return LAYOUTS[layout] if layout >= 0 and layout < LAYOUTS.size() else {}
 
 
-## What one can choose from, for the menus: [name, layout index] each.
+## What one can choose from in the dev menu: [name, layout index] each. (The lobby: MatchSetup.layouts().)
 static func choices() -> Array:
 	var list: Array = [["Random", -1]]
 	for k in LAYOUTS.size():
 		list.append([LAYOUTS[k]["name"], k])
-	list.append_array(indoor_choices())
+	for k in IndoorTheme.BUILDINGS.size():
+		list.append(["Random: %s" % IndoorTheme.BUILDINGS.values()[k]["name"], INDOOR - k])
+	for k in StyleTheme.STYLES.size():
+		list.append(["Random: %s" % StyleTheme.STYLES.values()[k]["name"], STYLED - k])
 	for k in CHASE_LAYOUTS.size():
 		list.append(["Chase (1v1): %s" % CHASE_LAYOUTS[k]["name"], CHASE - k])
 	list.append(["Chase (1v1): Random", CHASE_RANDOM])
-	return list
-
-
-static func indoor_choices() -> Array:
-	var list: Array = []
-	for kind: String in IndoorTheme.BUILDINGS:
-		list.append([IndoorTheme.BUILDINGS[kind]["name"], INDOOR - list.size()])
 	return list
 
 

@@ -163,6 +163,14 @@ func _add_things_on_the_map() -> void:
 	ambience.fog = _fog
 	_add_under(_scratches, ambience, "Ambience")
 	ambience.add_layers(self, _characters)
+	var life := MapLife.new()
+	life.name = "MapLife"
+	life.ambience = ambience
+	life.world = _world_map
+	life.fog = _fog
+	add_child(life)
+	move_child(life, _characters.get_index() + 1)
+	life.add_layers(self)
 	_music.name = "MatchMusic"
 	_music.characters = _characters
 	add_child(_music)
@@ -268,7 +276,7 @@ func _add_under(above: Node, node: Node, node_name: String) -> void:
 ## Outdoor ground, one muted shade per tile (indoor floors are drawn by WorldMap).
 func _draw() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	var grass := SpriteBank.texture("ground/grass.png")
+	var grass := SpriteBank.skinned("ground/grass.png")
 	var whole := Rect2(Vector2.ZERO, Vector2(MapGenerator.width, MapGenerator.height) * Rules.CELL_SIZE)
 	if grass:
 		draw_texture_rect_region(grass, whole, whole, FLOOR_COLOR * 1.1)

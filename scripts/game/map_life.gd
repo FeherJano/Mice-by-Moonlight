@@ -1,0 +1,527 @@
+class_name MapLife
+extends Node2D
+## What makes a place look lived in: flames, candles, lanterns, a flickering tube, wires that
+## spark, a shutter banging in the draught, coloured bulbs on the stalls, falling snow. Like
+## Ambience (which says what this can never do) only for show, on each peer by itself: no body,
+## no RPC, nothing for the rules or the bots, and no sound that is like one of the match.
+##
+## Where what is follows from the map (find()): from its big things (ON_THINGS) and walls
+## (ON_WALLS), its windows, and what the theme asked for (MapGenerator.decor).
+##
+## Three layers: the light, added to the ground; what hangs in the air; both under the fog. And
+## what is on top of a thing, which shows above the fog together with that thing.
+
+## The first ones are the rows of ambient/life.png (tools/ambient_sprites.py).
+enum Kind { FIRE, CANDLE, LANTERN, TUBE, WIRE, SHUTTER, PUFF, EMBERS, STEAM, BULBS, LEDS, BEACON, FAN, SPOTS, SEARCH, SCREEN, CAROUSEL, GLOW }
+const SIDE := 16.0 ## Pixels of a frame of the sheet.
+const REACH := 470.0 ## Pixels from the middle of the view: further away nothing moves.
+const APART := 9.0 * Rules.CELL_SIZE ## Between two things on the walls.
+const PER_WALL := 0.6 ## How likely a place on a wall is used, if there is nothing near.
+const SHUTTERS := 0.4 ## Of the windows.
+## Kind -> [colour of its light, radius in pixels, strength].
+const LIGHT := {
+	Kind.FIRE: [Color(1.0, 0.56, 0.2), 76.0, 0.42], Kind.EMBERS: [Color(1.0, 0.4, 0.16), 34.0, 0.3], Kind.CANDLE: [Color(1.0, 0.7, 0.36), 30.0, 0.26],
+	Kind.LANTERN: [Color(1.0, 0.72, 0.4), 44.0, 0.28], Kind.TUBE: [Color(0.7, 0.85, 1.0), 46.0, 0.2], Kind.WIRE: [Color(0.6, 0.8, 1.0), 42.0, 0.4],
+	Kind.BULBS: [Color(1.0, 0.76, 0.46), 52.0, 0.16], Kind.GLOW: [Color(1.0, 0.7, 0.36), 44.0, 0.24], Kind.SCREEN: [Color(0.45, 0.65, 1.0), 44.0, 0.26],
+}
+## Look (MapGenerator.look()) -> size of a big thing -> what is on it: [kind, where (cells from its middle)].
+const ON_THINGS := {
+	"outdoor/snow": {Vector2i(3, 3): [Kind.FIRE, Vector2.ZERO], Vector2i(5, 5): [Kind.GLOW, Vector2(0, 2.6)], Vector2i(4, 8): [Kind.BEACON, Vector2(0, -2)]},
+	"outdoor/camp": {Vector2i(3, 3): [Kind.FIRE, Vector2.ZERO], Vector2i(4, 5): [Kind.GLOW, Vector2(0, 2.4)], Vector2i(4, 6): [Kind.GLOW, Vector2(0, 2.8)]},
+	"outdoor/fair": {Vector2i(7, 7): [Kind.CAROUSEL, Vector2.ZERO], Vector2i(4, 4): [Kind.BULBS, Vector2.ZERO], Vector2i(5, 5): [Kind.BULBS, Vector2.ZERO],
+		Vector2i(3, 3): [Kind.BULBS, Vector2.ZERO], Vector2i(3, 6): [Kind.STEAM, Vector2(0, -1)], Vector2i(2, 3): [Kind.STEAM, Vector2.ZERO]},
+	"outdoor/junkyard": {Vector2i(3, 3): [Kind.FIRE, Vector2.ZERO], Vector2i(5, 7): [Kind.BEACON, Vector2(0, -2)]},
+	"indoor/laboratory": {Vector2i(3, 6): [Kind.LEDS, Vector2(0, 2)]},
+}
+## Look -> what hangs on the walls indoors and how likely each is. "": the maps without a style.
+## Only what belongs there: no cold tubes and torn wires in a barn, a cabin or a tent.
+const ON_WALLS := {
+	"": {Kind.LANTERN: 1.0},
+	"outdoor/snow": {Kind.LANTERN: 2.0, Kind.CANDLE: 1.2},
+	"outdoor/camp": {Kind.LANTERN: 2.0, Kind.CANDLE: 0.7},
+	"outdoor/farm": {Kind.LANTERN: 1.0},
+	"outdoor/fair": {Kind.LANTERN: 1.0},
+	"outdoor/junkyard": {Kind.LANTERN: 1.0, Kind.WIRE: 0.7},
+	"indoor/warehouse": {Kind.TUBE: 2.0, Kind.WIRE: 0.5},
+	"indoor/garage": {Kind.TUBE: 2.0, Kind.WIRE: 0.5},
+	"indoor/laboratory": {Kind.TUBE: 1.5, Kind.STEAM: 0.8, Kind.SCREEN: 1.0},
+	"indoor/apartments": {Kind.LANTERN: 1.4, Kind.CANDLE: 0.7, Kind.SCREEN: 0.8},
+	"indoor/school": {Kind.TUBE: 1.0},
+	"indoor/prison": {Kind.TUBE: 2.0, Kind.STEAM: 0.4},
+}
+## Looks whose high things (WallKind.SHED) carry lights, and which.
+const ON_SHEDS := {"outdoor/fair": Kind.BULBS, "indoor/laboratory": Kind.LEDS}
+## Looks with a fan under the ceiling of their open rooms: its shadow turns on the floor.
+const FANS := ["indoor/warehouse", "indoor/apartments", "indoor/school", "indoor/garage"]
+## What drifts through the air outdoors: [how many, colours, pixels a second, sway, side in pixels].
+const WEATHER := {
+	"outdoor/snow": [130, [Color(0.92, 0.95, 1.0, 0.85), Color(0.8, 0.86, 0.98, 0.6)], Vector2(9, 26), 9.0, 2.0],
+	"outdoor/camp": [14, [Color(0.86, 0.9, 0.6, 0.45)], Vector2(5, -3), 14.0, 1.0],
+	"outdoor/farm": [22, [Color(0.88, 0.76, 0.4, 0.6), Color(0.72, 0.6, 0.32, 0.6)], Vector2(20, 5), 10.0, 1.0],
+	"outdoor/fair": [14, [Color(0.95, 0.35, 0.4, 0.7), Color(0.35, 0.8, 0.85, 0.7), Color(0.98, 0.82, 0.35, 0.7)], Vector2(7, 12), 16.0, 2.0],
+	"outdoor/junkyard": [22, [Color(0.5, 0.48, 0.46, 0.5), Color(0.34, 0.32, 0.32, 0.6)], Vector2(10, -6), 12.0, 1.0],
+}
+const DRIFT := Vector2(1100, 640) ## The weather repeats itself after so many pixels.
+const BULB_COLORS := [Color(1.0, 0.85, 0.45), Color(1.0, 0.4, 0.36), Color(0.4, 0.85, 0.95), Color(0.6, 0.95, 0.5)]
+
+
+## One of them.
+class Thing extends RefCounted:
+	var kind := Kind.FIRE
+	var at := Vector2.ZERO
+	var way := Vector2.DOWN ## From the wall into the room; of a shutter: along the wall, to its hinge.
+	var out := Vector2.ZERO ## Of a shutter: into the room.
+	var size := Vector2.ZERO ## Of the thing it is on, pixels.
+	var turn := 0.0 ## And how that is turned.
+	var piece := -1 ## The piece of WorldMap it is on,
+	var cell := Vector2i(-1, -1) ## or the cell of the wall.
+	var age := 0.0
+	var next := 0.0 ## Seconds until its next sound or spark.
+	var lit := 1.0 ## How bright it is now.
+	var swing := 0.0 ## Of a shutter: 0 at the wall, 1 wide open.
+
+	func _init(what: Kind, where: Vector2, toward := Vector2.DOWN) -> void:
+		kind = what
+		at = where
+		way = toward
+		age = float(hash([what, where]) % 1000) / 50.0
+		next = 1.0 + fposmod(age, 7.0)
+
+	func on_top() -> bool:
+		return piece >= 0 or cell.x >= 0
+
+
+var ambience: Ambience
+var world: WorldMap
+var fog: FogOfWar
+var things: Array[Thing] = []
+
+var _near: Array[Thing] = []
+var _shown: Array[Thing] = []
+var _until_sorted := 0.0
+var _waited := 0.0
+var _time := 0.0
+var _sheet: Texture2D
+var _halo: Texture2D
+var _light := Node2D.new()
+var _tops := Node2D.new()
+var _weather: Array = []
+var _flakes: Array[Array] = [] # [where, phase, colour]
+
+
+func _ready() -> void:
+	_sheet = SpriteBank.texture("ambient/life.png")
+	_halo = SpriteBank.texture("ambient/halo.png")
+	things = find(world)
+	_light.name = "Light"
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_light.material = add
+	_light.draw.connect(_draw_light)
+	_light.show_behind_parent = true
+	add_child(_light)
+	_weather = WEATHER.get(MapGenerator.look(), [])
+	if not _weather.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		for k in _weather[0] as int:
+			_flakes.append([Vector2(rng.randf(), rng.randf()) * DRIFT, rng.randf() * TAU, _weather[1][k % _weather[1].size()]])
+
+
+## The layer of what stands on things in sight, over the fog.
+func add_layers(parent: Node) -> void:
+	_tops.name = "MapLifeTops"
+	_tops.z_index = fog.z_index
+	_tops.draw.connect(_draw_tops)
+	parent.add_child(_tops)
+	parent.move_child(_tops, fog.get_index() + 1)
+
+
+func _process(frame: float) -> void:
+	_waited += frame
+	if _waited < Ambience.STEP:
+		return
+	var delta := minf(_waited, 0.25)
+	_waited = 0.0
+	_time += delta
+	_until_sorted -= delta
+	if _until_sorted <= 0.0:
+		_until_sorted = 0.4
+		_sort_out()
+	var view := ambience.view()
+	_shown.clear()
+	for thing in _near:
+		_step(thing, delta)
+		if view.has_point(thing.at) and (not thing.on_top() or _is_seen(thing)):
+			_shown.append(thing)
+	queue_redraw()
+	_light.queue_redraw()
+	_tops.queue_redraw()
+
+
+func _is_seen(thing: Thing) -> bool:
+	return fog.shows_piece(thing.piece) if thing.piece >= 0 else fog.shows_top(thing.cell)
+
+
+func _sort_out() -> void:
+	_near.clear()
+	var camera := get_viewport().get_camera_2d()
+	if camera == null:
+		return
+	var middle := camera.get_screen_center_position()
+	var below := MapGenerator.logical_position(middle)
+	for thing in things:
+		if thing.at.distance_to(middle) < REACH or thing.at.distance_to(below) < REACH:
+			_near.append(thing)
+
+
+func _step(thing: Thing, delta: float) -> void:
+	thing.age += delta
+	thing.next -= delta
+	var wave := sin(thing.age * 9.0) * 0.5 + sin(thing.age * 14.3 + 1.0) * 0.5
+	match thing.kind:
+		Kind.FIRE, Kind.EMBERS, Kind.CANDLE:
+			thing.lit = 0.86 + 0.14 * wave
+			if thing.kind == Kind.FIRE:
+				_say(thing, "fire", 1.3, 3.0)
+		Kind.LANTERN, Kind.GLOW:
+			thing.lit = 0.95 + 0.05 * wave
+		Kind.TUBE: # it goes out for a moment, in fits
+			var fit := sin(thing.age * 0.7) + sin(thing.age * 0.43 + 2.0) > 1.2
+			thing.lit = (0.15 if fmod(thing.age * 11.0, 3.0) < 1.4 else 1.0) if fit else 1.0
+			if fit:
+				_say(thing, "buzz", 3.0, 8.0)
+		Kind.WIRE: # (`lit` dies away after each spark)
+			thing.lit = maxf(thing.lit - delta * 4.0, 0.0)
+			if _say(thing, "zap", 2.0, 7.0):
+				thing.lit = 1.0
+		Kind.STEAM:
+			_say(thing, "hiss", 9.0, 22.0)
+		Kind.SCREEN:
+			thing.lit = 0.6 + 0.4 * absf(sin(floorf(thing.age * 2.6) * 12.9))
+		Kind.BEACON:
+			_say(thing, "clank", 9.0, 20.0)
+		Kind.CAROUSEL:
+			_say(thing, "tune", 14.0, 26.0)
+		Kind.BULBS:
+			_say(thing, "bell", 25.0, 60.0)
+		Kind.SHUTTER: # a gust takes it away from the wall; after it it falls back
+			var gust := ambience.wind
+			var before := thing.swing
+			var wanted := gust * (0.55 + 0.45 * sin(thing.age * 6.0)) if gust > 0.12 else 0.0
+			thing.swing = move_toward(thing.swing, wanted, delta * (2.2 if wanted > thing.swing else 3.4))
+			if before > 0.0 and thing.swing <= 0.0:
+				ambience.say("flap", thing.at)
+			elif gust > 0.3:
+				_say(thing, "creak", 1.5, 3.0)
+
+
+## Makes `sound` if it is time for it.
+func _say(thing: Thing, sound: String, least: float, most: float) -> bool:
+	if thing.next > 0.0:
+		return false
+	thing.next = randf_range(least, most)
+	ambience.say(sound, thing.at)
+	return true
+
+
+# --- Drawing -------------------------------------------------------------------------------------
+
+func _draw_light() -> void:
+	for thing in _shown:
+		match thing.kind:
+			Kind.BEACON: # two beams that go round
+				for k in 2:
+					_glow(thing.at + Vector2.from_angle(thing.age * 2.6 + k * PI) * 26.0, Color(1.0, 0.6, 0.15), 30.0, 0.3)
+			Kind.SPOTS:
+				for k in 3:
+					var off := Vector2(sin(thing.age * 0.9 + k * 2.1) * 52.0, cos(thing.age * 0.7 + k * 1.3) * 34.0)
+					_glow(thing.at + off, BULB_COLORS[k + 1], 34.0, 0.32)
+			Kind.SEARCH:
+				_glow(thing.at + Vector2(sin(thing.age * 0.35) * 150.0, sin(thing.age * 0.52) * 120.0), Color(0.85, 0.92, 1.0), 48.0, 0.22)
+			Kind.CAROUSEL:
+				_glow(thing.at, LIGHT[Kind.BULBS][0], 96.0, 0.24)
+			_:
+				if LIGHT.has(thing.kind) and thing.lit > 0.0:
+					var light: Array = LIGHT[thing.kind]
+					_glow(thing.at, light[0], light[1], light[2] * thing.lit)
+
+
+func _glow(where: Vector2, color: Color, radius: float, strength: float) -> void:
+	_light.draw_texture_rect(_halo, Rect2((where - Vector2.ONE * radius).round(), Vector2.ONE * radius * 2.0), false, Color(color, strength))
+
+
+func _draw() -> void:
+	_draw_weather()
+	for thing in _shown:
+		if not thing.on_top():
+			_draw_thing(self, thing)
+
+
+func _draw_tops() -> void:
+	for thing in _shown:
+		if thing.on_top():
+			_draw_thing(_tops, thing)
+
+
+func _draw_thing(canvas: CanvasItem, thing: Thing) -> void:
+	match thing.kind:
+		Kind.FIRE:
+			for k in 3: # (the one in front last)
+				_frame(canvas, thing.kind, (int(thing.age * 9.0) + k) % 4, thing.at + [Vector2(-5, -4), Vector2(5, -4), Vector2(0, -1)][k])
+			_draw_sparks(canvas, thing, 4, 26.0)
+			_draw_puffs(canvas, thing, 0.16, 34.0)
+		Kind.EMBERS:
+			for k in 5:
+				var hot := 0.5 + 0.5 * sin(thing.age * 2.0 + k * 1.9)
+				canvas.draw_rect(Rect2((thing.at + Vector2.from_angle(k * 1.3) * (2.0 + k)).round(), Vector2(2, 2)), Color(0.35, 0.1, 0.07).lerp(Color(1.0, 0.5, 0.2), hot))
+			_draw_puffs(canvas, thing, 0.12, 26.0)
+		Kind.CANDLE:
+			_frame(canvas, thing.kind, int(thing.age * 7.0) % 3, thing.at)
+		Kind.LANTERN:
+			_frame(canvas, thing.kind, int(thing.age * 5.0) % 2, thing.at + Vector2(ambience.wind * sin(thing.age * 5.0) * 1.5, 0))
+		Kind.TUBE, Kind.WIRE, Kind.SCREEN:
+			canvas.draw_set_transform(thing.at.round(), thing.way.angle() - PI / 2.0)
+			match thing.kind:
+				Kind.SCREEN:
+					canvas.draw_rect(Rect2(-6, -3, 12, 4), Color(0.08, 0.08, 0.1))
+					canvas.draw_rect(Rect2(-5, 0, 10, 1), Color(0.5, 0.7, 1.0).lerp(Color.WHITE, thing.lit - 0.6))
+				Kind.TUBE:
+					_frame(canvas, thing.kind, 0 if thing.lit > 0.5 else 1, Vector2.ZERO)
+				_:
+					_frame(canvas, thing.kind, 1 + int(thing.age * 20.0) % 3 if thing.lit > 0.3 else 0, Vector2.ZERO)
+			canvas.draw_set_transform(Vector2.ZERO)
+			if thing.kind == Kind.WIRE and thing.lit > 0.0: # they fall and go out
+				for k in 5:
+					var fell := (1.0 - thing.lit) * 13.0
+					canvas.draw_rect(Rect2((thing.at + thing.way * fell + thing.way.orthogonal() * (k - 2.0) * fell * 0.4).round(), Vector2.ONE), Color(1.0, 0.95, 0.6, thing.lit))
+		Kind.SHUTTER:
+			_draw_shutter(canvas, thing)
+		Kind.STEAM:
+			_draw_puffs(canvas, thing, 0.3, 24.0)
+		Kind.BULBS:
+			_draw_bulbs(canvas, thing)
+		Kind.LEDS:
+			for k in 6:
+				var on := fmod(thing.age * (0.7 + 0.37 * k), 1.0) < 0.5
+				var place := Vector2((k % 3 - 1) * 5.0, (k / 3) * 5.0 - 2.0).rotated(thing.turn)
+				canvas.draw_rect(Rect2((thing.at + place).round(), Vector2.ONE), [Color(0.4, 1.0, 0.5), Color(1.0, 0.45, 0.3), Color(0.45, 0.8, 1.0)][k % 3] if on else Color(0.1, 0.14, 0.14))
+		Kind.BEACON:
+			canvas.draw_rect(Rect2((thing.at - Vector2(2, 2)).round(), Vector2(4, 4)), Color(1.0, 0.6, 0.15) if fmod(thing.age * 2.6, PI) < 1.2 else Color(0.6, 0.3, 0.1))
+		Kind.FAN:
+			for k in 4:
+				canvas.draw_set_transform(thing.at.round(), thing.age * 1.7 + k * PI / 2.0)
+				canvas.draw_rect(Rect2(3, -4, 27, 8), Color(0, 0, 0.03, 0.13))
+			canvas.draw_set_transform(Vector2.ZERO)
+		Kind.CAROUSEL:
+			for ring: Array in [[50.0, 16, 0.5], [30.0, 8, -0.5]]:
+				for k in ring[1] as int:
+					var place: Vector2 = Vector2.from_angle(k * TAU / ring[1] + thing.age * ring[2]) * ring[0]
+					_bulb(canvas, thing.at + place, k, thing.age)
+
+
+## A string of bulbs round the edge of what it is on, a light running along it.
+func _draw_bulbs(canvas: CanvasItem, thing: Thing) -> void:
+	var half := thing.size / 2.0 - Vector2.ONE * 2.0
+	var corners := [-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)]
+	var number := 0
+	for k in 4:
+		var from: Vector2 = corners[k]
+		var to: Vector2 = corners[(k + 1) % 4]
+		var count := maxi(roundi(from.distance_to(to) / 11.0), 1)
+		for i in count:
+			_bulb(canvas, thing.at + from.lerp(to, i / float(count)).rotated(thing.turn), number, thing.age)
+			number += 1
+
+
+func _bulb(canvas: CanvasItem, where: Vector2, number: int, age: float) -> void:
+	var color: Color = BULB_COLORS[number % 4]
+	var on := posmod(number - int(age * 3.0), 4) != 0
+	if on:
+		canvas.draw_rect(Rect2((where - Vector2(2, 2)).round(), Vector2(4, 4)), Color(color, 0.28))
+	canvas.draw_rect(Rect2((where - Vector2.ONE).round(), Vector2(2, 2)), color if on else color.darkened(0.6))
+
+
+## Glowing specks that rise from a fire.
+func _draw_sparks(canvas: CanvasItem, thing: Thing, count: int, high: float) -> void:
+	for k in count:
+		var share := fposmod(thing.age * (0.5 + 0.13 * k) + k * 0.37, 1.0)
+		var where := thing.at + Vector2(sin(thing.age * 2.0 + k * 2.0) * 5.0 * share + (k - 1.5) * 3.0 + ambience.wind * share * 16.0, -4.0 - high * share)
+		canvas.draw_rect(Rect2(where.round(), Vector2.ONE), Color(1.0, 0.75, 0.3, 1.0 - share))
+
+
+## Smoke or steam: puffs that drift away and thin out.
+func _draw_puffs(canvas: CanvasItem, thing: Thing, alpha: float, high: float) -> void:
+	for k in 3:
+		var share := fposmod(thing.age * 0.33 + k / 3.0, 1.0)
+		var where := thing.at + Vector2(sin(thing.age + k * 2.0) * 3.0 + ambience.wind * share * 20.0, -5.0 - high * share)
+		_frame(canvas, Kind.PUFF, mini(int(share * 3.0), 2), where, alpha * (1.0 - share))
+
+
+## A shutter on its hinge, and in a gust the draught through the window with its dust.
+func _draw_shutter(canvas: CanvasItem, thing: Thing) -> void:
+	var side := thing.way.angle() + PI / 2.0 * thing.swing * 1.25 * signf(thing.way.cross(thing.out))
+	canvas.draw_set_transform(thing.at.round(), side)
+	_frame(canvas, thing.kind, 0, Vector2(SIDE / 2.0, 0))
+	canvas.draw_set_transform(Vector2.ZERO)
+	var gust := ambience.wind
+	if gust > 0.2:
+		for k in 5:
+			var share := fposmod(thing.age * (0.7 + 0.1 * k) + k * 0.23, 1.0)
+			var where := thing.at - thing.way * (4.0 + k * 5.0) + thing.out * (4.0 + 40.0 * share)
+			var length := thing.out.abs() * 6.0 + Vector2.ONE
+			canvas.draw_rect(Rect2(where.round(), length), Color(0.9, 0.94, 1.0, 0.22 * gust * (1.0 - share)))
+
+
+func _draw_weather() -> void:
+	if _weather.is_empty():
+		return
+	var view := ambience.view()
+	var wind := ambience.wind
+	var pace: Vector2 = _weather[2]
+	var side: Vector2 = Vector2.ONE * _weather[4]
+	for flake in _flakes:
+		var where: Vector2 = flake[0] + pace * _time + Vector2(sin(_time * 0.9 + flake[1]) * _weather[3] + wind * 26.0, 0)
+		where = view.position + (where - view.position).posmodv(DRIFT)
+		if view.has_point(where):
+			var cell := Vector2i((where / Rules.CELL_SIZE).floor())
+			if MapGenerator.is_inside(cell) and not world.is_indoor(cell) and world.kind_at(cell) != WallKind.BORDER:
+				draw_rect(Rect2(where.round(), side), flake[2])
+
+
+func _frame(canvas: CanvasItem, row: int, frame: int, where: Vector2, alpha := 1.0) -> void:
+	canvas.draw_texture_rect_region(_sheet, Rect2((where - Vector2.ONE * SIDE / 2.0).round(), Vector2.ONE * SIDE),
+		Rect2(frame * SIDE, row * SIDE, SIDE, SIDE), Color(1, 1, 1, alpha))
+
+
+# --- What is where -------------------------------------------------------------------------------
+
+static func find(of: WorldMap) -> Array[Thing]:
+	var found: Array[Thing] = []
+	var look := MapGenerator.look()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([of.grid, "life"])
+	var on_things: Dictionary = ON_THINGS.get(look, {})
+	for k in of._objects.size():
+		var piece: Dictionary = of._objects[k]
+		if piece["kind"] != WallKind.CAR:
+			continue
+		var size := Vector2i((piece["half"] * 2.0 / Rules.CELL_SIZE).round())
+		if on_things.has(size) and (on_things[size][0] != Kind.STEAM or rng.randf() < 0.35):
+			var thing := Thing.new(on_things[size][0], piece["position"] + (on_things[size][1] * Rules.CELL_SIZE).rotated(piece["rotation"]))
+			thing.piece = -1 if thing.kind == Kind.GLOW else k # (that is on the ground before it)
+			thing.size = piece["half"] * 2.0
+			thing.turn = piece["rotation"]
+			found.append(thing)
+	for item: Array in MapGenerator.decor:
+		match item[0]:
+			"embers":
+				found.append(Thing.new(Kind.EMBERS, item[1]))
+			"candle":
+				found.append(Thing.new(Kind.CANDLE, item[1]))
+			"lantern":
+				found.append(Thing.new(Kind.LANTERN, item[1]))
+			"spotlights":
+				found.append(Thing.new(Kind.SPOTS, item[1]))
+			"yard":
+				if MapGenerator.building == "prison":
+					found.append(Thing.new(Kind.SEARCH, item[1]))
+	_find_on_walls(of, ON_WALLS.get(look, ON_WALLS[""]), rng, found)
+	_find_shutters(of, rng, found)
+	_find_in_cells(of, look, rng, found)
+	return found
+
+
+static func _find_on_walls(of: WorldMap, kinds: Dictionary, rng: RandomNumberGenerator, found: Array[Thing]) -> void:
+	var total: float = kinds.values().reduce(func(sum: float, weight: float) -> float: return sum + weight, 0.0)
+	var taken := {} # square of APART -> places
+	for wall: Dictionary in of._walls:
+		if wall["kind"] not in [WallKind.BRICK, WallKind.INTERIOR, WallKind.LOG_WALL]:
+			continue
+		LoadTick.tick()
+		var a: Vector2 = wall["a"]
+		var b: Vector2 = wall["b"]
+		var along := (b - a).normalized()
+		for k in floori(a.distance_to(b) / 48.0):
+			var side := along.orthogonal() * (1.0 if rng.randf() < 0.5 else -1.0)
+			var at: Vector2 = a + along * (24.0 + k * 48.0) + side * (wall["thickness"] / 2.0 + 3.0)
+			var pick := rng.randf() * total
+			if rng.randf() > PER_WALL or not _has_room(of, at, side, along):
+				continue
+			var square := Vector2i((at / APART).floor())
+			if (Ambience.AROUND + [Vector2i.ZERO]).any(func(way: Vector2i) -> bool:
+					return taken.get(square + way, []).any(func(other: Vector2) -> bool: return other.distance_to(at) < APART)):
+				continue
+			for kind: int in kinds:
+				pick -= kinds[kind]
+				if pick <= 0.0:
+					found.append(Thing.new(kind as Kind, at.round(), side))
+					taken[square] = taken.get(square, []) + [at]
+					break
+
+
+## True if the wall is bare there on the inside, and a little to both sides: nothing one uses.
+static func _has_room(of: WorldMap, at: Vector2, side: Vector2, along: Vector2) -> bool:
+	for k: float in [-1.5, 0.0, 1.5]:
+		for far: float in [0.4, 1.3]:
+			var cell := Vector2i(((at + along * k * Rules.CELL_SIZE + side * far * Rules.CELL_SIZE) / Rules.CELL_SIZE).floor())
+			if not of.is_open_floor(cell) or not of.is_indoor(cell):
+				return false
+	return true
+
+
+static func _find_shutters(of: WorldMap, rng: RandomNumberGenerator, found: Array[Thing]) -> void:
+	for opening: Dictionary in _windows(of):
+		if rng.randf() > SHUTTERS:
+			continue
+		var across: Vector2 = opening["across"]
+		var center: Vector2 = opening["center"]
+		var inside := of.is_indoor(Vector2i(((center + across * 20.0) / Rules.CELL_SIZE).floor()))
+		var out := across if inside else -across
+		var along := across.orthogonal() * (1.0 if rng.randf() < 0.5 else -1.0)
+		var hinge: Vector2 = (center + along * (opening["half"] + 1.0) + out * 7.0).round()
+		if not of.is_open_floor(Vector2i(((hinge + along * 10.0 + out * 6.0) / Rules.CELL_SIZE).floor())):
+			continue
+		var thing := Thing.new(Kind.SHUTTER, hinge, along)
+		thing.out = out
+		found.append(thing)
+
+
+## The windows in straight walls: {"center", "across", "half"}.
+static func _windows(of: WorldMap) -> Array:
+	var windows: Array = of.openings.filter(func(opening: Dictionary) -> bool:
+		return opening["kind"] == WallKind.WINDOW and absf(opening["across"].x * opening["across"].y) < 0.01)
+	for y in MapGenerator.height:
+		for x in MapGenerator.width:
+			var cell := Vector2i(x, y)
+			if of.kind_at(cell) != WallKind.WINDOW or MapGenerator.free_piece_cells.has(cell):
+				continue
+			var axis := of.vault_axis(cell)
+			var along := Vector2i(axis.y, axis.x).abs()
+			if axis != Vector2i.ZERO and axis.x * axis.y == 0 and of.kind_at(cell + along) == WallKind.WINDOW and of.kind_at(cell - along) != WallKind.WINDOW:
+				windows.append({"center": Vector2(cell * 2 + along + Vector2i.ONE) / 2.0 * Rules.CELL_SIZE, "across": Vector2(axis), "half": 16.0})
+	return windows
+
+
+## Lights on the high things, candles on the tables of the flats, fans over open floor.
+static func _find_in_cells(of: WorldMap, look: String, rng: RandomNumberGenerator, found: Array[Thing]) -> void:
+	for y in MapGenerator.height:
+		LoadTick.tick()
+		for x in MapGenerator.width:
+			var cell := Vector2i(x, y)
+			var kind := of.kind_at(cell)
+			if kind == WallKind.EMPTY:
+				if look in FANS and x % 13 == 6 and y % 13 == 6 and of.is_indoor(cell) and rng.randf() < 0.6 and Ambience.is_roomy(of, cell):
+					found.append(Thing.new(Kind.FAN, NavGrid.center_of(cell)))
+			elif MapGenerator.free_piece_cells.has(cell) or of.kind_at(cell + Vector2i.LEFT) == kind or of.kind_at(cell + Vector2i.UP) == kind:
+				pass
+			elif kind == WallKind.SHED and ON_SHEDS.has(look) or kind == WallKind.FURNITURE and look == "indoor/apartments" and rng.randf() < 0.18:
+				var size := Vector2i.ONE
+				while of.kind_at(cell + Vector2i(size.x, 0)) == kind:
+					size.x += 1
+				while of.kind_at(cell + Vector2i(0, size.y)) == kind:
+					size.y += 1
+				var thing := Thing.new(ON_SHEDS.get(look, Kind.CANDLE), (Vector2(cell) + Vector2(size) / 2.0) * Rules.CELL_SIZE)
+				thing.size = Vector2(size) * Rules.CELL_SIZE
+				thing.cell = Vector2i((thing.at / Rules.CELL_SIZE).floor())
+				found.append(thing)

@@ -47,6 +47,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `ambience.gd` | a pálya apró élővilága (madarak, békák, levelek, szél): csak látvány és halk hang |
 | `auras.gd` | a falon át látszó egerek (kampón, földön) az egereknek |
 | `cheats.gd` | a sandbox cheatek a szerveren |
+| `map_life.gd` | a helyek hangulata: tűz, gyertya, lámpás, szikra, spaletta, égősor, hóesés; csak látvány és halk hang |
 | `critter.gd` | egy-egy ilyen apróság viselkedése és rajza |
 | `flashlights.gd` | a zseblámpák fénye és a macska elvakítása |
 | `fog_of_war.gd` | köd és látóvonal a saját karakter szemszögéből |
@@ -140,7 +141,8 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `map_theme.gd` | pályatípus alaposztály |
 | `street_theme.gd` | Sycamore Street |
 | `suburb_theme.gd` | kertváros pályatípus |
-| `indoor_theme.gd` | beltéri pályák: raktár, garázs, labor, társasház, iskola, börtön |
+| `style_theme.gd` | kültéri stílusok: havas falu, tábor, farm, vásár, roncstelep |
+| `indoor_theme.gd` | beltéri pályák: raktár, garázs, labor, társasház, iskola, börtön, mind udvarral |
 | `test_theme.gd` | a Test map |
 | `tutorial_theme.gd` | a tutorial pályája |
 
@@ -226,6 +228,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `import_sounds.py` | a felvett hangok és a zene kivágása az eredetikből (python, ffmpeg) |
 | `item_sprites.py` | a játékegér, a zokni és a zseblámpa képei |
 | `licenses.gd` | a kiadás LICENSES.txt fájlja |
+| `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |
 | `make_music.py` | a menü zenéje és a beltéri alapzaj (python, numpy, ffmpeg) |

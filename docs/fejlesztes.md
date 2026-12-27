@@ -100,7 +100,7 @@ Parancssoros debug kapcsolók (a `--` után):
 | `--bot-level=SZINT` | a botok nehézsége: `easy`, `normal`, `hard` (alap) |
 | `--bot-style=STÍLUS` | a bot stílusa; egér: `balanced` (alap), `objective`, `altruist`, `chaser`; macska: `balanced` (alap), `patroller`, `hunter`, `camper` |
 | `--test=cat` / `--test=mouse` | azonnal dev teszt futást indít (macska és egér), ezt a karaktert irányítva |
-| `--map=N` | az N-edik elrendezés-preset (0-tól; -1 véletlen, -20-tól -25-ig a beltéri épületek), dev tesztben és hostként |
+| `--map=N` | az N-edik elrendezés-preset (0-tól; -1 véletlen, -20-tól -25-ig a beltéri épületek, -30-tól -34-ig a kültéri stílusok), dev tesztben és hostként |
 | `--quit-after=MP` | ennyi másodperc után kiírja az állapotot és kilép |
 
 A `--headless` kapcsolóval ablak nélkül is fut, így két botos példánnyal végig lehet tesztelni egy meccset.
@@ -122,6 +122,7 @@ godot --headless --path . -- --test=mouse --scenario=poses --map=test [--shot=C:
 godot --headless --path . -- --test=cat --scenario=motions --map=test   # szekrény, láda, raklap, kapu, hatch mozgása
 godot --path . -- --test=cat --scenario=motions --map=test --fog --only=hide,grab --shot=C:/tmp/motion.png   # ugyanez filmkockákon (ablakban)
 godot --headless --path . -- --test=cat --scenario=ambience --map=1 [--shot=C:/tmp/life.png, ablakban]   # élővilág
+godot --headless --path . -- --test=mouse --scenario=styles --map=-31 [--shot=C:/tmp/styles.png, ablakban]   # kültéri stílus és apróságai
 godot --headless --path . -- --test=cat --scenario=sway --map=test [--shot=C:/tmp/sway.png]   # az áthatolható falak mozgása
 godot --headless --path . -- --test=cat --scenario=chase --map=-10 [--shot=C:/tmp/chase.png]   # chase mód (-10, -11: a pályái)
 godot --headless --path . -- --test=mouse --scenario=hook
