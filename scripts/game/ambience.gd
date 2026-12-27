@@ -15,7 +15,7 @@ extends Node2D
 
 const BLOCK := 8 ## Cells: a square of the map this big gets up to PER_BLOCK of them.
 const PER_BLOCK := 2
-const REACH := 440.0 ## Pixels from the middle of the view: further away they stand still.
+const REACH := 860.0 ## Pixels from the middle of the view: further away they stand still.
 ## How likely a place stays empty, on the same scale as COMMON.
 const NOBODY := 5.0
 const STEP := 1.0 / 30.0 ## Seconds between two moves: enough for such small things, and cheap.

@@ -1363,6 +1363,10 @@ func _make_layers() -> void:
 	var shadows := _shadows()
 	_add_layer(func(node: Node2D) -> void:
 		node.draw_texture_rect(shadows, Rect2(Vector2.ZERO, shadows.get_size() * WallHeights.GRAIN), false))
+	if not hills.is_empty(): # (before the tiles and the walls: a bush or a rock may be on top)
+		_add_layer(func(node: Node2D) -> void:
+			for hill: Array in hills:
+				_draw_object_on(node, _objects[hill[3]]))
 	var water := SpriteBank.tiles(WallKind.WATER)
 	var tiles := _in_chunks(_tile_draws.filter(func(item: Array) -> bool: return item[1] != water), func(item: Array) -> Vector2: return item[0].position)
 	for chunk: Vector2i in tiles:
@@ -1396,7 +1400,7 @@ func _make_layers() -> void:
 		for item: Array in turned[chunk]:
 			batch.add(item[0], item[1], item[2], item[3] if item.size() > 3 else Color.WHITE)
 		_add_layer(func(node: Node2D) -> void: batch.draw(node)) # (a lambda keeps the batch, its method alone does not)
-	var pieces := _in_chunks(_objects, func(piece: Dictionary) -> Vector2: return piece["position"])
+	var pieces := _in_chunks(_objects.filter(func(piece: Dictionary) -> bool: return piece["kind"] != WallKind.HILL or not piece["free"]), func(piece: Dictionary) -> Vector2: return piece["position"])
 	for chunk: Vector2i in pieces:
 		_piece_layers[chunk] = _add_layer(func(node: Node2D) -> void:
 			for piece: Dictionary in pieces[chunk]:

@@ -70,7 +70,6 @@ ms.PALETTE.update({
     "petal_red": ((132, 24, 34), (196, 44, 52), (236, 106, 100)),
     "petal_white": ((160, 160, 168), (216, 216, 222), (248, 248, 250)),
     "petal_violet": ((78, 48, 118), (122, 82, 170), (168, 130, 210)),
-    "trampoline": ((16, 20, 28), (30, 36, 48), (54, 62, 78)),
 })
 
 
@@ -684,12 +683,6 @@ def seesaw(c, hw, hl):
         c.box(side * (hw - 15) - 0.8, -5, side * (hw - 15) + 0.8, 5, "chrome", 9.0)
 
 
-def trampoline(c, hw, hl):
-    c.ellipse(0, 0, hw, hl, "slide_blue", 5.0, False)
-    c.ellipse(0, 0, hw - 5, hl - 5, "trampoline", 5.4, False)
-    c.ellipse(0, 0, 3, 3, "slide_yellow", 5.6, False)
-
-
 def birdbath(c, hw, hl):
     c.ellipse(0, 0, 7.4, 7.4, "stone_light", 7.0)
     c.ellipse(0, 0, 5.2, 5.2, "bath_water", 7.4)
@@ -791,7 +784,7 @@ THINGS = {
     "mower": ((1, 2), mower, "low"), "shelf": ((4, 1), shelf, "tall"), "shelf_small": ((3, 1), shelf, "tall"), "wine_rack": ((3, 1), wine_rack, "tall"),
     "doghouse": ((2, 2), doghouse, "low"), "garden_bench": ((3, 1), garden_bench, "low"), "picnic_table": ((3, 3), picnic_table, "low"),
     "round_table": ((4, 4), round_table, "low"), "grill": ((2, 1), grill, "low"), "sandbox": ((4, 4), sandbox, "low"), "slide": ((2, 5), slide, "low"),
-    "swing": ((4, 2), swing, "low"), "seesaw": ((5, 1), seesaw, "low"), "trampoline": ((4, 4), trampoline, "shaped"), "birdbath": ((1, 1), birdbath, "low"),
+    "swing": ((4, 2), swing, "low"), "seesaw": ((5, 1), seesaw, "low"), "birdbath": ((1, 1), birdbath, "low"),
     "flower_pots": ((2, 1), flower_pots, "low"), "hydrant": ((1, 1), hydrant, "low"),
     "bin_green": ((1, 1), bin_("car_green"), "low"), "bin_blue": ((1, 1), bin_("car_blue"), "low"),
     "mailbox_red": ((1, 1), mailbox("slide_red"), "low"), "mailbox_blue": ((1, 1), mailbox("slide_blue"), "low"), "mailbox_white": ((1, 1), mailbox("white"), "low"),

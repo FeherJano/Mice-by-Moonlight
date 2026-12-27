@@ -57,11 +57,11 @@ func _build(body: VBoxContainer) -> void:
 	zoom.min_value = 0.5
 	zoom.max_value = 4.0
 	zoom.step = 0.25
-	zoom.value = DevSettings.zoom
+	zoom.value = DevSettings.zoom if DevSettings.zoom > 0.0 else 1.0
 	zoom.focus_mode = Control.FOCUS_NONE
 	zoom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	zoom.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	zoom_value.text = "%.2fx" % DevSettings.zoom
+	zoom_value.text = "%.2fx" % DevSettings.zoom if DevSettings.zoom > 0.0 else "game"
 	zoom.value_changed.connect(func(value: float) -> void:
 		zoom_value.text = "%.2fx" % value
 		game.set_zoom(value))

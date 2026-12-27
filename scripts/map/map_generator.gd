@@ -107,6 +107,7 @@ static func use_grid(grid: PackedByteArray, size: Vector2i, name := "Custom map"
 	ground_colors = GROUND_COLORS
 	surfaces = []
 	mazes = []
+	meadows = []
 	staircases = []
 	_clear_free()
 	_clear_building()
@@ -237,6 +238,8 @@ static var ground_colors: Array = GROUND_COLORS
 static var surfaces: Array = []
 ## The big loops of the current map: names of MazeTiles.TILES.
 static var mazes: Array = []
+## The open spaces of the current map (Rect2i, NeighborhoodTheme.meadow_cells()): nothing stands there.
+static var meadows: Array[Rect2i] = []
 const SURFACE_COLORS := {"road": Color(0.2, 0.2, 0.22), "sidewalk": Color(0.32, 0.31, 0.29),
 	"lawn": Color(0.16, 0.22, 0.15), "path": Color(0.27, 0.23, 0.17)}
 
@@ -289,6 +292,7 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	ground_colors = preset.get("ground", GROUND_COLORS)
 	surfaces = []
 	mazes = []
+	meadows = []
 	_clear_building()
 	building = preset.get("building", "")
 	style = preset.get("style", "")

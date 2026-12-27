@@ -99,10 +99,10 @@
    ]
   },
   "chest": {
-   "frame": 20,
+   "frame": 28,
    "size": [
-    20,
-    20
+    28,
+    28
    ]
   },
   "car": {
@@ -176,10 +176,10 @@
    ]
   },
   "chest_open": {
-   "frame": 20,
+   "frame": 28,
    "size": [
-    20,
-    20
+    28,
+    28
    ]
   },
   "generator_done": {

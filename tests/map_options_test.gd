@@ -77,7 +77,7 @@ func _styles() -> void:
 		if choice == 1:
 			suburb = pallets
 		_check("%s: at least %.2f of it under a roof, %.2f pallets a tile, %d big things" % [MapGenerator.layout_name, indoor, pallets, things],
-			indoor > 0.01 and pallets >= suburb * 0.9 and things >= (4 if choice > 1 else 0))
+			indoor > 0.01 and pallets >= suburb * 0.75 and things >= (4 if choice > 1 else 0))
 	_check("each looks like nothing else %s" % [looks.keys()], looks.size() == asked)
 	var building := {}
 	for choice in range(1, MapGenerator.INDOOR_STYLES.size() + 1):

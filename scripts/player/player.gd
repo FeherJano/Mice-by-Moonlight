@@ -724,6 +724,15 @@ func _fall(world: WorldMap) -> void:
 	var nav := NavGrid.of(world)
 	var spot := nav.nearest_open(NavGrid.cell_of(below), nav.grid_for(role == Rules.Role.CAT))
 	position = below if spot == NavGrid.cell_of(below) or spot.x < 0 else NavGrid.center_of(spot)
+	if not world.has_room(position, true): # (in the corner between a wall and a chest, say)
+		for ring: float in [1.0, 1.5, 2.0]:
+			for k in 16:
+				var beside := below + Vector2.from_angle(TAU * k / 16.0) * ring * Rules.CELL_SIZE
+				if nav.is_open(NavGrid.cell_of(beside)) and world.has_room(beside, true):
+					position = beside
+					break
+			if position != below:
+				break
 	_momentum = Vector2.ZERO
 	_fit_camera()
 	if multiplayer.is_server():

@@ -337,6 +337,7 @@ var _before_doors := {} ## Cell kept free before a doorway -> how far from it (1
 var _requests := {} ## level request -> what _finish_level() needs
 var _pallets_wanted := 1.0
 var _mazes_left: Array = [] ## The names of those (MazeTiles) this map has not had yet.
+var _maze_middles: Array[Vector2] = [] ## (cells)
 var _last_slanted := false
 var _kept_for_mazes: Array[Vector2i] = [] ## Cells nothing is strewn on.
 var _generator_places: Array[Dictionary] = [] ## {rect} on the cells or {at, turn} at 45 degrees.
@@ -413,9 +414,17 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 				var part := Rect2i(area.position + Vector2i(area.size.x * x / across, area.size.y * y / down), Vector2i(area.size.x / across, area.size.y / down))
 				_common(c, part, park)
 				park = false
+	_fill_corners(c, size)
+	# A lawn with nothing on it where there is room left, not in a corner of the map: one can see and run right across.
+	var open: Array = others.map(func(plot: Frame) -> Rect2i: return plot.rect(Rect2i(Vector2i.ZERO, plot.size))) + rest
+	for area: Rect2i in open:
+		var corner := (area.position.x < 6 or area.end.x > size.x - 6) and (area.position.y < 6 or area.end.y > size.y - 6)
+		if not corner and _meadow(c, area.grow(-2), LAWN_SIZES):
+			break
 	for street in _blocked:
 		_reserve(c, street)
 	_some_hill(c)
+	_fill_wastes(c)
 	_top_up_pallets(c, PALLETS_A_TILE)
 	var tiles := MapLayouts.tiles_by_kind(layout)
 	place_by_match(c)
@@ -423,11 +432,174 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	ensure_basement(c, tiles)
 
 
+const CORNER := 42 ## Cells: how much of a corner of the map is looked at, and
+const CORNER_FULL := 0.28 ## how much of it is to be taken by something.
+
+
+## The corners of the map lie far from the streets: where one is bare, it gets a shed, a pavilion,
+## a playground and the like, until it is as full as the rest.
+func _fill_corners(c: MapCanvas, size: Vector2i) -> void:
+	for street in _blocked: # (the streets stay as they are)
+		_reserve(c, street)
+	for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+		var area := Rect2i((size - Vector2i.ONE * CORNER) * corner, Vector2i.ONE * CORNER).grow(-2)
+		var ideas := ["maze", "playground", "beds", "shed", "pavilion", "flowers", "yard"]
+		c.shuffle(ideas)
+		for idea: String in ideas:
+			if _taken(c, area) >= CORNER_FULL:
+				break
+			match idea:
+				"maze":
+					if not _maze_middles.any(func(other: Vector2) -> bool: return other.distance_to(area.get_center()) < 45.0):
+						_maze(c, area)
+				"playground":
+					for thing: String in ["slide", "swing", "sandbox", "seesaw", "garden_bench"]:
+						_drop(c, thing, area)
+					_light_post(c, area)
+				"beds":
+					_vegetable_beds(c, area)
+					_drop(c, "compost", area)
+				"shed":
+					var shed := _free_frame(c, Vector2i(9, 7), area, 2)
+					if shed:
+						_outhouse(c, shed, SHED)
+						_drop(c, "barrel", area)
+				"pavilion":
+					_gazebo(c, area)
+					_drop(c, "garden_bench", area)
+				"flowers":
+					for k in 4:
+						_flowers(c, area)
+				"yard":
+					_drop(c, "picnic_table", area)
+					_drop(c, "grill", area)
+					_drop(c, _some_car(c), area)
+					_trees(c, area, 3)
+
+
+## How much of `area` is built on, kept for something or furnished (0..1).
+static func _taken(c: MapCanvas, area: Rect2i) -> float:
+	var cells := MapPieces.rect_cells(area)
+	return cells.filter(func(cell: Vector2i) -> bool: return not c.is_free(cell) or c.kept_clear.has(cell) or MapGenerator.floors.any(func(floor_here: Dictionary) -> bool: return floor_here["rect"].has_point(cell))).size() / float(cells.size())
+
+
+const BETWEEN_MEADOWS := 10 ## Cells: there is some cover between two open spaces.
+const LAWN_SIZES := [Vector2i(24, 18), Vector2i(22, 17), Vector2i(18, 15)]
+
+
+## Keeps an open space free, the biggest of `sizes` (cells) that has room in `area`: whatever comes
+## later stays out of it, so nothing there is in the way or hides anyone. Round at its corners.
+func _meadow(c: MapCanvas, area: Rect2i, sizes: Array) -> bool:
+	for size: Vector2i in sizes:
+		var spot := c.find_spot(size if c.chance(0.5) else Vector2i(size.y, size.x), area, 0, 60)
+		if spot.has_area() and not MapGenerator.meadows.any(func(other: Rect2i) -> bool: return other.grow(BETWEEN_MEADOWS).intersects(spot)):
+			for cell in meadow_cells(spot):
+				c.kept_clear[cell] = true
+			MapGenerator.meadows.append(spot)
+			return true
+	return false
+
+
+static func meadow_cells(spot: Rect2i) -> Array:
+	var half := Vector2(spot.size) / 2.0
+	return MapPieces.rect_cells(spot).filter(func(cell: Vector2i) -> bool:
+		var from := (Vector2(cell - spot.position) + Vector2(0.5, 0.5) - half) / half
+		return pow(absf(from.x), 3.0) + pow(absf(from.y), 3.0) <= 1.0)
+
+
+const WASTE := 10.5 ## Cells: where the nearest thing is farther than this, something is put.
+
+
+## How far each cell of the ground floor is from the nearest thing or wall, row by row (cells).
+static func emptiness(grid: PackedByteArray, size: Vector2i) -> PackedFloat32Array:
+	var far := PackedFloat32Array()
+	far.resize(size.x * size.y)
+	for y in size.y:
+		for x in size.x:
+			far[y * size.x + x] = 999.0 if grid[MapGenerator.index(x, y)] & WallKind.KIND_MASK == WallKind.EMPTY else 0.0
+	for back in [false, true]: # (there and back, each cell from those already done)
+		LoadTick.tick()
+		var one := -1 if back else 1
+		for row in size.y:
+			var y := size.y - 1 - row if back else row
+			for column in size.x:
+				var x := size.x - 1 - column if back else column
+				var i := y * size.x + x
+				var least := far[i]
+				if least <= 1.0:
+					continue
+				var beside := x - one
+				var above := y - one
+				if beside >= 0 and beside < size.x:
+					least = minf(least, far[i - one] + 1.0)
+				if above >= 0 and above < size.y:
+					var over := above * size.x + x
+					least = minf(least, far[over] + 1.0)
+					if beside >= 0 and beside < size.x:
+						least = minf(least, far[over - one] + 1.414)
+					if x + one >= 0 and x + one < size.x:
+						least = minf(least, far[over + one] + 1.414)
+				far[i] = least
+	return far
+
+
+## Puts something wherever one would stand with nothing in sight.
+func _fill_wastes(c: MapCanvas) -> void:
+	var size := Vector2i(MapGenerator.width, MapGenerator.height) # (ground_size is that of the last map until this one is done)
+	for round in 5: # (what did not fit the first time)
+		var far := emptiness(c.grid, size)
+		var bare: Array[Vector2i] = []
+		for y in size.y:
+			for x in size.x:
+				if far[y * size.x + x] > WASTE + (1.0 if round >= 2 else 0.0):
+					bare.append(Vector2i(x, y))
+		if bare.is_empty():
+			return
+		bare.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return far[a.y * size.x + a.x] > far[b.y * size.x + b.x])
+		var done: Array[Vector2i] = []
+		for cell in bare:
+			if not done.any(func(other: Vector2i) -> bool: return Vector2(other).distance_to(cell) < WASTE):
+				done.append(cell)
+				if round >= 2: # (the nearest place there is, for a tree or a stone)
+					_plug(c, cell)
+					continue
+				var reach := 10 if round == 0 else 5
+				_fill_waste(c, Rect2i(cell - Vector2i(reach, reach), Vector2i.ONE * reach * 2).intersection(Rect2i(Vector2i.ZERO, size).grow(-3)), round)
+
+
+func _plug(c: MapCanvas, middle: Vector2i) -> void:
+	var places := MapPieces.rect_cells(Rect2i(middle - Vector2i.ONE * 11, Vector2i.ONE * 22).intersection(Rect2i(3, 3, MapGenerator.width - 8, MapGenerator.height - 8)))
+	places.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.distance_squared_to(middle) < b.distance_squared_to(middle))
+	for cell in places:
+		var spot := Rect2i(cell, Vector2i(2, 2))
+		if c.is_empty(spot.grow(1)):
+			if c.chance(0.5):
+				_rock(c, spot.size, spot, WallKind.LOW_ROCK)
+			else:
+				c.place_rect(spot.size, spot, WallKind.TREE, 1)
+			return
+
+
+func _fill_waste(c: MapCanvas, area: Rect2i, round: int) -> void:
+	match c.rng.randi_range(0, 3) if round == 0 else 4:
+		0:
+			_gym(c, area)
+		1:
+			_filler_pallets(c, area, 1.0)
+		2:
+			_drop(c, c.pick(["picnic_table", "sandbox", "garden_bench"]), area)
+			_trees(c, area, 1)
+		3:
+			_heap(c, area)
+		_:
+			_trees(c, area, 1)
+
+
 ## Every map has a hill, if only in a garden (unless the host wants few).
 func _some_hill(c: MapCanvas) -> void:
 	if option("hills", Amount.NORMAL) == Amount.FEW or _count(c, WallKind.HILL_TOP) > 0:
 		return
-	var size := MapGenerator.ground_size
+	var size := Vector2i(MapGenerator.width, MapGenerator.height) # (ground_size is that of the last map until this one is done)
 	for attempt in 40:
 		if _structure(c, c.pick(TILE_SCENES["hill"]), Rect2i(c.rng.randi_range(2, size.x - 42), c.rng.randi_range(2, size.y - 42), 40, 40), 1):
 			return
@@ -631,7 +803,7 @@ func _shack_ground(c: MapCanvas, area: Rect2i) -> void:
 	_shack(c, area.grow(-2), "#")
 	_maze(c, area.grow(-1))
 	_filler_pallets(c, area.grow(-2), 1.0)
-	_dress(c, area.grow(-2), 1, 2)
+	_dress(c, area.grow(-2), 0, 1)
 
 
 ## The shack (MazeTiles.SHACK) somewhere in `area`, with walls of `wall` (# bricks, W logs). Null if there is no room.
@@ -712,22 +884,21 @@ func _common(c: MapCanvas, area: Rect2i, park: bool) -> void:
 		"trees":
 			_trees(c, inner, c.rng.randi_range(6, 10))
 		"maze":
-			_maze(c, inner)
+			if _maze_middles.all(func(other: Vector2) -> bool: return other.distance_to(inner.get_center()) > 40.0):
+				_maze(c, inner)
 			_gym(c, inner)
 		"gym":
 			_gym(c, inner)
-			if mini(inner.size.x, inner.size.y) >= 34:
-				_gym(c, inner)
 		"kitchen garden":
 			_kitchen_garden(c, inner)
 		"flower garden":
 			_flower_garden(c, inner)
 		_:
 			_structure(c, c.pick(TILE_SCENES[kind]), inner)
-	_filler_pallets(c, inner, FILLER_PALLET_CHANCE * 1.4)
+	_filler_pallets(c, inner, FILLER_PALLET_CHANCE)
 	if c.chance(TILE_LOCKER_CHANCE):
 		against_wall(c, inner, WallKind.LOCKER)
-	_dress(c, inner, 1, 2)
+	_dress(c, inner, 0, 1)
 
 
 func _path_of(name: String) -> String:
@@ -801,7 +972,7 @@ const GYMS := [
 		".#...........",
 		".#..........."],
 ]
-const PALLETS_A_TILE := 0.95
+const PALLETS_A_TILE := 0.8
 const SLANTED_GYMS := 0.4
 const GENERATORS_IN_LOOPS := 3 ## At most.
 
@@ -812,7 +983,7 @@ func _gym_walls() -> Dictionary:
 
 
 func _gym(c: MapCanvas, area: Rect2i) -> bool:
-	return _loop(c, c.pick(GYMS), area, 2)
+	return _loop(c, c.pick(GYMS), area, 3)
 
 
 ## One of the big loops (MazeTiles), each kind once before any comes again; what is strewn about
@@ -825,6 +996,7 @@ func _maze(c: MapCanvas, area: Rect2i) -> bool:
 		return false
 	MapGenerator.mazes.append(_mazes_left.pop_back())
 	var middle := Vector2(_last_spot.position) + Vector2(_last_spot.size) / 2.0
+	_maze_middles.append(middle)
 	for cell in MapPieces.rect_cells(_last_spot):
 		var from := (Vector2(cell) + Vector2(0.5, 0.5) - middle).abs()
 		if (not _last_slanted or from.x + from.y < _last_spot.size.x / 2.0) and not c.kept_clear.has(cell):
@@ -995,6 +1167,19 @@ func _generator_place(rect: Rect2i) -> void:
 	_generator_places.append({"rect": rect})
 
 
+## The big loops have the hooks they need: no other one leans on a wall there.
+func against_wall(c: MapCanvas, area: Rect2i, kind: int) -> bool:
+	if kind != WallKind.HOOK:
+		return super(c, area, kind)
+	var kept := _kept_for_mazes.filter(func(cell: Vector2i) -> bool: return not c.kept_clear.has(cell))
+	for cell: Vector2i in kept:
+		c.kept_clear[cell] = true
+	var placed := super(c, area, kind)
+	for cell: Vector2i in kept:
+		c.kept_clear.erase(cell)
+	return placed
+
+
 ## A few generators stand where the loops and the shack have a place for one, the rest anywhere.
 func place_objectives(c: MapCanvas, tiles: Dictionary) -> void:
 	for cell in _kept_for_mazes:
@@ -1144,7 +1329,7 @@ func _plot(c: MapCanvas, plot: Frame, kind: String) -> void:
 		var drive := Rect2i(roundi(gate.x - 2.5), roundi(gate.y) + 1, 5, street_y - roundi(gate.y) - 1)
 		_paint(plot, drive, drive_look)
 		if c.chance(0.5):
-			_car_at(c, plot, Vector2(drive.position.x + 2.5, drive.end.y - 4.0))
+			_car_at(c, plot, Vector2(drive.position.x + 2.5, drive.end.y - 4.0), drive.position.y)
 		_reserve(c, plot.rect(drive))
 	elif garage != "":
 		var on_left := left > 1
@@ -1165,7 +1350,7 @@ func _plot(c: MapCanvas, plot: Frame, kind: String) -> void:
 		var drive := Rect2i(x, back, 5, street_y - back)
 		_paint(plot, drive, drive_look)
 		if c.chance(0.75):
-			_car_at(c, plot, Vector2(x + 2.5, street_y - 5.0 - c.rng.randi_range(0, 6)))
+			_car_at(c, plot, Vector2(x + 2.5, street_y - 5.0 - c.rng.randi_range(0, 6)), back)
 		_reserve(c, plot.rect(drive))
 	_front_garden(c, plot, Rect2i(1, top + size.y, plot.size.x - 2, front), here.x)
 	_fences(c, plot, top, size.y, garage)
@@ -1180,9 +1365,19 @@ static func _in(frame: Frame, at: Vector2) -> Vector2: ## The point of the map `
 	return Vector2(frame.size.x - at.x, at.y) if frame.mirror else at
 
 
-func _car_at(c: MapCanvas, plot: Frame, middle: Vector2) -> void:
-	var look := _some_car(c)
-	var size := SpriteBank.thing_size(look)
+## A car on a drive that begins at `from` (the garage's door, or the end of the drive): one short enough
+## to stand wholly before it.
+func _car_at(c: MapCanvas, plot: Frame, middle: Vector2, from: int) -> void:
+	var look := ""
+	var size := Vector2i.ZERO
+	for attempt in 12:
+		look = _some_car(c)
+		size = SpriteBank.thing_size(look)
+		if size.y + 1 <= plot.size.y - from:
+			break
+	if size.y + 1 > plot.size.y - from:
+		return
+	middle.y = maxf(middle.y, from + 1 + size.y / 2.0)
 	middle.y = minf(middle.y, plot.size.y - size.y / 2.0) + (size.y % 2) * 0.5
 	if c.is_empty(plot.rect(Rect2i(Vector2i((middle - Vector2(size) / 2.0).floor()), size + Vector2i(0, 1)))):
 		MapGenerator.add_thing(c, look, plot.point(middle) * Rules.CELL_SIZE, plot.turned(0.0 if c.chance(0.6) else PI))
@@ -1240,7 +1435,7 @@ func _flowers(c: MapCanvas, area: Rect2i) -> void:
 ## Between this garden and the next one, and behind it: a fence, a hedge or nothing, always with
 ## ways through.
 func _fences(c: MapCanvas, plot: Frame, top: int, high: int, _garage: String) -> void:
-	var kinds := {WallKind.WOOD_FENCE: 1.5, WallKind.HEDGE: 0.8, WallKind.PICKET_FENCE: 0.6, -1: 0.7}
+	var kinds := {WallKind.WOOD_FENCE: 1.5, WallKind.HEDGE: 0.8, WallKind.PICKET_FENCE: 0.6, -1: 1.6}
 	var kind: int = c.pick_weighted(kinds)
 	if kind >= 0:
 		var deep := top + (high / 2 if kind != WallKind.PICKET_FENCE else 0)
@@ -1285,8 +1480,8 @@ func _back_garden(c: MapCanvas, plot: Frame, area: Rect2i) -> void:
 	if area.size.y < 5:
 		return
 	var place := plot.rect(area)
-	var big := {"kitchen garden": 1.0, "gazebo": 1.0, "playground": 1.4, "shed": 1.0, "washing": 0.7, "loop": 1.4, "trampoline": 0.7}
-	for k in clampi(roundi(area.get_area() / 330.0), 1, 4):
+	var big := {"kitchen garden": 1.0, "gazebo": 1.0, "playground": 1.4, "shed": 1.0, "washing": 0.7, "loop": 1.1}
+	for k in clampi(roundi(area.get_area() / 480.0), 1, 3):
 		var what: String = c.pick_weighted(big)
 		big.erase(what)
 		match what:
@@ -1303,27 +1498,25 @@ func _back_garden(c: MapCanvas, plot: Frame, area: Rect2i) -> void:
 				if shed:
 					_outhouse(c, shed, SHED)
 			"washing":
-				_structure(c, "laundry_yard", place)
+				_structure(c, c.pick(["laundry_four", "laundry_pair", "laundry_pair"]), place)
 			"loop":
 				if not _gym(c, place):
 					_structure(c, c.pick(["fence_l", "fence_t", "hedges"]), place)
-			"trampoline":
-				_drop(c, "trampoline", place)
-	_filler_pallets(c, place, 0.5)
-	if c.chance(0.45):
+	_filler_pallets(c, place, 0.35)
+	if c.chance(0.35):
 		_drop(c, "doghouse", place)
-	if c.chance(0.4):
+	if c.chance(0.25):
 		_drop(c, "picnic_table", place)
 		_drop(c, "grill", place)
 	if c.chance(0.6):
 		_flowers(c, place)
-	if c.chance(0.5):
+	if c.chance(0.35):
 		_bush(c, place)
-	for k in c.rng.randi_range(0, 2):
+	if c.chance(0.6):
 		c.place_rect(Vector2i.ONE if c.chance(0.6) else Vector2i(2, 2), place, WallKind.TREE, 2)
 	if c.chance(0.5):
 		_light_post(c, place)
-	if c.chance(0.3):
+	if c.chance(0.1):
 		_heap(c, place)
 
 
@@ -1349,7 +1542,7 @@ func _light_post(c: MapCanvas, place: Rect2i) -> void:
 
 
 ## The thing `look` somewhere free in `area`, turned any quarter; its cells, or none.
-func _drop(c: MapCanvas, look: String, area: Rect2i, margin := 1) -> Rect2i:
+func _drop(c: MapCanvas, look: String, area: Rect2i, margin := 2) -> Rect2i:
 	var size := SpriteBank.thing_size(look)
 	var turns := c.rng.randi_range(0, 3)
 	var spot := c.find_spot(size if turns % 2 == 0 else Vector2i(size.y, size.x), area, margin)

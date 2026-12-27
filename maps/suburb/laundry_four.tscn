@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_ek4fv"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_aaxqw"]
+[ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_6ua76"]
+
+[node name="LaundryFour" type="Node2D" unique_id=293488809]
+script = ExtResource("1_ek4fv")
+size_cells = Vector2i(20, 13)
+
+[node name="Laundry1" type="Line2D" parent="." unique_id=242840088]
+texture_repeat = 2
+points = PackedVector2Array(47, 32, 129, 32)
+width = 7.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_aaxqw")
+kind = "laundry"
+
+[node name="PoleWest1" type="Node2D" parent="." unique_id=142557065]
+position = Vector2(32, 32)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true
+
+[node name="PoleEast1" type="Node2D" parent="." unique_id=962410139]
+position = Vector2(144, 32)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true
+
+[node name="Laundry2" type="Line2D" parent="." unique_id=1279831475]
+texture_repeat = 2
+points = PackedVector2Array(191, 80, 273, 80)
+width = 7.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_aaxqw")
+kind = "laundry"
+
+[node name="PoleWest2" type="Node2D" parent="." unique_id=721429685]
+position = Vector2(176, 80)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true
+
+[node name="PoleEast2" type="Node2D" parent="." unique_id=1818958335]
+position = Vector2(288, 80)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true
+
+[node name="Laundry3" type="Line2D" parent="." unique_id=1743174188]
+texture_repeat = 2
+points = PackedVector2Array(47, 128, 129, 128)
+width = 7.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_aaxqw")
+kind = "laundry"
+
+[node name="PoleWest3" type="Node2D" parent="." unique_id=226373091]
+position = Vector2(32, 128)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true
+
+[node name="PoleEast3" type="Node2D" parent="." unique_id=576587126]
+position = Vector2(144, 128)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true
+
+[node name="Laundry4" type="Line2D" parent="." unique_id=1217420075]
+texture_repeat = 2
+points = PackedVector2Array(191, 176, 273, 176)
+width = 7.0
+texture_mode = 1
+begin_cap_mode = 1
+end_cap_mode = 1
+script = ExtResource("2_aaxqw")
+kind = "laundry"
+
+[node name="PoleWest4" type="Node2D" parent="." unique_id=1252511543]
+position = Vector2(176, 176)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true
+
+[node name="PoleEast4" type="Node2D" parent="." unique_id=873620057]
+position = Vector2(288, 176)
+script = ExtResource("3_6ua76")
+kind = "pole"
+exact = true

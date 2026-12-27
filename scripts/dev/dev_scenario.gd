@@ -255,6 +255,9 @@ func _dev_menu() -> void:
 	DevSettings.overview = false
 	_game.apply_view()
 	_game.bring_all_here()
+	_game.set_zoom(0.0) # (the game's own: all one may see is on the screen, up and down too)
+	var seen := get_viewport().get_visible_rect().size / get_viewport().get_camera_2d().zoom.x / Rules.CELL_SIZE
+	_check("the whole sight on the screen (%s cells)" % seen, minf(seen.x, seen.y) >= Rules.view_range((_game._my_character() as PlayerCharacter).role) * 2.0 - 0.1)
 	_game.set_zoom(1.5)
 	_check("zoom applied", get_viewport().get_camera_2d().zoom == Vector2(1.5, 1.5))
 	await _seconds(1.0)
@@ -2946,6 +2949,8 @@ func _life_checks(life: MapLife) -> void:
 		kinds[kind] = kinds.get(kind, 0) + 1
 	print("%d little things: %s" % [life.things.size(), kinds])
 	_check("it has little things of its own", life.things.size() >= 10 and kinds.size() >= 2)
+	var fires := life.things.filter(func(thing: MapLife.Thing) -> bool: return thing.sort == "torch" or thing.kind == MapLife.Kind.HEARTH and MapGenerator.look() == "outdoor/forest")
+	_check("%d flames, each in what it burns in" % fires.size(), fires.all(func(thing: MapLife.Thing) -> bool: return thing.under >= 0)) # (or its own thing hides it)
 	var again := MapLife.find(life.world)
 	_check("the same ones every time", again.size() == life.things.size() and range(again.size()).all(func(k: int) -> bool:
 		return again[k].kind == life.things[k].kind and again[k].at == life.things[k].at))

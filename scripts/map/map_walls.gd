@@ -74,6 +74,15 @@ static func from_grid(world: WorldMap, bodies: Array = []) -> Array:
 			for cell: Vector2i in cells_of[kind][diagonal]:
 				if not covered.has(cell):
 					segments.append(_run_segment(world, kind, [cell], _way_of(world, cell, diagonal == 1)))
+		# A wall running across the line of a window or a fence gap beside it: a stub closes the slit between them.
+		for cell: Vector2i in cells_of[kind][0]:
+			for along: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+				if not covered.has(cell) or cells_of[kind][0].has(cell - along) or cells_of[kind][0].has(cell + along):
+					continue
+				if [cell - along, cell + along].any(func(next: Vector2i) -> bool:
+						return MapGenerator.is_inside(next) and WallKind.is_vault(world.kind_at(next)) and not free.has(next) \
+							and not world.is_diagonal(next) and world.vault_axis(next).abs() == Vector2i(along.y, along.x)):
+					segments.append(_run_segment(world, kind, [cell], Vector2(along)))
 	for wall: Dictionary in MapGenerator.free_walls:
 		segments.append(wall.duplicate())
 	join(segments, bodies)
@@ -272,6 +281,15 @@ static func _run_segment(world: WorldMap, kind: int, run: Array, dir: Vector2) -
 			a -= dir * reach
 		if _runs_into(world, run[-1] + step):
 			b += dir * reach
+		if step.x != 0 and step.y != 0: # a diagonal one begins in the middle of the wall it comes from: join() cuts the two to fit
+			for end: Array in [[run[0] - step, true], [run[-1] + step, false]]:
+				var next: Vector2i = end[0]
+				if not MapGenerator.is_inside(next) or world.kind_at(next) != kind or world.is_diagonal(next) or MapGenerator.free_wall_cells.has(next):
+					continue
+				if end[1]:
+					a = (Vector2(next) + Vector2(0.5, 0.5)) * size
+				else:
+					b = (Vector2(next) + Vector2(0.5, 0.5)) * size
 	return {"kind": kind, "a": a, "b": b, "dir": dir, "thickness": thickness, "cells": run}
 
 
@@ -283,6 +301,7 @@ static func free_wall(kind: int, a: Vector2, b: Vector2) -> Dictionary:
 	var cells: Array[Vector2i] = []
 	var size := float(Rules.CELL_SIZE)
 	var wide := maxf(thickness, size) / 2.0
+	var near := wide + 0.01 # (a cell right at its edge counts, the same whenever it is worked out)
 	var bounds := Rect2(a, Vector2.ZERO).expand(b).grow(wide * 2.0)
 	for y in range(floori(bounds.position.y / size), ceili(bounds.end.y / size)):
 		for x in range(floori(bounds.position.x / size), ceili(bounds.end.x / size)):
@@ -290,7 +309,7 @@ static func free_wall(kind: int, a: Vector2, b: Vector2) -> Dictionary:
 			var center := (Vector2(cell) + Vector2(0.5, 0.5)) * size
 			var t := (center - a).dot(dir)
 			var off := absf((center - a).dot(Vector2(-dir.y, dir.x)))
-			if MapGenerator.is_inside(cell) and t >= -wide and t <= a.distance_to(b) + wide and off <= wide:
+			if MapGenerator.is_inside(cell) and t >= -near and t <= a.distance_to(b) + near and off <= near:
 				cells.append(cell)
 	return {"kind": kind, "a": a, "b": b, "dir": dir, "thickness": thickness, "cells": cells}
 

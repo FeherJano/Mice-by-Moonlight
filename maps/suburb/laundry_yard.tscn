@@ -3,15 +3,14 @@
 [ext_resource type="Script" path="res://scripts/map/scene/map_scene.gd" id="1_ek4fv"]
 [ext_resource type="Script" path="res://scripts/map/scene/map_wall.gd" id="2_aaxqw"]
 [ext_resource type="Script" path="res://scripts/map/scene/map_piece.gd" id="3_6ua76"]
-[ext_resource type="Script" path="res://scripts/map/scene/map_terrain.gd" id="4_a5lw0"]
 
-[node name="LaundryYard" type="Node2D" unique_id=832555575]
+[node name="LaundryYard" type="Node2D" unique_id=694171453]
 script = ExtResource("1_ek4fv")
 size_cells = Vector2i(24, 18)
 
-[node name="LaundryNorth1" type="Line2D" parent="." unique_id=1755495087]
+[node name="Laundry1" type="Line2D" parent="." unique_id=1774490825]
 texture_repeat = 2
-points = PackedVector2Array(47, 32, 289, 32)
+points = PackedVector2Array(79, 32, 161, 32)
 width = 7.0
 texture_mode = 1
 begin_cap_mode = 1
@@ -19,21 +18,21 @@ end_cap_mode = 1
 script = ExtResource("2_aaxqw")
 kind = "laundry"
 
-[node name="PoleNorthWest1" type="Node2D" parent="." unique_id=201866609]
-position = Vector2(32, 32)
+[node name="PoleWest1" type="Node2D" parent="." unique_id=470794245]
+position = Vector2(64, 32)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
 
-[node name="PoleNorthEast1" type="Node2D" parent="." unique_id=1829525926]
-position = Vector2(304, 32)
+[node name="PoleEast1" type="Node2D" parent="." unique_id=1875693413]
+position = Vector2(176, 32)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
 
-[node name="LaundryNorth2" type="Line2D" parent="." unique_id=1172193545]
+[node name="Laundry2" type="Line2D" parent="." unique_id=328026887]
 texture_repeat = 2
-points = PackedVector2Array(95, 80, 337, 80)
+points = PackedVector2Array(223, 80, 305, 80)
 width = 7.0
 texture_mode = 1
 begin_cap_mode = 1
@@ -41,21 +40,21 @@ end_cap_mode = 1
 script = ExtResource("2_aaxqw")
 kind = "laundry"
 
-[node name="PoleNorthWest2" type="Node2D" parent="." unique_id=2000819678]
-position = Vector2(80, 80)
+[node name="PoleWest2" type="Node2D" parent="." unique_id=662038512]
+position = Vector2(208, 80)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
 
-[node name="PoleNorthEast2" type="Node2D" parent="." unique_id=484131841]
-position = Vector2(352, 80)
+[node name="PoleEast2" type="Node2D" parent="." unique_id=560421413]
+position = Vector2(320, 80)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
 
-[node name="LaundryMiddle1" type="Line2D" parent="." unique_id=500718092]
+[node name="Laundry3" type="Line2D" parent="." unique_id=155060788]
 texture_repeat = 2
-points = PackedVector2Array(47, 128, 289, 128)
+points = PackedVector2Array(79, 128, 161, 128)
 width = 7.0
 texture_mode = 1
 begin_cap_mode = 1
@@ -63,21 +62,21 @@ end_cap_mode = 1
 script = ExtResource("2_aaxqw")
 kind = "laundry"
 
-[node name="PoleWest1" type="Node2D" parent="." unique_id=1304177614]
-position = Vector2(32, 128)
+[node name="PoleWest3" type="Node2D" parent="." unique_id=1880092246]
+position = Vector2(64, 128)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
 
-[node name="PoleEast1" type="Node2D" parent="." unique_id=1316289932]
-position = Vector2(304, 128)
+[node name="PoleEast3" type="Node2D" parent="." unique_id=1475868377]
+position = Vector2(176, 128)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
 
-[node name="LaundryMiddle2" type="Line2D" parent="." unique_id=1840262700]
+[node name="Laundry4" type="Line2D" parent="." unique_id=1832272728]
 texture_repeat = 2
-points = PackedVector2Array(95, 176, 337, 176)
+points = PackedVector2Array(223, 176, 305, 176)
 width = 7.0
 texture_mode = 1
 begin_cap_mode = 1
@@ -85,29 +84,17 @@ end_cap_mode = 1
 script = ExtResource("2_aaxqw")
 kind = "laundry"
 
-[node name="PoleWest2" type="Node2D" parent="." unique_id=53938015]
-position = Vector2(80, 176)
+[node name="PoleWest4" type="Node2D" parent="." unique_id=658891521]
+position = Vector2(208, 176)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
 
-[node name="PoleEast2" type="Node2D" parent="." unique_id=1570968693]
-position = Vector2(352, 176)
+[node name="PoleEast4" type="Node2D" parent="." unique_id=1818948642]
+position = Vector2(320, 176)
 script = ExtResource("3_6ua76")
 kind = "pole"
 exact = true
-
-[node name="FurnitureEast" type="Polygon2D" parent="." unique_id=1276948093]
-texture_repeat = 2
-polygon = PackedVector2Array(334.4, 102.4, 353.6, 102.4, 353.6, 121.6, 334.4, 121.6)
-script = ExtResource("4_a5lw0")
-kind = "furniture"
-
-[node name="FurnitureNorthWest" type="Polygon2D" parent="." unique_id=1523321139]
-texture_repeat = 2
-polygon = PackedVector2Array(22.4, 84.8, 48, 84.8, 48, 100.8, 22.4, 100.8)
-script = ExtResource("4_a5lw0")
-kind = "furniture"
 
 [node name="WoodenFence" type="Line2D" parent="." unique_id=591054973]
 texture_repeat = 2

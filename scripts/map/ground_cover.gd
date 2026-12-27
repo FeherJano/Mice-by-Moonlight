@@ -13,7 +13,7 @@ const SWAY := [Kind.TUFT, Kind.TALL, Kind.DAISIES, Kind.WILDFLOWERS, Kind.FERNS,
 ## Look -> [how full the ground is (0..1), tint, {kind: how often}]. "": the suburb.
 const LOOKS := {
 	"": [0.4, Color(0.62, 0.66, 0.6), {Kind.TUFT: 5.0, Kind.TALL: 1.6, Kind.DAISIES: 1.5, Kind.WILDFLOWERS: 0.8, Kind.CLOVER: 2.6, Kind.LEAVES: 1.4, Kind.PEBBLES: 0.8, Kind.STICKS: 0.5}],
-	"outdoor/forest": [0.62, Color(0.62, 0.64, 0.6), {Kind.TUFT: 3.0, Kind.TALL: 2.2, Kind.LEAVES: 3.6, Kind.STICKS: 2.6, Kind.BRANCH: 0.8, Kind.FERNS: 2.6, Kind.MUSHROOMS: 0.8, Kind.PEBBLES: 1.0,
+	"outdoor/forest": [0.42, Color(0.62, 0.64, 0.6), {Kind.TUFT: 3.0, Kind.TALL: 2.2, Kind.LEAVES: 3.6, Kind.STICKS: 2.6, Kind.BRANCH: 0.8, Kind.FERNS: 2.6, Kind.MUSHROOMS: 0.8, Kind.PEBBLES: 1.0,
 		Kind.CLOVER: 1.4, Kind.WILDFLOWERS: 0.7}],
 	"outdoor/snow": [0.16, Color(0.8, 0.84, 0.9), {Kind.DRY: 3.0, Kind.STICKS: 1.2, Kind.BRANCH: 0.4, Kind.PEBBLES: 0.8}],
 	"outdoor/camp": [0.5, Color(0.62, 0.64, 0.58), {Kind.TUFT: 4.0, Kind.TALL: 1.5, Kind.LEAVES: 2.4, Kind.STICKS: 2.0, Kind.FERNS: 1.0, Kind.DAISIES: 1.0, Kind.PEBBLES: 1.0, Kind.MUSHROOMS: 0.5}],

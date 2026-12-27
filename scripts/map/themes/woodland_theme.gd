@@ -35,11 +35,15 @@ const GROVES := {
 	"mixed": {"oak_wide": 1.0, "maple_large": 1.2, "maple_young": 1.0, "birch_large": 0.8, "pine_wide": 0.8, "pine_tall": 0.6, "oak_young": 0.8, "dead_tree": 0.3, "dead_young": 0.3},
 	"shore": {"willow_large": 2.0, "willow_young": 2.4, "birch_young": 0.8},
 }
-const TREES_A_TILE := 11.0 ## Of 40 x 40 cells, besides
-const OLD_TREES_A_TILE := 5.0 ## the big ones,
+const TREES_A_TILE := 5.5 ## Of 40 x 40 cells, besides
+const OLD_TREES_A_TILE := 3.2 ## the big ones,
 const OLD := 4 ## which are at least so many cells wide.
-const GLADES := {"thicket": 1.7, "fallen": 1.6, "gym": 2.4, "rocks": 1.2, "hill": 1.3, "clearing": 1.0, "hut": 0.7}
-const MAZES_A_TILE := 0.25 ## The big loops (MazeTiles).
+const GLADES := {"thicket": 1.7, "fallen": 1.6, "gym": 2.4, "rocks": 1.2, "hill": 1.3, "clearing": 1.0, "hut": 0.7, "trees": 1.6}
+const LOOP_BESIDE := 0.3 ## How often there is a loop as well beside what a glade is.
+const MEADOWS_A_TILE := 0.24 ## Open spaces with nothing in the way.
+const MEADOW_SIZES := [Vector2i(24, 18), Vector2i(22, 17), Vector2i(20, 16)] ## (not so big that one sees nothing else)
+const MAZES_A_TILE := 0.17 ## The big loops (MazeTiles).
+const BETWEEN_MAZES := [72.0, 60.0, 48.0, 36.0, 0.0] ## Cells between the middles of two of them, tried in this order.
 const TRAIL := 4 ## Cells: how wide the ways are.
 const JETTY_OUT := 12 ## Cells: how far the jetty goes into the lake.
 const TENTS := ["tent_green", "tent_orange", "tent_blue"]
@@ -48,6 +52,7 @@ const FIRE_LIGHT := Color(1.0, 0.58, 0.24)
 
 var _places: Array[Vector2] = [] ## (cells) What the ways join.
 var _glades := 0
+var _house_middle := Vector2(-999, -999) ## (cells) The forester's.
 var _lake: Frame ## Its top is the edge of the map; null without one.
 var _jetty := 0 ## Where on the shore the jetty begins,
 var _shore := 0 ## and how deep the lake is there.
@@ -71,7 +76,11 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	else:
 		_camp(c, kinds[0], inner)
 	_forester(c, inner)
-	var shack := _shack(c, inner, "W")
+	var shack: Frame = null
+	for part in _far_from(_house_middle, inner): # (the two big buildings on two sides of the map)
+		shack = _shack(c, part, "W")
+		if shack:
+			break
 	if shack:
 		_places.append(shack.point(Vector2(11.5, 19)).clamp(Vector2(4, 4), Vector2(whole.size) - Vector2(4, 4)))
 	if tiles >= 11:
@@ -90,21 +99,48 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 			parts.append(Rect2i(from, inner.position + Vector2i(inner.size.x * (x + 1) / across, inner.size.y * (y + 1) / down) - from))
 	c.shuffle(parts)
 	var mazes := maxi(roundi(tiles * MAZES_A_TILE), 1)
-	for part in parts: # (before the ways and the trees)
-		if mazes > 0 and _maze(c, part):
-			mazes -= 1
+	var least := mazes - 1
+	for apart: float in BETWEEN_MAZES: # (before the ways and the trees; well apart, or else fewer)
+		for part in parts:
+			if mazes > 0 and (apart == BETWEEN_MAZES[0] or mazes > least) and _far_enough(part, apart) and _maze(c, part):
+				mazes -= 1
+	var meadows := maxi(roundi(tiles * MEADOWS_A_TILE), 1)
+	c.shuffle(parts)
+	for attempt in 40: # (the biggest first, wherever there is room)
+		if MapGenerator.meadows.size() >= meadows:
+			break
+		_meadow(c, inner.grow(-2), MEADOW_SIZES.slice(0, 1 + attempt / 6))
 	_trails(c, whole)
 	for part in parts: # (the old trees were there first)
 		_forest(c, part, roundi(part.get_area() / 1600.0 * OLD_TREES_A_TILE), {}, OLD)
-	for part in parts:
-		_glade(c, part)
-	_top_up_pallets(c, PALLETS_A_TILE * 1.1) # (where the woods are thick, fewer fit)
+	for part in parts: # (a part that is mostly meadow stays so)
+		if not MapGenerator.meadows.any(func(meadow: Rect2i) -> bool: return meadow.intersection(part).get_area() > part.get_area() * 0.3):
+			_glade(c, part)
+	_top_up_pallets(c, PALLETS_A_TILE)
 	for part in parts:
 		_forest(c, part, roundi(part.get_area() / 1600.0 * TREES_A_TILE))
+	_fill_wastes(c)
 	var by_tile := MapLayouts.tiles_by_kind(layout)
 	place_by_match(c)
 	place_objectives(c, by_tile)
 	ensure_basement(c, by_tile)
+
+
+## The parts of `area` (three by three), the one farthest from `from` (cells) first.
+static func _far_from(from: Vector2, area: Rect2i) -> Array[Rect2i]:
+	var found: Array[Rect2i] = []
+	var size := (area.size / 3).max(Vector2i(26, 28))
+	for y in 3:
+		for x in 3:
+			found.append(Rect2i(area.position + (area.size - size) * Vector2i(x, y) / 2, size))
+	found.sort_custom(func(a: Rect2i, b: Rect2i) -> bool: return from.distance_to(a.get_center()) > from.distance_to(b.get_center()))
+	return found
+
+
+## True if no big loop is nearer than `apart` cells to the middle of `part`, nor a big building much nearer.
+func _far_enough(part: Rect2i, apart: float) -> bool:
+	var middle := Vector2(part.get_center())
+	return _maze_middles.all(func(other: Vector2) -> bool: return middle.distance_to(other) >= apart) and middle.distance_to(_house_middle) >= apart * 0.6
 
 
 # --- The lake ------------------------------------------------------------------------------------
@@ -422,6 +458,7 @@ func _forester(c: MapCanvas, area: Rect2i) -> void:
 	if frame == null:
 		return
 	_house_at(c, frame, "forester")
+	_house_middle = frame.point(Vector2(frame.size) / 2.0)
 	_reserve(c, frame.rect(Rect2i(1, 22, 8, 2)))
 	_places.append(frame.point(Vector2(4, 26)).clamp(Vector2(4, 4), Vector2(MapGenerator.width, MapGenerator.height) - Vector2(4, 4)))
 	var around := frame.rect(Rect2i(Vector2i(-9, -9), frame.size + Vector2i(18, 18))).intersection(Rect2i(2, 2, MapGenerator.width - 4, MapGenerator.height - 4))
@@ -532,19 +569,14 @@ func _glade(c: MapCanvas, area: Rect2i) -> void:
 				if c.chance(0.7):
 					_drop_slanted(c, look, area)
 			_drop(c, "cut_logs", area)
-			_gym(c, area)
 		"gym":
 			_gym(c, area)
-			if c.chance(0.5):
-				_gym(c, area)
 		"rocks":
-			for k in c.rng.randi_range(3, 5):
+			for k in c.rng.randi_range(2, 4):
 				_rock(c, Vector2i(c.rng.randi_range(3, 7), c.rng.randi_range(3, 6)), area, WallKind.ROCK if c.chance(0.6) else WallKind.LOW_ROCK)
-			_gym(c, area)
 		"hill":
 			if not _structure(c, c.pick(HILLS), area):
 				_glades -= 1 if _glades == 1 else 0
-			_gym(c, area)
 		"clearing":
 			var spot := c.find_spot(Vector2i(13, 13), area, 1)
 			if spot.has_area():
@@ -553,7 +585,6 @@ func _glade(c: MapCanvas, area: Rect2i) -> void:
 				else:
 					for k in 5:
 						_drop(c, c.pick(["stump", "stump_wide", "cut_logs", "chopping_block"]), spot)
-			_gym(c, area)
 		"hut":
 			var frame := _free_frame(c, Vector2i(9, 7), area, 2)
 			if frame:
@@ -563,16 +594,33 @@ func _glade(c: MapCanvas, area: Rect2i) -> void:
 				c.place_against_wall(room.area, WallKind.LOCKER)
 				_light(Vector2(room.area.position) + Vector2(room.area.size) / 2.0, WARM, "candle", c)
 				_reserve(c, frame.rect(Rect2i(Vector2i.ZERO, frame.size)).grow(1))
-			_gym(c, area)
-	_filler_pallets(c, area, 0.5)
-	if c.chance(0.5):
+	if kind != "gym" and c.chance(LOOP_BESIDE):
+		_gym(c, area)
+	_filler_pallets(c, area, 0.4)
+	if c.chance(0.2):
 		_drop_slanted(c, c.pick(["fallen_oak", "fallen_pine", "fallen_birch"]), area)
-	for k in c.rng.randi_range(1, 2):
+	if c.chance(0.6):
 		_drop(c, c.pick(["stump", "stump_wide", "stump"]), area)
-	for k in c.rng.randi_range(0, 2):
+	if c.chance(0.6):
 		_bush(c, area)
-	if c.chance(0.4):
+	if c.chance(0.2):
 		_rock(c, c.pick([Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 3)]), area, WallKind.LOW_ROCK)
+
+
+func _fill_waste(c: MapCanvas, area: Rect2i, round: int) -> void:
+	match c.rng.randi_range(0, 4) if round == 0 else 5:
+		0:
+			_gym(c, area)
+		1:
+			_filler_pallets(c, area, 1.0)
+		2:
+			_drop_slanted(c, c.pick(["fallen_oak", "fallen_pine", "fallen_birch"]), area)
+			_forest(c, area, 1)
+		3:
+			_rock(c, c.pick([Vector2i(5, 4), Vector2i(4, 5), Vector2i(6, 4)]), area, WallKind.ROCK)
+			_bush(c, area)
+		_:
+			_forest(c, area, 2)
 
 
 ## As _drop(), but turned any of the eight ways.

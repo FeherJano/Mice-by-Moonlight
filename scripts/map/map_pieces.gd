@@ -31,7 +31,7 @@ const SPRITES := {WallKind.GENERATOR: "generator", WallKind.HOOK: "hook", WallKi
 	WallKind.LOCKER: "locker", WallKind.CHEST: "chest", WallKind.GATE_SWITCH: "gate_switch", WallKind.POLE: "pole",
 	WallKind.WINDOW: "window", WallKind.FENCE_VAULT: "fence_gap"}
 ## Half the body of each piece facing south (x across, y front to back), in pixels.
-const HALF := {WallKind.GENERATOR: Vector2(13, 11), WallKind.LOCKER: Vector2(16, 10), WallKind.CHEST: Vector2(8, 7.5),
+const HALF := {WallKind.GENERATOR: Vector2(13, 11), WallKind.LOCKER: Vector2(16, 10), WallKind.CHEST: Vector2(12, 9),
 	WallKind.GATE_SWITCH: Vector2(5, 4), WallKind.HOOK: Vector2(3.4, 3.4), WallKind.HOOK_QUAD: Vector2(3.4, 3.4),
 	WallKind.POLE: Vector2(2.4, 2.4), WallKind.WINDOW: Vector2(16, 8), WallKind.FENCE_VAULT: Vector2(16, 8),
 	WallKind.PALLET: Vector2(24, 8)}
@@ -93,7 +93,7 @@ static func free_piece(kind: int, position: Vector2, rotation: float, size := Ve
 		return piece
 	# The cells whose middle its body covers, and the one its own middle is in.
 	var on: Array[Vector2i] = [cell]
-	var far := ceili(half.length() / Rules.CELL_SIZE)
+	var far := ceili(half.length() / Rules.CELL_SIZE) if kind != WallKind.CHEST else 0 # (a chest is one cell, each counts as one)
 	for y in range(cell.y - far, cell.y + far + 1):
 		for x in range(cell.x - far, cell.x + far + 1):
 			var other := Vector2i(x, y)
@@ -143,6 +143,8 @@ static func _object_piece(world: WorldMap, cell: Vector2i, kind: int, seen: Dict
 				half = Vector2(7, 10)
 			# Its back against the wall behind it: deeper than its cells, it stands
 			# out a little into the room.
+			position += Vector2(facing) * (half.y - Rules.CELL_SIZE / 2.0)
+		WallKind.CHEST:
 			position += Vector2(facing) * (half.y - Rules.CELL_SIZE / 2.0)
 		WallKind.HOOK: # its arm toward the side a mouse is hung on, or two arms
 			var sides := world.hook_sides(cell)
@@ -322,7 +324,8 @@ static func _component(world: WorldMap, cell: Vector2i, kind: int, seen: Diction
 
 
 ## The way a thing faces: toward the side with the most open floor around it
-## (a locker's door, a hook's arm, a generator's controls away from the wall).
+## (a locker's door, a hook's arm, a generator's controls away from the wall). A chest has
+## a wall behind it wherever there is one beside it.
 static func _facing(world: WorldMap, rect: Rect2i) -> Vector2i:
 	var best := Vector2i.DOWN
 	var best_open := -1
@@ -334,6 +337,9 @@ static func _facing(world: WorldMap, rect: Rect2i) -> Vector2i:
 				if direction.y != 0 else Vector2i(rect.end.x if direction == Vector2i.RIGHT else rect.position.x - 1, rect.position.y + k)
 			if world.is_open_floor(edge):
 				open += 1
+		if world.kind_at(rect.position) == WallKind.CHEST and MapGenerator.is_inside(rect.position - direction):
+			var behind := world.kind_at(rect.position - direction)
+			open = open * 2 + (1 if WallKind.is_support(behind) and behind != WallKind.LOCKER else 0)
 		if open > best_open:
 			best_open = open
 			best = direction

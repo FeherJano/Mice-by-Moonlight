@@ -21,7 +21,7 @@ const RAYS := 120 ## Of a light: where they end is what it shines on.
 const SHINE_TIME := 1500 ## Microseconds a step for new lights (_shine()).
 const INTO_WALLS := 7.0 ## Pixels the light goes into what stops it: its near side is lit.
 const SIDE := 16.0 ## Pixels of a frame of the sheet.
-const REACH := 470.0 ## Pixels from the middle of the view: further away nothing moves.
+const REACH := 890.0 ## Pixels from the middle of the view: further away nothing moves.
 const APART := 9.0 * Rules.CELL_SIZE ## Between two things on the walls.
 const PER_WALL := 0.6 ## How likely a place on a wall is used, if there is nothing near.
 const SHUTTERS := 0.4 ## Of the windows.
@@ -84,6 +84,7 @@ class Thing extends RefCounted:
 	var turn := 0.0 ## And how that is turned.
 	var piece := -1 ## The piece of WorldMap it is on,
 	var cell := Vector2i(-1, -1) ## or the cell of the wall.
+	var under := -1 ## The piece a flame or a lamp stands in: seen, its top is drawn above the fog, so the flame is as well.
 	var age := 0.0
 	var next := 0.0 ## Seconds until its next sound or spark.
 	var lit := 1.0 ## How bright it is now.
@@ -337,7 +338,7 @@ func _draw() -> void:
 
 func _draw_tops() -> void:
 	for thing in _shown:
-		if thing.on_top():
+		if thing.on_top() or thing.under >= 0 and fog.enabled and fog.shows_piece(thing.under):
 			_draw_thing(_tops, thing)
 
 
@@ -546,6 +547,14 @@ static func find(of: WorldMap) -> Array[Thing]:
 			"yard":
 				if MapGenerator.building == "prison":
 					found.append(Thing.new(Kind.SEARCH, item[1]))
+	for thing in found:
+		if thing.piece < 0 and (thing.kind in [Kind.HEARTH, Kind.EMBERS, Kind.CANDLE, Kind.LANTERN] or thing.kind == Kind.LAMP and thing.sort not in ["street", "crack"]):
+			for k in of._objects.size():
+				var piece: Dictionary = of._objects[k]
+				var off: Vector2 = (thing.at - piece["position"]).rotated(-piece["rotation"]).abs() - piece["half"]
+				if maxf(off.x, off.y) < 2.0:
+					thing.under = k
+					break
 	_find_on_walls(of, ON_WALLS.get(look, ON_WALLS[""]), rng, found)
 	_find_shutters(of, rng, found)
 	_find_in_cells(of, look, rng, found)

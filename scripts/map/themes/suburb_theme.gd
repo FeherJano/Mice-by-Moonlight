@@ -25,7 +25,7 @@ const TILE_MARGIN := 3 ## Empty cells kept along every tile edge.
 ## The scenes a kind of tile picks from.
 const TILE_SCENES := {
 	"fence gym": ["fence_l", "fence_pen"], "long wall": ["long_wall"], "t-l walls": ["fence_t"], "garage": ["garage"],
-	"hedge rows": ["hedges"], "pool yard": ["pool_yard"], "wheat field": ["wheat_field"], "laundry yard": ["laundry_yard"],
+	"hedge rows": ["hedges"], "pool yard": ["pool_yard"], "wheat field": ["wheat_field"], "laundry yard": ["laundry_four", "laundry_pair"],
 	"playground": ["playground"], "hill": HILLS,
 }
 const LANDMARK_SCENES := {"pool": "pool", "wheat field": "big_wheat_field", "fountain": "fountain", "log yard": "log_yard",

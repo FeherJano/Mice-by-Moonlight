@@ -593,14 +593,14 @@ def _used(sides):
 
 
 def chest(c):
-    """Bigger than a mouse but inside its cell (outline included), searched from
+    """Nearly as big as a locker (a little wider than its cell), searched from
     the front only: the side with the big brass lock."""
-    c.box(-7, -6.5, 7, 4.5, "wood", 7.0, dome=True)
-    for x in (-4.5, 4.5):
-        c.box(x - 1, -6.5, x + 1, 4.5, "metal_dark", 7.3, dome=True)   # straps over the lid
-    c.box(-7, 0.6, 7, 1.4, "wood_dark", 7.2, dome=True)          # the lid's edge
-    c.box(-2, 1, 2, 7, "hazard", 7.6)                   # the lock, sticking out in front
-    c.box(-0.6, 3.5, 0.4, 5.2, "black", 7.8)
+    c.box(-11, -8, 11, 6, "wood", 7.0, dome=True)
+    for x in (-7, 7):
+        c.box(x - 1.2, -8, x + 1.2, 6, "metal_dark", 7.3, dome=True)   # straps over the lid
+    c.box(-11, 1.2, 11, 2.2, "wood_dark", 7.2, dome=True)        # the lid's edge
+    c.box(-2.4, 1.6, 2.4, 8, "hazard", 7.6)             # the lock, sticking out in front
+    c.box(-0.6, 4.2, 0.4, 6.2, "black", 7.8)
 
 
 def car(c):
@@ -630,7 +630,7 @@ OBJECTS = {  # name: (drawing, size in pixels, cells)
     "hook_used": (_used([(0, 1)]), (20, 20)),
     "hook_double_used": (_used([(0, 1), (0, -1)]), (20, 20)),
     "hook_quad_used": (_used([(0, 1), (0, -1), (1, 0), (-1, 0)]), (20, 20)),
-    "chest": (chest, (20, 20)),
+    "chest": (chest, (28, 28)),
     "car": (car, (32, 48)),
 }
 
@@ -1057,12 +1057,12 @@ def hatch_open(c):
 
 def chest_open(c):
     """Searched: the lid flipped back, empty inside, the lock hanging open."""
-    c.box(-7, -2, 7, 4.5, "wood", 6.0, dome=True)
-    c.box(-5.5, -1, 5.5, 3.5, "black", 6.5)             # empty inside
-    c.box(-7, -7, 7, -2, "wood_dark", 3.5, dome=True)   # the open lid
-    for x in (-4.5, 4.5):
-        c.box(x - 1, -7, x + 1, -2, "metal_dark", 3.8, dome=True)
-    c.box(-2, 3.5, 2, 7, "hazard", 4.0)                 # the lock, hanging open
+    c.box(-11, -2, 11, 6, "wood", 6.0, dome=True)
+    c.box(-9, -1, 9, 4.6, "black", 6.5)                 # empty inside
+    c.box(-11, -8, 11, -2, "wood_dark", 3.5, dome=True) # the open lid
+    for x in (-7, 7):
+        c.box(x - 1.2, -8, x + 1.2, -2, "metal_dark", 3.8, dome=True)
+    c.box(-2.4, 4.4, 2.4, 8, "hazard", 4.0)             # the lock, hanging open
 
 
 def generator_done(c):
@@ -1108,7 +1108,7 @@ OBJECTS.update({
     "pole": (pole, (16, 16)),
     "hatch_closed": (hatch_closed, (16, 16)),
     "hatch_open": (hatch_open, (16, 16)),
-    "chest_open": (chest_open, (20, 20)),
+    "chest_open": (chest_open, (28, 28)),
     "generator_done": (generator_done, (32, 32)),
 })
 

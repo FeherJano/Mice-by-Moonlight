@@ -364,6 +364,9 @@ func _process(delta: float) -> void:
 	if _start_revealed and not _game_over and has_begun():
 		_match_time += delta
 	_hud.match_time = _match_time
+	var watched := _characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter
+	if watched and not _in_overview():
+		_fit_view(watched) # (the window may change, and a mouse become a cat)
 	_hud.top = _info_panel.get_rect().end.y + 8.0 if Network.test_mode else 12.0
 	_news.top = _hud.top + 64.0
 	if not me:
@@ -486,11 +489,27 @@ func apply_view() -> void:
 		var mine: bool = node == me and not _in_overview()
 		camera.enabled = mine
 		if mine:
-			camera.zoom = Vector2.ONE * (DevSettings.zoom if Network.test_mode else 2.0)
+			_fit_view(node)
 			camera.make_current()
 			camera.reset_smoothing()
 	if not _in_overview() and me:
 		_overview_camera.enabled = false
+
+
+## Zooms the camera of `character` so that all it may see fits on the screen, whatever the window's
+## shape; not nearer than 2, not in a dev test with a zoom of its own. Names stay readable.
+func _fit_view(character: PlayerCharacter) -> void:
+	var view := get_viewport().get_visible_rect().size
+	var zoom := minf(minf(view.x, view.y) / (2.0 * Rules.view_range(character.role) * Rules.CELL_SIZE), 2.0)
+	if Network.test_mode and DevSettings.zoom > 0.0:
+		zoom = DevSettings.zoom
+	(character.get_node("Camera2D") as Camera2D).zoom = Vector2.ONE * zoom
+	var name_size := Vector2.ONE * clampf(2.0 / zoom, 1.0, 1.7)
+	for node in _characters.get_children():
+		var label: Label = node.get_node("NameLabel")
+		if label.scale != name_size:
+			label.pivot_offset = Vector2(label.size.x / 2.0, label.size.y)
+			label.scale = name_size
 
 
 func set_overview(on: bool) -> void:

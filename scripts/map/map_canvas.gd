@@ -967,8 +967,14 @@ func place_against_wall(area: Rect2i, kind: int, count := 1, attempts := 60, cel
 			while row.size() < count and _wall_spot(row[-1] + along, back) \
 					and not (cells_only and _stands_freely(row[-1] + along + back)):
 				row.append(row[-1] + along)
-			if row.any(func(spot: Vector2i) -> bool: return _squeezed_at(spot, kind)):
+			if row.any(func(spot: Vector2i) -> bool: return _squeezed_at(spot, kind, back)):
 				continue
+			if kind == WallKind.CHEST: # wider than its cell
+				if [1, 2, -1, -2].any(func(step: int) -> bool: return not is_free(cell + along * step)) \
+						or is_free(cell + back + along) or is_free(cell + back - along):
+					continue
+				for step: int in [1, 2, -1, -2]:
+					touched[cell + along * step] = true
 			for spot in row:
 				set_kind(spot, kind)
 			return row.size()
@@ -976,7 +982,11 @@ func place_against_wall(area: Rect2i, kind: int, count := 1, attempts := 60, cel
 
 
 ## True if a thing of `kind` in `cell` would leave a slit beside what stands freely.
-static func _squeezed_at(cell: Vector2i, kind: int) -> bool:
+static func _squeezed_at(cell: Vector2i, kind: int, back := Vector2i.UP) -> bool:
+	if kind == WallKind.CHEST: # wider than its cell
+		var half: Vector2 = MapPieces.HALF[kind]
+		return TightGaps.squeezes(MapWalls.body_of((Vector2(cell) + Vector2(0.5, 0.5)) * Rules.CELL_SIZE - Vector2(back) * (half.y - Rules.CELL_SIZE / 2.0),
+			Vector2.UP.angle_to(Vector2(back)), half))
 	return TightGaps.squeezes(MapWalls.body_of((Vector2(cell) + Vector2(0.5, 0.5)) * Rules.CELL_SIZE, 0.0,
 		(MapPieces.HALF.get(kind, Vector2(8, 8)) as Vector2).min(Vector2(8, 8))))
 

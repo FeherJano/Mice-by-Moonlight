@@ -39,7 +39,7 @@ const STYLES := {
 	"Prison": "Rows of barred cells, showers, a canteen and an exercise yard.",
 }
 const MAPS := {
-	"Pine Hollow": "A dark forest. Always the same places: the hunter's house, a log shack with the basement under it, a row of cabins, a log yard, and a camp with tents by a lake with a jetty. Trails join them, thick woods lie between.",
+	"Pine Hollow": "A dark forest. Always the same places: the hunter's house, a log shack with the basement under it, a row of cabins, a log yard, and a camp with tents by a lake with a jetty. Trails join them; open glades lie between the woods.",
 	"Sycamore Street": "A crossroads in the suburbs. Always the same places: family houses with gardens along the streets, some with an upper floor, one with the basement, a brick shack, and a park with a playground at the corner.",
 	"Lumber Camp": "A small chase map in the forest: a shack, a hut, logs and fences to run around.",
 	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",

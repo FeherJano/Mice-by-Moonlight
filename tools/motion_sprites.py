@@ -77,16 +77,16 @@ def chest_lid(c, stage):
     """The chest with its lid from just lifted to flipped all the way back."""
     if stage >= 4:
         return kit.chest_open(c)
-    edge = (3.6, 1.2, -2.0, -3.6)[stage]                  # how far the lid still reaches
+    edge = (4.8, 1.6, -2.0, -4.0)[stage]                  # how far the lid still reaches
     lift = (8.0, 9.5, 10.0, 8.0)[stage]
-    back = (-6.5, -7.2, -8.0, -8.4)[stage]
-    c.box(-7, -2, 7, 4.5, "wood", 6.0, dome=True)
-    c.box(-5.5, -1.5, 5.5, 3.5, "black", 6.5)
-    c.box(-7, back, 7, edge, "wood", lift, dome=True)
-    for x in (-4.5, 4.5):
-        c.box(x - 1, back, x + 1, edge, "metal_dark", lift + 0.3, dome=True)
-    c.box(-7, edge - 0.9, 7, edge, "wood_dark", lift + 0.2)
-    c.box(-2, 3.5, 2, 7, "hazard", 7.0)
+    back = (-8.0, -8.8, -9.8, -10.2)[stage]
+    c.box(-11, -2, 11, 6, "wood", 6.0, dome=True)
+    c.box(-9, -1.5, 9, 4.6, "black", 6.5)
+    c.box(-11, back, 11, edge, "wood", lift, dome=True)
+    for x in (-7, 7):
+        c.box(x - 1.2, back, x + 1.2, edge, "metal_dark", lift + 0.3, dome=True)
+    c.box(-11, edge - 0.9, 11, edge, "wood_dark", lift + 0.2)
+    c.box(-2.4, 4.4, 2.4, 8, "hazard", 7.0)
 
 
 def pallet_fall(c, stage):
@@ -152,7 +152,7 @@ PARTS = {  # name: (drawing(canvas, stage), stages, side of the square frames)
     "locker_single_top": (locker_top(True), 1, 40),
     "locker_single_door_a": (locker_door(True, -1), 6, 40),
     "locker_single_door_b": (locker_door(True, 1), 6, 40),
-    "chest_lid": (chest_lid, 5, 24),
+    "chest_lid": (chest_lid, 5, 30),
     "pallet_fall": (pallet_fall, 5, 48),
     "pallet_cracked": (pallet_cracked, 2, 48),
     "gate_lever": (gate_lever, 8, 20),

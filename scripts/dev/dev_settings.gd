@@ -8,8 +8,8 @@ extends RefCounted
 static var fog := true
 ## The whole-map camera instead of the character's (Tab).
 static var overview := false
-## The character camera's zoom (the game's default is 2).
-static var zoom := 2.0
+## The character camera's zoom; 0 for the game's own (all one may see fits on the screen).
+static var zoom := 0.0
 ## Game speed (Engine.time_scale).
 static var time_scale := 1.0
 ## Every object highlight drawn as if seen, through the fog too.

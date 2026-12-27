@@ -74,6 +74,22 @@ func _map(style: String, size: int, map_seed: int) -> void:
 	_check("%s: a shack, the basement under the %s" % [name, from], from in ["shack", "house"])
 	_check("%s: the shack is as it should be" % name, _is_a_shack(grid))
 	_check("%s: big loops %s" % [name, MapGenerator.mazes], not MapGenerator.mazes.is_empty() or style == "suburb" and size == 0) # (a small suburb is all gardens)
+	var blocked := []
+	for meadow: Rect2i in MapGenerator.meadows:
+		blocked.append_array(NeighborhoodTheme.meadow_cells(meadow).filter(func(cell: Vector2i) -> bool: return grid[MapGenerator.index(cell.x, cell.y)] & WallKind.KIND_MASK != WallKind.EMPTY))
+	_check("%s: open spaces %s, nothing in the way there %s" % [name, MapGenerator.meadows, blocked.slice(0, 3)], blocked.is_empty() and (not MapGenerator.meadows.is_empty() or style == "suburb"))
+	var stuck := MapGenerator.free_pieces.filter(func(piece: Dictionary) -> bool: # (a car half in a garage)
+		if not ["sedan", "hatch", "estate", "pickup", "van", "cabrio"].has((piece.get("look", "") as String).get_slice("_", 0)):
+			return false
+		var roofed: int = piece["on"].filter(func(cell: Vector2i) -> bool: return grid[MapGenerator.index(cell.x, cell.y)] & WallKind.INDOOR != 0).size()
+		return roofed > 0 and roofed < piece["on"].size()).map(func(piece: Dictionary) -> Vector2: return piece["position"] / Rules.CELL_SIZE)
+	_check("%s: no car in a wall %s" % [name, stuck], stuck.is_empty())
+	var far := NeighborhoodTheme.emptiness(grid, MapGenerator.ground_size)
+	var barest := 0
+	for i in far.size():
+		if far[i] > far[barest]:
+			barest = i
+	_check("%s: something near everywhere, at most %.1f cells away (%s)" % [name, far[barest], Vector2i(barest % MapGenerator.ground_size.x, barest / MapGenerator.ground_size.x)], far[barest] <= (14.0 if style == "forest" else 16.5)) # (a crossroads is wider)
 	var pallets := 0
 	var tiles := MapGenerator.ground_size.x * MapGenerator.ground_size.y / 1600.0
 	pallets += counts.get(WallKind.PALLET, 0) / 3
@@ -81,6 +97,9 @@ func _map(style: String, size: int, map_seed: int) -> void:
 	var world := WorldMap.new()
 	root.add_child(world)
 	world.build(grid)
+	var loose := world._objects.filter(func(piece: Dictionary) -> bool: # (a chest shows its back to a wall)
+		return piece["kind"] == WallKind.CHEST and not piece["free"] and not WallKind.is_support(world.kind_at(piece["cells"].position - piece["facing"]))).map(func(piece: Dictionary) -> Rect2i: return piece["cells"])
+	_check("%s: the chests' backs to a wall %s" % [name, loose], loose.is_empty())
 	var gaps := TightGaps.find(world).map(func(gap: Dictionary) -> String:
 		return "%s - %s at %s, %.1f px" % [gap["a"], gap["b"], (gap["at"] / Rules.CELL_SIZE).round(), gap["wide"]])
 	_check("%s: no gap too narrow %s" % [name, gaps.slice(0, 4)], gaps.is_empty())
