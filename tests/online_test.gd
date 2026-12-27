@@ -1,7 +1,7 @@
 extends SceneTree
 ## Joining over the internet with a code (OnlineFinder), with a small server of our own in
-## the place of noray: straight from one player to the other, over the relay where that is
-## not possible, and what is said when there is no such game or no server.
+## the place of noray: straight from one player to the other, by guessing ports if either
+## has a strict router, by a door the router opened, over the relay where that is not possible, and what is said when there is no such game or no server.
 ## Run: godot --headless --path . --script tests/online_test.gd
 ## With `-- --serve` it is only the server, for two games started with
 ## --noray=127.0.0.1:18890:18891. With `-- --real` it goes to the real server instead (needs the internet; not in the suite).
@@ -18,6 +18,7 @@ class FakeNoray extends Node:
 	var udp := PacketPeerUDP.new()
 	var players: Array = [] # {line: StreamPeerTCP, text, oid, pid, address, relay: PacketPeerUDP}
 	var no_way := false # the addresses it gives out lead nowhere
+	var no_relay := false
 	var relayed := 0
 
 	func _init() -> void:
@@ -62,7 +63,7 @@ class FakeNoray extends Node:
 		elif command == "connect":
 			for pair: Array in [[player, found[0]], [found[0], player]]:
 				_say(pair[0], "connect " + ("127.0.0.1:9" if no_way and pair[0] != pair[1] else pair[1]["address"]))
-		else:
+		elif not no_relay:
 			for one: Dictionary in [player, found[0]]:
 				if one["relay"] == null:
 					one["relay"] = PacketPeerUDP.new()
@@ -104,6 +105,13 @@ func _run() -> void:
 		_server.no_way = true
 		await _join("over the relay")
 		_check("the relay had something to do (%d packets)" % _server.relayed, _server.relayed >= 4)
+		_server.no_way = false
+		_server.no_relay = true
+		await _join("the player is strict", RouterScout.Strict.NO, RouterScout.Strict.YES)
+		await _join("the host is strict", RouterScout.Strict.YES, RouterScout.Strict.NO)
+		await _join("the host is strict, the player's router easy", RouterScout.Strict.YES, -1)
+		await _join("by the door, both strict", RouterScout.Strict.YES, RouterScout.Strict.YES, true)
+		await _both_strict()
 	await _no_such_game()
 	if not real:
 		_server.tcp.stop()
@@ -128,10 +136,13 @@ func _finder() -> OnlineFinder:
 
 
 ## A host gets a code, a player joins with it, and the two can talk.
-func _join(how: String) -> void:
+## `host_is`, `player_is`: how strict their routers are said to be, -1: nothing blocks them.
+func _join(how: String, host_is := -1, player_is := -1, door := false) -> void:
 	var game := ENetMultiplayerPeer.new()
 	game.create_server(18085 + randi() % 1000, 4)
 	var host := _finder()
+	host.pretend = host_is
+	host.only_guessing = host_is >= 0
 	var codes: Array = []
 	host.code_changed.connect(func(code: String) -> void: codes.append(code))
 	host.host(game)
@@ -139,13 +150,18 @@ func _join(how: String) -> void:
 	_check("%s: the host has a code (%s)" % [how, codes], codes.size() == 1 and OnlineFinder.is_code(codes[0]))
 	if codes.is_empty() or codes[0] == "":
 		return
+	var code: String = codes[0]
+	if door: # (as if the router had opened it)
+		code = code.get_slice(".", 0) + ".s%d" % host._door_port
 	var player := _finder()
+	player.pretend = player_is
+	player.only_guessing = player_is >= 0
 	var ends: Array = []
 	player.found.connect(func(address: String, local_port: int) -> void: ends.append([address, local_port]))
 	player.not_found.connect(func(reason: String) -> void: ends.append(reason))
-	player.join(codes[0])
+	player.join(code)
 	var from := Time.get_ticks_msec()
-	await _until(func() -> bool: game.poll(); return not ends.is_empty(), 15.0)
+	await _until(func() -> bool: game.poll(); return not ends.is_empty(), 20.0)
 	_check("%s: found (%s) after %.1f s" % [how, "at another address" if not ends.is_empty() and ends[0] is Array else ends, (Time.get_ticks_msec() - from) / 1000.0],
 		not ends.is_empty() and ends[0] is Array)
 	if ends.is_empty() or ends[0] is String:
@@ -158,7 +174,44 @@ func _join(how: String) -> void:
 	guest.put_packet("squeak".to_utf8_buffer())
 	await _until(func() -> bool: game.poll(); guest.poll(); return game.get_available_packet_count() > 0, 4.0)
 	_check("%s: the host hears it" % how, game.get_available_packet_count() > 0 and game.get_packet().get_string_from_utf8() == "squeak")
+	game.set_target_peer(guest.get_unique_id())
+	var packet := PackedByteArray()
+	packet.resize(5000)
+	packet.fill(7)
+	for k in 20: # (much at once, as when a match begins)
+		game.put_packet(packet)
+	var got := [0]
+	await _until(func() -> bool:
+		game.poll()
+		guest.poll()
+		while guest.get_available_packet_count() > 0:
+			got[0] += 1 if guest.get_packet() == packet else 0
+		return got[0] == 20, 6.0)
+	_check("%s: and the player the host (%d of 20)" % [how, got[0]], got[0] == 20)
 	guest.close()
+	host.stop()
+	game.close()
+
+
+func _both_strict() -> void:
+	var game := ENetMultiplayerPeer.new()
+	game.create_server(18085 + randi() % 1000, 4)
+	var host := _finder()
+	host.pretend = RouterScout.Strict.YES
+	host.only_guessing = true
+	var codes: Array = []
+	host.code_changed.connect(func(code: String) -> void: codes.append(code))
+	host.host(game)
+	await _until(func() -> bool: game.poll(); return not codes.is_empty(), 12.0)
+	_check("a strict host says so in its code", not codes.is_empty() and codes[0].ends_with(".s"))
+	var player := _finder()
+	player.pretend = RouterScout.Strict.YES
+	player.only_guessing = true
+	var said := [""]
+	player.not_found.connect(func(reason: String) -> void: said[0] = reason)
+	player.join(codes[0])
+	await _until(func() -> bool: game.poll(); return said[0] != "", 12.0)
+	_check("both strict: it says so (%s)" % said[0], said[0] == OnlineFinder.BOTH_STRICT)
 	host.stop()
 	game.close()
 

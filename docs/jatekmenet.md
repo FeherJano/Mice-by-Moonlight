@@ -14,7 +14,7 @@ a főmenüben Play, Tutorial, Settings és Exit van; a jobb alsó sarokban a Dev
 
 ### Kódok
 
-A host a lobby tetején két kódot lát. A négyjegyű a saját hálózaton való (`LanFinder`). A "Copy the code for friends" gomb egy `MICE-` kezdetű kódot másol: azzal bárhonnan lehet csatlakozni, port továbbítás nélkül (`OnlineFinder`). Ha nincs net, vagy a közvetítő szerver nem elérhető, csak a négyjegyű él; a játék 20 mp-enként újra próbálja.
+A host a lobby tetején két kódot lát. A négyjegyű a saját hálózaton való (`LanFinder`). A "Copy the code for friends" gomb egy `MICE-` kezdetű kódot másol: azzal bárhonnan lehet csatlakozni, port továbbítás nélkül (`OnlineFinder`). A keresés 20 mp-ig is eltarthat, ha valamelyik router szigorú; ha mindkettő az, a játék megmondja, hogy így nem megy. Ha nincs net, vagy a közvetítő szerver nem elérhető, csak a négyjegyű él; a játék 20 mp-enként újra próbálja.
 
 ### Perkek és tárgy
 

@@ -23,8 +23,9 @@ Egy hálózaton:     valaki: Play > Host Lobby, a többiek: Play > Join Lobby, �
                    lobbyban látható négyjegyű kód.
 Interneten:        a házigazda a lobbyban a "Copy the code for friends" gombbal
                    kimásolja a kódot és elküldi; a többiek: Play > Join Lobby,
-                   és beillesztik. Ha nem jön létre a kapcsolat (mobilnet, céges
-                   vagy vendég wifi), próbáljátok más házigazdával.
+                   és beillesztik. A keresés 20 másodpercig is eltarthat. Ha nem
+                   sikerül, próbáljátok újra, aztán más házigazdával. Két nagyon
+                   szigorú hálózat (mobilnet, céges wifi) között nem megy.
 
 Ha a Windows tűzfal rákérdez, a házigazda engedélyezze a játékot. Mindenkinek
 ugyanaz a változat kell.
@@ -79,8 +80,9 @@ On one network:    one player: Play > Host Lobby, the others: Play > Join Lobby
                    and the four digit code shown in the lobby.
 Over the internet: the host presses "Copy the code for friends" in the lobby and
                    sends the code; the others: Play > Join Lobby, and paste it.
-                   If no connection comes about (mobile, company or guest
-                   networks), try it with another host.
+                   Looking for the game can take 20 seconds. If it fails, try
+                   again, then with another host. Two very strict networks
+                   (mobile, company) can't be joined.
 
 If Windows Firewall asks, the host has to allow the game. Everyone needs the same
 version.

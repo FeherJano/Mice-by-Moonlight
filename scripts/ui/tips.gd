@@ -45,7 +45,7 @@ const MAPS := {
 	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",
 	"Random": "A new map every time. Under \"Advanced settings\" you can set how it should be.",
 }
-const ONLINE_CODE := "Copies a code to send to your friends. With it they can join from anywhere: Play, Join Lobby, paste it. Whoever has the code can join, and players who join see each other's internet address, as in most games without a server of their own."
+const ONLINE_CODE := "Copies a code to send to your friends. With it they can join from anywhere: Play, Join Lobby, paste it. Whoever has the code can join, and players who join see each other's internet address, as in most games without a server of their own. The game may ask the host's router to open a port for it."
 const NO_ONLINE_CODE := "The server that brings players together can't be reached. The game tries again by itself. Players on the same network can still join with the short code."
 const LAN_CODE := "For players on the same network (the same router or Wi-Fi)."
 const FIRST_CAT := "Who begins as the cat. Random: anyone, bots too, picked when the match starts."
