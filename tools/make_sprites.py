@@ -1375,6 +1375,8 @@ def main():
     suburb_sprites.main(preview)
     import nature_sprites # (trees, camps, water, the ground and what covers it)
     nature_sprites.main(preview)
+    import farm_sprites # (machines, hay, fences and crops of the farm)
+    farm_sprites.main(preview)
     print("sprites written to", os.path.abspath(OUT))
 
 

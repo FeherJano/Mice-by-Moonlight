@@ -23,24 +23,29 @@ func _check(what: String, ok: bool) -> void:
 	_failed += 0 if ok else 1
 
 
-## How much of a mouse shows at several distances behind a row, and behind two.
+## How much of a mouse shows at several distances behind a row, and behind several.
 func _rows() -> void:
 	for kind: int in [WallKind.HEDGE, WallKind.TALL_HEDGE, WallKind.WHEAT, WallKind.LAUNDRY, WallKind.CURTAIN]:
 		var one := SoftWalls.new()
-		var two := SoftWalls.new()
-		for soft: SoftWalls in [one, two]:
-			for y in [200.0, 232.0] if soft == two else [200.0]:
+		var field := SoftWalls.new() # (rows of wheat)
+		for soft: SoftWalls in [one, field]:
+			for y in [200.0, 232.0, 264.0, 296.0, 328.0] if soft == field else [200.0]:
 				soft.add({"kind": kind, "a": Vector2(0, y), "b": Vector2(800, y), "dir": Vector2.RIGHT, "thickness": 16.0}, [], WallKind.height(kind))
 		var seen: Array[float] = []
 		var most: Array[float] = []
-		for behind in [14.0, 30.0, 50.0, 75.0]:
-			var got := _glimpses(one, 200.0 + behind)
+		for behind in [14.0, 50.0, 100.0, 140.0]:
+			var got := Vector2.ZERO # (on average: the scraps have fixed places, by which one row may be lucky)
+			for shift: float in [0.0, 21.0, 47.0, 66.0, 90.0, 109.0]:
+				var row := SoftWalls.new()
+				row.add({"kind": kind, "a": Vector2(0, 200 + shift), "b": Vector2(800, 200 + shift), "dir": Vector2.RIGHT, "thickness": 16.0}, [], WallKind.height(kind))
+				got += _glimpses(row, 200.0 + shift + behind, shift) / 6.0
 			seen.append(got.x)
 			most.append(got.y)
-		_check("%s: 14, 30, 50, 75 px behind, glimpsed %s of the time, showing %s" % [WallKind.name_of(kind),
+		_check("%s: 14, 50, 100, 140 px behind, glimpsed %s of the time, showing %s" % [WallKind.name_of(kind),
 			seen.map(func(x: float) -> String: return "%.0f%%" % (x * 100)), most.map(func(x: float) -> String: return "%.0f%%" % (x * 100))],
 			seen[0] > 0.7 and most[0] > 0.15 and most[0] < 0.45 and most[1] < most[0] and most[2] < most[1] and seen[2] > 0.1 and seen[3] == 0.0)
-		_check("%s: nothing behind a second one" % WallKind.name_of(kind), _glimpses(two, 252.0).x == 0.0)
+		_check("%s: less behind a second one, nothing behind the third" % WallKind.name_of(kind), _glimpses(field, 248.0).y > 0.0
+			and _glimpses(field, 248.0).y <= _glimpses(one, 248.0).y and _glimpses(field, 280.0).y <= _glimpses(one, 280.0).y and _glimpses(field, 306.0).x == 0.0)
 		_check("%s: before it, and standing in it, all shows" % WallKind.name_of(kind),
 			one.open_share(Vector2(300, 80), Vector2(320, 180), 6.4, 2) == 1.0 and one.open_share(Vector2(300, 199), Vector2(320, 260), 6.4, 2) == 1.0)
 		# The rays of the fog end where open_share() does.
@@ -63,14 +68,14 @@ func _in_a_bush() -> void:
 		and soft.open_share(Vector2(238, 100), Vector2(238, 245), 6.4, 2) < 0.5)
 
 
-func _glimpses(soft: SoftWalls, y: float) -> Vector2:
+func _glimpses(soft: SoftWalls, y: float, shift := 0.0) -> Vector2:
 	var times := 0
 	var sum := 0.0
-	for k in 400:
-		var share := soft.open_share(Vector2(200 + k, 80), Vector2(200 + k * 1.1, y), 6.4, 2)
+	for k in range(0, 400, 3):
+		var share := soft.open_share(Vector2(200 + k, 80 + shift), Vector2(200 + k * 1.1, y), 6.4, 2)
 		times += 1 if share >= SoftWalls.LEAST_SHARE else 0
 		sum += share
-	return Vector2(times, sum) / 400.0
+	return Vector2(times, sum) / 134.0
 
 
 func _supports(layout: int, seed_: int) -> void:

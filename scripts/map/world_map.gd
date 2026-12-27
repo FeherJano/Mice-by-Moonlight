@@ -1065,7 +1065,7 @@ func _prepare_walls() -> void:
 	SoftWalls.scraps_texture(0) # (made while the map loads, not at the first hedge one meets)
 	for k in _walls.size():
 		var segment: Dictionary = _walls[k]
-		var texture := SpriteBank.fill(segment["kind"])
+		var texture := SpriteBank.fill_of(segment)
 		if segment["kind"] == WallKind.RAILING and not segment["cells"].is_empty():
 			texture = _made_of(segment["cells"][0], texture, "fills/railing_%s.png")
 		segment["fill"] = texture
@@ -1080,7 +1080,9 @@ func _prepare_walls() -> void:
 				soft.add(segment, [], _tall(segment))
 		else:
 			_wall_draws.append([MapWalls.polygon(segment, 1.0, true), strip, MapWalls.uvs(segment, strip), texture, Color.WHITE])
-			if texture and not segment.has("outline"):
+			if texture and texture == SpriteBank.texture("fills/wire.png"): # (one sees the ground between the wires)
+				_wall_draws[-1].append(Color.TRANSPARENT)
+			elif texture and not segment.has("outline"):
 				var band := WallHeights.band(segment, _tall(segment))
 				segment["band"] = band
 				_wall_draws.append([band[0], band[0], MapWalls.uvs(segment, band[0]), texture, band[1]])

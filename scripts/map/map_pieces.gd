@@ -62,6 +62,14 @@ static func from_grid(world: WorldMap) -> Array:
 	for piece: Dictionary in MapGenerator.free_pieces:
 		if piece["kind"] != WallKind.PALLET: # (MatchObjects has the pallets)
 			pieces.append(piece.duplicate())
+	if not MapGenerator.wall_looks.is_empty():
+		for piece: Dictionary in pieces:
+			if piece["kind"] in VAULT_KINDS: # (a vault looks like the wall it is in; its boxes are those of the ordinary one)
+				var cell := Vector2i((piece["position"] / Rules.CELL_SIZE).floor())
+				for wall: int in [WallKind.WOOD_FENCE, WallKind.PICKET_FENCE] if piece["kind"] == WallKind.FENCE_VAULT else [WallKind.INTERIOR, WallKind.LOG_WALL, WallKind.BRICK]:
+					var look := MapGenerator.wall_look(wall, cell)
+					if look != "":
+						piece["sprite"] = "%s_%s" % [piece["base_sprite"], look]
 	return pieces
 
 

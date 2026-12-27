@@ -179,6 +179,15 @@ static func fill(kind: int) -> Texture2D:
 	return skinned("fills/%s.png" % kind_file(kind))
 
 
+## The pattern of the wall `segment` (MapWalls): that of its kind, or its own (MapGenerator.wall_looks).
+static func fill_of(segment: Dictionary) -> Texture2D:
+	if not MapGenerator.wall_looks.is_empty() and not segment["cells"].is_empty():
+		var look := MapGenerator.wall_look(segment["kind"], segment["cells"][segment["cells"].size() / 2])
+		if look != "":
+			return texture("fills/%s.png" % look)
+	return fill(segment["kind"])
+
+
 static func tile_region(mask: int) -> Rect2:
 	return Rect2((mask % 4) * TILE, (mask / 4) * TILE, TILE, TILE)
 

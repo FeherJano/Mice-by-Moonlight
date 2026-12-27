@@ -56,6 +56,9 @@ const VARIED := ["cartons", "carton", "barrel"]
 static var _varied := {} # name -> the number of its last picture on this map
 ## Houses painted in a colour outside: [Rect2i (cells, its walls included), Color].
 static var coats: Array = []
+## Walls, fences and crops drawn with a picture of their own: [Rect2i (cells), kind of wall, look]; the
+## picture is fills/<look>.png, that of a vault in them objects/<window or fence_gap>_<look>.png.
+static var wall_looks: Array = []
 static var _floor_grid := PackedByteArray() # cell -> its place in _floor_kinds
 static var _floor_kinds: Array[String] = []
 static var _floors_known := -1
@@ -70,7 +73,16 @@ static func _clear_building() -> void:
 	flats = []
 	_varied = {}
 	coats = []
+	wall_looks = []
 	_floors_known = -1
+
+
+## The look of the walls of `kind` at `cell` (wall_looks), or "".
+static func wall_look(kind: int, cell: Vector2i) -> String:
+	for look_here: Array in wall_looks:
+		if look_here[1] == kind and look_here[0].has_point(cell):
+			return look_here[2]
+	return ""
 
 
 ## The picture of the floor (or of the painted ground) at `cell`, or "".

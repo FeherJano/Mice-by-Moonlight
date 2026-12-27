@@ -3,7 +3,7 @@ extends RefCounted
 ## The walls one can push through: hedges, wheat, washing on a line, curtains,
 ## bushes (WallKind.is_soft()); and thickets, which let nobody in. One sees through them, but badly: the view ends at the
 ## first one it meets, and only up to SEE_THROUGH behind it do small scraps show of
-## what is there, fewer the further back. A second such wall ends them too.
+## what is there, fewer the further back. Every further such wall takes FURTHER off that.
 ##
 ## The scraps have fixed places on the map (_openness()), the same for every peer.
 ## Used by Sight (who sees whom: open_share()) and by FogOfWar (look() and the fog with
@@ -45,8 +45,9 @@ void vertex() {
 ## The colours of the washing.
 const CLOTHS := [Color(0.96, 0.95, 0.9), Color(0.62, 0.76, 0.92), Color(0.93, 0.62, 0.58), Color(0.95, 0.86, 0.55), Color(0.72, 0.86, 0.68)]
 ## How far behind such a wall anything shows (pixels), and where the scraps get fewer.
-const SEE_THROUGH := 64.0
-const BANDS := [0.0, 20.0, 42.0, SEE_THROUGH]
+const SEE_THROUGH := 128.0
+const BANDS := [0.0, 32.0, 76.0, SEE_THROUGH]
+const FURTHER := 44.0
 ## The share of the ground that shows in each band, and how much fog lies on it still.
 const OPEN := [0.3, 0.17, 0.08]
 const HAZE := [0.15, 0.3, 0.45]
@@ -165,7 +166,7 @@ static func _chance(seed_: int, k: int) -> float:
 static func drawings(segment: Dictionary) -> Array:
 	var kind: int = segment["kind"]
 	var dir: Vector2 = segment["dir"]
-	var texture := SpriteBank.fill(kind)
+	var texture := SpriteBank.fill_of(segment)
 	var draws: Array = []
 	for tuft: Array in tufts_of(segment):
 		var seed_ := hash(Vector2i(tuft[0].round()))
@@ -288,23 +289,28 @@ func _crossing(k: int, origin: Vector2, direction: Vector2) -> Vector2:
 
 
 ## Of all a ray crosses: x how far one sees clearly (to the far side of the first
-## wall, or DEEP into it), y how far scraps show (to the next one, or SEE_THROUGH).
+## wall, or DEEP into it), y how far scraps show (SEE_THROUGH, less behind further ones).
 static func _zone(crossings: Array) -> Vector2:
 	if crossings.is_empty():
 		return Vector2.INF
 	crossings.sort()
 	var near: float = crossings[0].x
 	var out: float = crossings[0].y
+	var zone := Vector2.INF
 	for crossing: Vector2 in crossings:
 		if crossing.x > out + JOINED:
-			if near > 0.0 or out >= RIM:
+			if zone == Vector2.INF and (near > 0.0 or out >= RIM): # (else one looks out from the rim of the first)
 				var clear := minf(out, near + DEEP)
-				return Vector2(clear, minf(clear + SEE_THROUGH, crossing.x + PARTED))
-			near = crossing.x # (one looks out from the rim of the first)
+				zone = Vector2(clear, clear + SEE_THROUGH)
+			if zone != Vector2.INF:
+				if crossing.x >= zone.y:
+					return zone
+				zone.y = maxf(zone.y - FURTHER, crossing.x + PARTED)
+			near = crossing.x
 			out = crossing.y
 		out = maxf(out, crossing.y)
-	if near <= 0.0 and out < RIM:
-		return Vector2.INF
+	if zone != Vector2.INF or near <= 0.0 and out < RIM:
+		return zone
 	var clear := minf(out, near + DEEP)
 	return Vector2(clear, clear + SEE_THROUGH)
 
