@@ -15,8 +15,10 @@
   - Nem jó: Dark Ambience Loop (CC-BY / GPL). A Sonniss GDC csomagok és a Pixabay játékban használhatók, de nem CC0: a nyers fájljaik nem kerülhetnek nyilvános repóba.
 
 ## Nagyobb ötletek
+- **Áttörhető fal:** a macska betöri, utána nyitva marad. Ez kell a Western Gymhez (most rendes fal van a helyén) és a Sandwich Gymhez (két áttörhető fal, köztük ablak; ehhez még hiányzik a rajz).
 - **Kihívások:** például "szökj meg kampó nélkül", új kinézettel jutalomként. Még nincs eldöntve, hol és milyenek legyenek; a számok már megvannak hozzá (`PlayerStats`).
-- **A pályastílusok finomítása, stílusonként:** nem csak a tárgyak adják a stílust, hanem az elrendezésük is: a szobák és folyosók kialakítása, az elágazások, hogy mi mi mellett áll. A kültéri stílusok most a kertváros tile-kiosztását használják. Amelyik elem nem illik a helyre, az menjen ki.
+- **A pályastílusok finomítása, stílusonként:** nem csak a tárgyak adják a stílust, hanem az elrendezésük is: a szobák és folyosók kialakítása, az elágazások, hogy mi mi mellett áll. Kész: kertváros, erdő. Következik a farm (szántó, búzamező, bálák; a vásár helyére lép), a mocsár, a kastély vagy dungeon és a többi, ahogy a leírásuk megvan. A havas falu és a farm még a régi tile-kiosztást használja.
+- **Barlang** (az erdőbe, később más stílusokba is): úgy viselkedik, mint egy épület (fala, teteje, több bejárata van, belül körbe lehet futni), de sziklából, szabálytalan alakkal. Belül cseppkövek, denevérek, víz, fáklya; lehet benne generátor, láda vagy a pince lejárata.
 - **További pályatípusok:** kórház (új épület az `IndoorTheme`-ben). A stílusokból később presetek készülnek. A beltéri pályák emelete még hiányzik (galéria a nagy terem fölött).
 - **Többféle macska:** eltérő magassággal és képességekkel.
 

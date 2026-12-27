@@ -12,7 +12,7 @@ Minden faltípusnak három tulajdonsága van: átjárható-e, átlátszó-e, és
 
 ## Átjárható falak (`SoftWalls`)
 
-A sövényen, búzán, kiteregetett ruhán, függönyön és bokron át lehet menni, de átlátni alig: a tiszta látás az első ilyen falnál véget ér, és mögötte fix távolságig, 4 celláig (`SoftWalls.SEE_THROUGH`) csak apró foszlányok látszanak, hátrafelé egyre kevesebb (a terület 30, 17, majd 8%-a). Egy második ilyen fal mögött már semmi. A foszlányok helye a pályán rögzített (minden gépen ugyanaz). Aki ilyen fal mögött van, abból csak a foszlányokba eső rész látszik (a köd alá rajzolódik); a `Sight.can_see()` ugyanezekből számol, és akkor látja, ha legalább 8%-a kilátszik (`SoftWalls.LEAST_SHARE`). Aki a falban vagy a bokorban áll, mindkét oldalra tisztán kilát. A nézőnél alacsonyabb ilyen fal fölött át lehet nézni, mint bármelyik alacsony fal fölött.
+A sövényen, búzán, kiteregetett ruhán, függönyön és bokron át lehet menni, de átlátni alig: a tiszta látás az első ilyen falnál véget ér, és mögötte fix távolságig, 4 celláig (`SoftWalls.SEE_THROUGH`) csak apró foszlányok látszanak, hátrafelé egyre kevesebb (a terület 30, 17, majd 8%-a). Egy második ilyen fal mögött már semmi. A foszlányok helye a pályán rögzített (minden gépen ugyanaz). Aki ilyen fal mögött van, abból csak a foszlányokba eső rész látszik (a köd alá rajzolódik); a `Sight.can_see()` ugyanezekből számol, és akkor látja, ha legalább 8%-a kilátszik (`SoftWalls.LEAST_SHARE`). Aki egy ilyen falban áll, mindkét oldalra tisztán kilát; a bokor közepéből viszont csak foszlányokban, ahogy befelé is: tisztán legfeljebb `SoftWalls.DEEP` (kb. egy cella) mélyen látni bele vagy benne, csak a legszéléről látni ki. A tüskés bozótos (`THICKET`) ugyanígy látszik át, de bemenni nem lehet. A nézőnél alacsonyabb ilyen fal fölött át lehet nézni, mint bármelyik alacsony fal fölött.
 
 ## Átlátszó, de tömör falak
 
@@ -28,7 +28,7 @@ Ahol valaki átmegy egy áthatolható falon vagy bokron, az a járás irányába
 
 ## Élővilág és apróságok
 
-A stílusok hangulatát a `MapLife` adja: tábortűz, égő hordó, gyertyák, lámpások, pislákoló neoncső, szikrázó vezeték, huzatban csapkodó spaletta, gőz és füst, forgó jelzőfény, ventilátor árnyéka, színes égősorok, körhinta, színpadi fények, a börtönudvar pásztázó fénye, hóesés, pelyva, konfetti, pernye. Mind csak látvány és halk hang: nincs teste, nem megy át a hálózaton, a botok és a szabályok nem tudnak róla. A helyüket a pálya adja (`ON_THINGS`: melyik nagy tárgyon mi van, `ON_WALLS`: mi lóg a falakon), vagy a téma kéri (`MapGenerator.decor`). Csak az kerülhet egy helyre, ami oda való: hideg fényű neoncső az épületpályákon van, elszakadt vezeték a raktárban, a garázsban és a roncstelepen. A farmon tyúkok, a barlangban denevérek is élnek (`Critter`); havas pályán nincs béka, tücsök, lepke.
+A stílusok hangulatát a `MapLife` adja: tábortűz, égő hordó, gyertyák, lámpások, pislákoló neoncső, szikrázó vezeték, huzatban csapkodó spaletta, gőz és füst, forgó jelzőfény, ventilátor árnyéka, színes égősorok, körhinta, színpadi fények, a börtönudvar pásztázó fénye, hóesés, pelyva, konfetti, pernye. Mind csak látvány és halk hang: nincs teste, nem megy át a hálózaton, a botok és a szabályok nem tudnak róla. A helyüket a pálya adja (`ON_THINGS`: melyik nagy tárgyon mi van, `ON_WALLS`: mi lóg a falakon), vagy a téma kéri (`MapGenerator.decor`). A lámpák, a tűz és a kandalló fényt vetnek a földre, amit a falak elvágnak: a tűz szabálytalanul pulzál, a lámpa lehet stabil, vibráló vagy zárlatos. Csak az kerülhet egy helyre, ami oda való: hideg fényű neoncső az épületpályákon van, elszakadt vezeték a raktárban, a garázsban és a roncstelepen. A farmon tyúkok, a barlangban denevérek is élnek (`Critter`); havas pályán nincs béka, tücsök, lepke.
 
 Minden pályán élnek apróságok (`Ambience`, `Critter`): csipegető madarak, békák és vízgyűrűk a tónál, tücskök és szentjánosbogarak a sövénynél, hulló levelek és néha egy bagoly a fáknál, molyok az oszlopoknál, legyek a kampóknál, hangyák, bogarak, pókok és csöpögés a házakban, papírlapok az úton, időnként széllökés. Csak díszítés: nincs testük, nem takarnak, a botok és a szabályok nem tudnak róluk, a hálózaton nem mennek át. A köd alatt vannak (a bagoly szeme csak akkor látszik, ha a fája is), és csak attól ijednek meg, akit az adott gép lát, így rejtőzőt nem árulnak el. A hangjuk halk és csak közelről hallatszik; a Settings / World sounds kapcsolóval halkítható vagy kikapcsolható.
 
@@ -56,7 +56,8 @@ Minden pályán élnek apróságok (`Ambience`, `Critter`): csipegető madarak, 
 | magas sövény | igen | foszlányokban | 3 |
 | búza | igen | foszlányokban | 2 |
 | kiteregetett ruha | igen | foszlányokban | 2 |
-| bokor, veteményes | igen | foszlányokban | 1 |
+| bokor | igen | foszlányokban | 2 |
+| tüskés bozótos | nem | foszlányokban | 2 |
 | függöny (ajtóban, szobában) | igen | foszlányokban | 3 |
 | léckerítés | nem | igen | 1 |
 | üveg (emeleti ablakok) | nem | igen | 3 |
@@ -77,10 +78,14 @@ Aki leesik vagy leugrik valahonnan, a földet érés után megtántorodik, és a
 
 ## Pályák: presetek
 
-A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Két preset van játékban (`MapLayouts.LAYOUTS`), mindkettő állandó: aki betölti, mindig szinte ugyanazt a pályát kapja, és meg lehet tanulni, hol vannak a vaultok, a raklapok és a szekrények. Minden tile mindig ugyanolyan fajta darabot kap; meccsről meccsre csak az változik, hogy a fajtán belül melyik változat kerül oda és merre néz, plusz néhány fa és bokor körülötte. A generátorok és a kampók csak a darabokban megjelölt helyekre kerülhetnek (`%` és `^` a stampekben), véletlenül, de egyenletesen szétszórva (mindig a már kiválasztottaktól legtávolabbi néhány közül választ), így nincs több generátor egymás mellett. A ládák, a hatch és a kapuk helye véletlen.
+A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Két preset van játékban (`MapLayouts.LAYOUTS`), mindkettő állandó hely: az utcák, házak, táborok, fák, vaultok és raklapok minden meccsen ugyanott vannak, így meg lehet tanulni őket. Csak a generátorok (a házakban és a stégen álló kivételével), a kampók, a ládák, a kapuk és a hatch helye változik (`MapTheme.place_by_match()`).
 
-- **Pine Hollow** (erdő, `ForestTheme`): sötétzöld erdő, a tile-okon kerítéses "jungle gym" (vault és raklap), farönk-sorok raklappal, sziklák raklappal, viskók (gerendafal, átugorható ablak, szekrény, raklap a ház mellett), sűrű fás részek, tisztások és egy kis domb. A főépület egy kétszintes gerendaház a pálya egyik végén (generátor a kandalló mellett, raklapos ajtó, négy ablak, lépcső fel a padlásszobákba, ahol üvegablakok néznek a tisztásra); a pálya másik végén a gerenda killer shack, a sarkában a lépcső a pincébe. A darabjai pályajelenetek (`maps/pine_hollow/`, a Godot szerkesztőjében átrajzolhatók): levágott sarkú kerítések, farönk-sorok, sziklák, tó. Minden tile közepére egy jelenet kerül, véletlenül forgatva és tükrözve (`MapCanvas.open_scene()`, `MapScene.turn()`), a gerendaház és a shack a preset szerint; köré véletlen fák és bokrok.
-- **Sycamore Street** (utca, `StreetTheme`): egy kétsávos kertvárosi utca járdával és szaggatott felezővonallal, a seed szerint egyenesen átvágva a pályán vagy egy 90 fokos L kanyarral. Az út mentén házsorok: elöl kert léckerítéssel, sövénnyel, postaládával és autóval a beállón, hátul fakerítés vaulttal és raklappal, fészer vagy kerti tó; a legtöbb ház egyszintes, kettőnek van emelete (belső lépcső, üvegablakok az utcára), egynek a pincéje (a fix pince), egynek egy alagsora. Az út két oldalán egy-egy park (sövények, játszótér, padok, piknikasztal, kerítés raklappal). A kertek mögött erdősáv néhány loop-pal és kis dombokkal. Az úton kisebb-nagyobb autók (kisautó, szedán, kisbusz, teherautó). Itt nincs főépület és shack. A telkek, a park, a kertek mögötti loopok és az autók pályajelenetek (`maps/sycamore_street/`, a Godot szerkesztőjében átrajzolhatók): a telek az elejével délnek áll, a kétszintesben az `Upper` gyerek az emelet, a ház helyét a jelenet beltéri padlója (`indoor`) adja. Hogy melyik telek, park és autó hová kerül, azt a `StreetTheme.build()` írja le.
+Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rögzíti, melyik az a hely. Másik helyet a `generate(1, 0, preset, {"plan": n})` hívással lehet nézegetni.
+
+- **Pine Hollow** (`WoodlandTheme`): erdészház, mellette rönkfalú shack a pincével, középen egy sor faház, mellette farakodó, keleten sátortábor egy tó partján stéggel; ösvények kötik össze őket, köztük erdő.
+- **Sycamore Street** (`NeighborhoodTheme`): kereszteződés, az utcák mentén kilenc családi ház kertekkel, több emelettel, egy pincével, egy alagsorral, és a sarkon egy park játszótérrel.
+
+A pincék padlója mindenhol piszkos kő (`cellar_floor`, rajta por, nedves folt, repedés: `GroundCover`), állat nem él bennük. A lépcsők anyaga a házé: rönkházban sötét fa, téglaházban fa, a csarnokokban és a tűzlépcsőkön fém, középületben és a szabadban kő (`WorldMap._prepare_stairs_materials()`).
 
 ## Pályajelenetek (MapScene, a Godot szerkesztőjében)
 
@@ -103,29 +108,61 @@ A `MapCanvas.stamp_scene()` teszi rá a jelenetet az épülő pályára (visszaa
 
 A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de látványban minden a 8 égtáj egyike felé áll: a falak, a terep élei, a tárgyak és a lépcsők iránya mindig 45 fok többszöröse. A rendszer más szöget is tudna, a pályákon nem használjuk. Ezt a `tests/eight_directions_test.gd` ellenőrzi a fix és néhány véletlen pályán (`godot --headless --path . --script tests/eight_directions_test.gd`).
 
-## Véletlen pálya
+## Kertváros
 
-("Random" a menüben és a dev menüben, `SuburbTheme`): a presetektől független kertváros. Az alakja öt közül véletlen (`SHELVED_LAYOUTS`), a többi mind újonnan készül. Az épületek (nagy családi ház emelettel, shack a pincelépcsővel, kisebb házak emelettel vagy pincével) véletlen méretűek, a szobáikat a generátor osztja fel, cellákon (néha függönnyel az ajtóban vagy a szoba közepén). Minden más pályajelenet (`maps/suburb/`, a Godot szerkesztőjében átrajzolható): kerítéses loopok vaulttal és raklappal (néha téglából), hosszú fal ablakkal, garázs, sövénysorok, búzamező, teregetős udvar (ruhák több sorban), kerti medence, játszótér, kis domb; pályánként egy nagy látványelem (szökőkutas tér, közösségi medence, nagy búzamező két tisztással, játszótér vagy farönktelep); és kis tárgyak (`props/`: pad, piknikasztal, autó, postaládák, oszlopok, kukák, buszmegálló), pályánként más keverékben. A generátor ezeket véletlenül tükrözi és a 8 égtáj egyike felé fordítva teszi le (átlósan: `MapScene.tilt()`; a beltéri padlósokat és a dombot csak negyedfordulatokkal). A ládahalmok, sziklák, bokrok és parkoló autók is egyenesen vagy átlósan állnak. A kampók, ládák és szekrények az átlós szabad falakhoz is odasimulnak (`MapCanvas.place_by_free_wall()`), az ablakok és raklapok előtt pedig mindig szabad hely marad (`keep_clear()`).
+(`NeighborhoodTheme`; a menüben "Random" és a "Suburb" stílus.) Utcák járdával szelik át (egyenes, kanyar, elágazás, nagy pályán két párhuzamos; `MapLayouts.STREET_SHAPES`; az egész terv bármelyik irányba fordulhat, a kanyar egy darab íves út), mellettük telkek: előkert ösvénnyel és postaládával, családi ház, hátsó kert.
 
-## Kültéri stílusok
+- **Házak:** kézzel rajzolt alaprajzok (`HOUSES`), tükrözve és az utca felé fordítva: terasz, előszoba, konyha, étkező, nappali, néhol mosókonyha hátsó ajtóval vagy garázs. Van emelet (`UPPER`: hálószobák, fürdő, néhol lyukas padló, ahol le lehet ugrani) vagy pince (polcok, dobozok, mosókonyha); ha nincs emelet, a földszinten van hálószoba. Generátor az emeletre és a pincébe is kerülhet. A lépcső és a korlátja a helyiség anyagából van (fa, kő, fém), a ház falai kívülről többféle színűek (`MapGenerator` "coats").
+- **Kertek:** kutyaház, fészer, pavilon, játszótér, különálló garázs, amelytől felhajtó megy az útig; fehér kerítések, sövények, kis fák, letaposható virág- és zöldségágyások.
+- **Burkolatok:** a járda pályánként kőlap vagy téglaminta (`PAVEMENTS`), a felhajtó házanként beton, foltozott aszfalt, tégla, kavics vagy macskakő (`DRIVES`), hogy a kettő sose legyen egyforma. A terasz padlója a korlátig és a korlát közeiben is végigér.
+- **Lyukas emelet:** törött deszkaszél, repedések, sötét mélység, és a földszinten alatta törmelék (`_around_hole()`).
+- **Parkok és loopok:** a telkek között uszoda, virágoskert, konyhakert, játszótér vagy szökőkút (a "landmark"), és a nagy loopok (lásd a Maze tile-okat). A hátsó kertekbe és ahol a nagy nem fér el, kis szabadon álló falak kerülnek vaulttal, raklappal (`GYMS`). A raklapok számát a végén `_top_up_pallets()` egészíti ki.
+- Mindez lehetőség, nem kötelező: hogy hol mi van, minden pályán újra eldől.
+- A dobozokból, ládákból és hordókból több rajz van (`HEAPS` a `tools/suburb_sprites.py`-ban): a pálya csak annyit kér, hogy `cartons`, `carton` vagy `barrel`, a `MapGenerator.add_thing()` választ közülük, egymás után sosem kétszer ugyanazt.
+- A tárgyak képei a `tools/suburb_sprites.py`-ban; új tárgy: egy sor ott, a helye a témában (`MapGenerator.add_thing()`).
 
-(`StyleTheme`; a menüben "Random", "Setting: Outdoor" és a "Style" beállítás. "Any": bármelyik, a kertvárost is beleértve.) Az alakjuk és a tile-jaik kiosztása olyan, mint a kertvárosé, de mindnek saját földje, fái, falai, tárgyai, sziklafala és szerkezetei vannak. A szabályok ugyanazokat a falfajtákat látják: egy sátor vagy egy stand "shed", egy traktor "car". A pályák indexe -30-tól -34-ig (`MapLayouts.STYLED`), a dev menüben is ott vannak.
+## Maze tile-ok
 
-| Stílus | Ami csak ott van |
-|---|---|
-| Snowy village | rönkházak, jégkunyhók, hóerőd, befagyott tavak, hóemberek, szánok, hókotró, behavazott autók |
-| Summer camp | faházak, sátrak, tábortűz ülőrönkökkel (minden táborban van), kenuk, piknikasztalok, barlang két teremmel |
-| Farm | pajta, istálló bokszokkal, szántóföld kukoricasorokkal és madárijesztővel, tökföld, tyúkudvar, traktor, kombájn, szénásszekér |
-| Fair | standok sorokban, színpad (domb) a padsorok előtt, körhinta, büfékocsi, lufik, zászlófüzérek |
-| Junkyard | roncsok és bálázott autók sorai, daru, busz, gumi- és hulladékhalmok, égő olajoshordó |
+(`MazeTiles`, `scripts/map/themes/maze_tiles.gd`; a kertvárosban és az erdőben.) A nagy loopok a DBD tile-jait követik, a felhasználó rajzai után; 2 méter ott 3 1/3 cella nálunk, a raklapok rése mindig három cella. Húsz van: Long és Short Wall Gym, ezek három Impostor változata, a két 4-Lane Walls, T-L Walls, Pallet Gym, Trash Pile Gym, a két Labyrinth (Wolfpack, Lone Wolf), a két Locker Gym, Double Window Gym, a két Variant Gym (Y és C), a két Small-Wall Gym és a Western Gym (az áttörhető fala itt rendes fal).
 
-- Minden kültéri pályán van beltéri rész is: a nagy épület, a shack a pincével, a kis házak, a barlang, az istálló.
-- A tile-okat kitaposott utak kötik össze. Az összetettebb szerkezetek ASCII-rajzok a `PLANS`-ban (véletlenül tükrözve és negyedfordulatokkal).
-- Új stílus: egy sor a `STYLES`-ban, a képei a `tools/outdoor_sprites.py`-ban, a neve a `MatchSetup.OPTIONS`-ban, a leírása a `Tips.STYLES`-ban, az apróságai a `MapLife` tábláiban.
+- Minden tile négyfelé fordulhat, tükröződhet, és 40% eséllyel (`SLANTED_GYMS`) 45 fokban áll. Falaik deszkából vagy téglából, az erdőben rönkből vannak. Egy fajta addig nem ismétlődik, amíg a többi sorra nem került.
+- A rajzokon jelölt helyekre szekrény és hook mindig kerül, generátor csak néha (`GENERATORS_IN_LOOPS`: pályánként legfeljebb három).
+- A kicsi kertvárosban nem mindig van hely nagy loopnak.
+
+## Erdő
+
+(`WoodlandTheme`; "Forest" stílus, index -35.) A kertváros eszközeire épül, de utcák helyett kitaposott ösvények kötnek össze tisztásokat, minden mást fák töltenek ki.
+
+- **Tábor:** sátrak vagy faházak a tábortűz körül, vagy faházak egy sorban, ülőrönkökkel és fáklyákkal. Ha a pálya szélén van, mellette tó lehet: a víz a pálya szélén túl is folytatódik, stég nyúlik be rajta (állhat rajta generátor), mellette csónakok, kenuk, sás és tavirózsa.
+- **Erdészház**: egy vadász lakja. Nagy terem kandallóval, medvebőrrel, rönkasztallal, puskákkal és agancsokkal, egy műhely kifeszített bőrrel, egy szoba szőrmés ággyal, majdnem négyzet alaprajzon, tornáccal; konyha és modern holmi nincs benne.
+- **Shack** rönkfallal (lásd a Szinteket), **maze tile-ok** a tisztásokon, **farakodó** egymás mellé halmozott rönkökkel, tüzifatárolóval és favágó tönkkel, **útjelző táblák**, dombok, sziklák, bozótos, kidőlt és feldarabolt fák, és ugyanazok a szabadon álló loopok, mint a kertvárosban.
+- **Fák:** tölgy, juhar, fűz, fenyő, nyír és kiszáradt fa, több méretben, fajtánként ligetekben. A kiszáradt fa ágai (és az utcai lámpa karja) a karakterek fölé rajzolódnak, alá lehet sétálni, csak a törzse áll útban. **Bokrok:** ötféle, kicsik (2-4 cella), és nagyjából harmaduk áthatolhatatlan tüskés bozótos. A képeik a `tools/nature_sprites.py`-ban.
+
+## Talaj és víz
+
+- **Talaj (`MapGround`):** fű, avar és föld foltokban keverve, az arányuk stílusonként más (`LOOKS`); az ösvények "trail" fajtájú padlók.
+- **Aljnövényzet (`GroundCover`):** fűcsomók, levelek, ágak, virágok, kavicsok, gombák, páfrányok. Csak látvány.
+- **Víz (`MapWater`):** a parton világos, beljebb sötét, mozgó hullámokkal és partmenti habbal.
+
+## Többi kültéri stílus
+
+(`StyleTheme`; a tile-jaik kiosztása még a régi kertvárosé, `SuburbTheme`.) Saját földjük, fáik, falaik, tárgyaik, sziklafaluk és szerkezeteik vannak. A szabályok ugyanazokat a falfajtákat látják: egy sátor vagy egy stand "shed", egy traktor "car". Az indexük -30-tól -35-ig (`MapLayouts.STYLED`).
+
+| Stílus | Ami csak ott van | A lobbyban |
+|---|---|---|
+| Snowy village | rönkházak, jégkunyhók, hóerőd, befagyott tavak, hóemberek, szánok, hókotró, behavazott autók | igen |
+| Farm | pajta, istálló bokszokkal, szántóföld kukoricasorokkal és madárijesztővel, tökföld, tyúkudvar, traktor, kombájn, szénásszekér | igen |
+| Summer camp | faházak, sátrak, tábortűz ülőrönkökkel (minden táborban van), kenuk, piknikasztalok, barlang két teremmel | nem |
+| Fair | standok sorokban, színpad (domb) a padsorok előtt, körhinta, büfékocsi, lufik, zászlófüzérek | nem |
+| Junkyard | roncsok és bálázott autók sorai, daru, busz, gumi- és hulladékhalmok, égő olajoshordó | nem |
+
+- A lobby választéka a `MapGenerator.OUTDOOR_STYLES` és `INDOOR_STYLES`; az "Any" is csak ezekből húz. A többi stílus a dev menüből indítható.
+- Minden kültéri pályán van beltéri rész is.
+- Új stílus: egy sor a `STYLES`-ban ("theme", ha saját pályaépítője van), a képei a `tools/outdoor_sprites.py`-ban, a neve az `OUTDOOR_STYLES`-ban és a `MatchSetup.OPTIONS`-ban, a leírása a `Tips.STYLES`-ban, az apróságai a `MapLife` tábláiban.
 
 ## Beltéri pályák
 
-(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). Az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
+(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). Az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van, a lobbyban négy (raktár, labor, iskola, börtön: `MapGenerator.INDOOR_STYLES`) (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
 
 | Épület | Helyiségek | Nagy terem |
 |---|---|---|
@@ -146,9 +183,13 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 
 Ha egy alaprajzban a lépcső egy cellányira fut egy faltól, a játék a falhoz csúsztatja (`MapCanvas.place_stairs()`): ott a fal a korlátja, a korlát csak a szabad oldalán van. A korlát a saját vonalában (a lépcső mentén és a lezárt végén) eléri a falat, oldalra viszont nem nyúlik bele, és a fal sem nyúlik a korlát felé. Lépcső nem kerülhet raklaprés mellé (a helye kitakarítása elvágná a rés végét). A tartalék pincelépcső (ha egyik épület sem kapott pincét) lent mindig kap helyet a vége előtt, nem ér egyenesen a pince falába.
 
+## Elosztás
+
+A generátorok és a kampók nagyjából egyenletesen kerülnek le (`MapTheme._scatter()`): mindegyik a már lerakottaktól legtávolabbi három hely egyikére. Ez irányelv, nem szigorú szabály. A dombon vagy épületben álló is számít.
+
 ## Szintek: pince és emeletek
 
-Minden pályán pontosan egy pince van: a shack egyik sarka közelében, a fal mentén egy lépcső vezet le (ha a shack nem fér el, egy nyílt tile-on egy egyenes). A pince elrendezése mindig ugyanaz: középen egy négyágú kampó (mind a négy oldala szabad), a két hosszú fal mellett 2-2 szekrény, az egyik végén egy láda, a sarokban a lépcső felfelé. A többi szintet a pályatípus kéri (`MapCanvas.request_level()`, `MapTheme.build_floor()`): a kertvárosban a főépületnek van emelete, a házak többségének emelete és/vagy pincéje (cellar); más pályatípus lehet egyetlen nagy épület sok lépcsővel, vagy teljesen sík a pincén kívül. A szintek ugyanabban a gridben vannak, a földszinttől jobbra, egymástól 30 cella üres sávval elválasztva (`MapGenerator.levels`), és cellára pontosan tükrözik az épületet: a lépcső mindkét szinten ugyanott van.
+Minden pályán pontosan egy pince van: a shack egyik sarka közelében, a fal mentén egy lépcső vezet le (ha a shack nem fér el, egy nyílt tile-on egy egyenes). A kertvárosban és az erdőben is minden pályán áll egy shack (`NeighborhoodTheme._shack()`, alaprajza a felhasználó rajza szerint `MazeTiles.SHACK`: egy szoba két ajtóval, az egyikben raklap két dobozhalom között, egy ablak, két szekrény, az egyik a sarokban ferdén; a közepén generátor állhat); a pince nagyobb eséllyel (`SHACK_BASEMENT`, 60%) ez alatt van, különben a főépület (egy családi ház, az erdőben az erdészház) alatt. A pince elrendezése mindig ugyanaz, a felhasználó rajza szerint (`Basement`, `scripts/map/basement.gd`): középen egy négyágú kampó (mind a négy oldala szabad), négy szekrény állandó helyen (kettő a lépcsővel szemközti sarok beugrójában, kettő a lépcső alatti kis fal mellett), egy láda a két alsó zug valamelyikében, és a sarokban a lépcső felfelé, ez az egyetlen ki- és bejárat. Az egész a földszinti lépcső irányához fordul és tükröződik. A falak tövében repedések vannak, amelyeken lüktető vörös fény szűrődik be, és mögülük néha mély nyögés hallatszik (`MapLife` "crack"). A többi szintet a pályatípus kéri (`MapCanvas.request_level()`, `MapTheme.build_floor()`): a kertvárosban a főépületnek van emelete, a házak többségének emelete és/vagy pincéje (cellar); más pályatípus lehet egyetlen nagy épület sok lépcsővel, vagy teljesen sík a pincén kívül. A szintek ugyanabban a gridben vannak, a földszinttől jobbra, egymástól 30 cella üres sávval elválasztva (`MapGenerator.levels`), és cellára pontosan tükrözik az épületet: a lépcső mindkét szinten ugyanott van.
 
 ## Lelátás és kiesés az emeletről
 

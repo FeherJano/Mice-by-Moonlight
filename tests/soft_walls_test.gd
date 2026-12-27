@@ -11,6 +11,7 @@ var _failed := 0
 
 func _init() -> void:
 	_rows()
+	_in_a_bush()
 	for pair in [[0, 1], [0, 2], [1, 3], [1, 4], [MapLayouts.TEST, 1], [MapLayouts.TUTORIAL, 1], [-1, 4], [-1, 5], [-1, 9], [-1, 24], [-1, 25], [-1, 31], [-20, 1], [-22, 1], [-23, 1]]:
 		_supports(pair[0], pair[1])
 	print("soft_walls_test: %d checks failed" % _failed)
@@ -47,6 +48,21 @@ func _rows() -> void:
 		_check("%s: the view ends at it" % WallKind.name_of(kind), zones[90].is_equal_approx(Vector2(100, 100 + SoftWalls.SEE_THROUGH)) and zones[270] == Vector2.INF)
 
 
+## From the middle of a bush one sees as badly out as in, all around; from its rim one looks out.
+func _in_a_bush() -> void:
+	var soft := SoftWalls.new()
+	soft._add_shape(Rect2(200, 200, 40, 64), 2, 0)
+	soft._add_shape(Rect2(240, 200, 40, 64), 2, 0) # (a bush is made of several rectangles)
+	var inside := Vector2(238, 230)
+	var zones := soft.look(inside, 400.0, 2, 360)
+	_check("in a bush: a little shows whichever way one looks", Array(zones).all(func(zone: Vector2) -> bool:
+		return zone.x <= SoftWalls.DEEP + 0.01 and zone.y <= SoftWalls.DEEP + SoftWalls.SEE_THROUGH + 0.01))
+	_check("in a bush: nothing of who is far off", soft.open_share(inside, Vector2(238, 400), 6.4, 2) == 0.0)
+	_check("in a bush: standing at its rim one sees out", soft.open_share(Vector2(238, 263), Vector2(238, 400), 6.4, 2) == 1.0)
+	_check("into a bush: clear at its rim, hardly behind", soft.open_share(Vector2(238, 100), Vector2(238, 208), 6.4, 2) > 0.9
+		and soft.open_share(Vector2(238, 100), Vector2(238, 245), 6.4, 2) < 0.5)
+
+
 func _glimpses(soft: SoftWalls, y: float) -> Vector2:
 	var times := 0
 	var sum := 0.0
@@ -60,7 +76,7 @@ func _glimpses(soft: SoftWalls, y: float) -> Vector2:
 func _supports(layout: int, seed_: int) -> void:
 	var grid := MapGenerator.generate(seed_, 0, layout)
 	var kind := func(cell: Vector2i) -> int: return MapGenerator.kind_in(grid, cell) if MapGenerator.is_inside(cell) else WallKind.BORDER
-	var weak := func(cell: Vector2i) -> bool: return WallKind.is_soft(kind.call(cell)) and kind.call(cell) != WallKind.BUSH or kind.call(cell) == WallKind.GLASS
+	var weak := func(cell: Vector2i) -> bool: return WallKind.is_soft(kind.call(cell)) and kind.call(cell) not in [WallKind.BUSH, WallKind.THICKET] or kind.call(cell) == WallKind.GLASS
 	var wrong: Array = []
 	var soft_cells := 0
 	var glass_cells := 0

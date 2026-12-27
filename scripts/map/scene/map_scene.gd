@@ -40,7 +40,7 @@ const KINDS := {
 	"tall hedge": WallKind.TALL_HEDGE, "curtain": WallKind.CURTAIN, "glass": WallKind.GLASS,
 	"water": WallKind.WATER, "car": WallKind.CAR, "shed": WallKind.SHED, "tree": WallKind.TREE,
 	"furniture": WallKind.FURNITURE, "rock": WallKind.ROCK, "low rock": WallKind.LOW_ROCK,
-	"log pile": WallKind.LOG_PILE, "bush": WallKind.BUSH, "exit gate": WallKind.GATE, "empty": WallKind.EMPTY,
+	"log pile": WallKind.LOG_PILE, "bush": WallKind.BUSH, "thicket": WallKind.THICKET, "exit gate": WallKind.GATE, "empty": WallKind.EMPTY,
 	"generator": WallKind.GENERATOR, "locker": WallKind.LOCKER, "chest": WallKind.CHEST, "hook": WallKind.HOOK,
 	"four-sided hook": WallKind.HOOK_QUAD, "pole": WallKind.POLE, "window": WallKind.WINDOW,
 	"fence gap": WallKind.FENCE_VAULT, "pallet": WallKind.PALLET, "gate switch": WallKind.GATE_SWITCH,

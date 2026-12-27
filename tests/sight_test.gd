@@ -15,11 +15,13 @@ const FAR_BACK := 50.5
 # expected visible
 var _cases := [
 	[WallKind.EMPTY, Rules.Role.MOUSE, 2, false, FAR_FRONT, false, FAR_BACK, true],
-	[WallKind.BUSH, Rules.Role.CAT, 2, false, FAR_FRONT, false, AT_BACK, true],
-	[WallKind.BUSH, Rules.Role.CAT, 2, false, FAR_FRONT, true, FAR_BACK, true],
-	[WallKind.BUSH, Rules.Role.CAT, 2, false, FAR_FRONT, true, AT_BACK, false],
-	[WallKind.BUSH, Rules.Role.CAT, 2, false, AT_FRONT, true, AT_BACK, true],
+	[WallKind.LOW_ROCK, Rules.Role.CAT, 2, false, FAR_FRONT, false, AT_BACK, true],
+	[WallKind.LOW_ROCK, Rules.Role.CAT, 2, false, FAR_FRONT, true, FAR_BACK, true],
 	# Close behind bushes and hedges scraps show (SoftWalls), further back nothing.
+	[WallKind.BUSH, Rules.Role.CAT, 2, false, FAR_FRONT, false, AT_BACK, true],
+	[WallKind.BUSH, Rules.Role.CAT, 2, false, FAR_FRONT, false, FAR_BACK, false],
+	[WallKind.THICKET, Rules.Role.CAT, 2, false, FAR_FRONT, false, AT_BACK, true],
+	[WallKind.THICKET, Rules.Role.CAT, 2, false, FAR_FRONT, false, FAR_BACK, false],
 	[WallKind.BUSH, Rules.Role.MOUSE, 2, true, FAR_FRONT, false, AT_BACK, true],
 	[WallKind.BUSH, Rules.Role.MOUSE, 2, true, FAR_FRONT, false, FAR_BACK, false],
 	[WallKind.LOW_ROCK, Rules.Role.CAT, 2, false, FAR_FRONT, true, AT_BACK, false],

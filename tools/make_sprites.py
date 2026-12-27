@@ -1327,7 +1327,7 @@ def main():
         fill_texture(name).save(os.path.join(OUT, "fills", file_name + ".png"))
     hill_tiles().save(os.path.join(OUT, "tiles", "hill.png"))
     hill_ramp().save(os.path.join(OUT, "objects", "hill_ramp.png"))
-    ground_detail().save(os.path.join(OUT, "ground", "grass.png"))
+    ground_detail().save(os.path.join(OUT, "ground", "grass.png")) # (nature_sprites draws better grass over it)
     os.makedirs(os.path.join(OUT, "decals"), exist_ok=True)
     blood_pool().save(os.path.join(OUT, "decals", "blood_pool.png"))
     blood_drops().save(os.path.join(OUT, "decals", "blood_drops.png"))
@@ -1371,6 +1371,10 @@ def main():
     indoor_sprites.main(preview)
     import outdoor_sprites # (the styles of the outdoor maps)
     outdoor_sprites.main(preview)
+    import suburb_sprites # (the things of the suburb, what stairs are made of)
+    suburb_sprites.main(preview)
+    import nature_sprites # (trees, camps, water, the ground and what covers it)
+    nature_sprites.main(preview)
     print("sprites written to", os.path.abspath(OUT))
 
 

@@ -36,10 +36,9 @@ func build(canvas: MapCanvas, preset: Dictionary) -> void:
 
 ## The shack and the house, with what is below and above them.
 func _stamp_buildings(canvas: MapCanvas, shack_at: Vector2i, house_at: Vector2i) -> void:
-	# The shack, its stairs down to the basement: against the basement's west
-	# wall (as against the shack's), four cells from its north wall, room to step off.
+	# The shack, its stairs down to the basement.
 	for stairs: Dictionary in canvas.stamp_scene(_scene(canvas, SHACK_SCENE), shack_at):
-		var footprint := Rect2i(MapCanvas._bounds(stairs["shape"]["rails"]).position - Vector2i(0, MapCanvas.LANDING), MapGenerator.BASEMENT_SIZE)
+		var footprint := MapCanvas.basement_footprint(stairs["shape"])
 		canvas.request_level("basement", footprint, stairs["shape"], footprint)
 	# The house, its stairs up to the floor above.
 	var house := _scene(canvas, HOUSE_SCENE)

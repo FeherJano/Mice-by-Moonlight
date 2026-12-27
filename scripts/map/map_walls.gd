@@ -102,7 +102,7 @@ static func _runs_into(world: WorldMap, cell: Vector2i) -> bool:
 ## Fits the ends of `segments` together: two walls meeting at an angle are cut along
 ## the line halfway between them, a wall running into another's side at an angle ends
 ## on that one's middle, and railings at a corner end where their lines cross. (Walls
-## at right angles need nothing: their square ends cover each other.)
+## at right angles are only drawn so, see _miter(): their square ends cover each other.)
 ## Last, the ends that stop just short of a wall or of one of `bodies` (outlines of
 ## things, pixels) reach on to it.
 static func join(segments: Array, bodies: Array = []) -> void:
@@ -133,6 +133,26 @@ static func join(segments: Array, bodies: Array = []) -> void:
 				continue
 			_fit(one, other)
 	_reach(lines, segments, bodies)
+	_miter(lines)
+
+
+const MITERED := [WallKind.BRICK, WallKind.LOG_WALL, WallKind.INTERIOR]
+
+
+## Where two walls of a kind meet at a right corner each is drawn up to the line from the corner's
+## inside to its outside ("miters": as "cuts", but only for polygon(.., drawn)).
+static func _miter(lines: Array) -> void:
+	var ends := {} # [kind, place] -> [[segment, end] ...]
+	for line: Dictionary in lines:
+		if line["kind"] in MITERED and _is_square(line["dir"]) and line["a"].distance_to(line["b"]) > 1.0:
+			for end: String in ["a", "b"]:
+				ends.get_or_add([line["kind"], Vector2i((line[end] as Vector2).round())], []).append([line, end])
+	for met: Array in ends.values():
+		if met.size() != 2 or absf(met[0][0]["dir"].dot(met[1][0]["dir"])) > 0.1:
+			continue
+		var into: Array = met.map(func(entry: Array) -> Vector2: return entry[0]["dir"] * (1.0 if entry[1] == "a" else -1.0))
+		for k in 2:
+			met[k][0].get_or_add("miters", []).append([met[k][0][met[k][1]], (into[k] - into[1 - k]).normalized(), met[k][1] == "b"])
 
 
 ## The outline of a thing's body, for join().
@@ -297,8 +317,8 @@ static func free_area(kind: int, outline: PackedVector2Array) -> Dictionary:
 	return {"kind": kind, "outline": outline, "convex": Geometry2D.decompose_polygon_in_convex(outline), "cells": cells}
 
 
-## The strip of a segment, grown by `grow` pixels all round.
-static func polygon(segment: Dictionary, grow := 0.0) -> PackedVector2Array:
+## The strip of a segment, grown by `grow` pixels all round; `drawn`: as it is drawn, see _miter().
+static func polygon(segment: Dictionary, grow := 0.0, drawn := false) -> PackedVector2Array:
 	if segment.has("outline"):
 		if grow > 0.0:
 			var grown := Geometry2D.offset_polygon(segment["outline"], grow)
@@ -316,6 +336,9 @@ static func polygon(segment: Dictionary, grow := 0.0) -> PackedVector2Array:
 	var strip := PackedVector2Array([a - normal * half, b - normal * half, b + normal * half, a + normal * half])
 	for cut: Array in segment.get("cuts", []):
 		strip = clip(strip, cut[0] - cut[1] * grow, cut[1])
+	if drawn:
+		for cut: Array in segment.get("miters", []):
+			strip = clip(strip, cut[0] - cut[1] * grow, cut[1])
 	return strip
 
 
@@ -372,7 +395,7 @@ static func _along_longest(outline: PackedVector2Array) -> Transform2D:
 ## The part of a segment's strip (or outline) inside `square` (a cell's outline),
 ## for drawing it above the fog bit by bit: several polygons, or none.
 static func part_in(segment: Dictionary, square: PackedVector2Array) -> Array[PackedVector2Array]:
-	if not segment.has("outline") and not segment.has("cuts"):
+	if not segment.has("outline") and not segment.has("cuts") and not segment.has("miters"):
 		var dir: Vector2 = segment["dir"]
 		if is_zero_approx(dir.x) or is_zero_approx(dir.y): # straight: a rectangle
 			var strip := polygon(segment)
@@ -380,7 +403,7 @@ static func part_in(segment: Dictionary, square: PackedVector2Array) -> Array[Pa
 				.intersection(Rect2(square[0], square[2] - square[0]))
 			return [PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
 				Vector2(rect.position.x, rect.end.y)])] if rect.has_area() else []
-	return Geometry2D.intersect_polygons(polygon(segment), square)
+	return Geometry2D.intersect_polygons(polygon(segment, 0.0, true), square)
 
 
 ## The collision boxes of a segment (see WorldMap.cell_boxes()): one for a line, a

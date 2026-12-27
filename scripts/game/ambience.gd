@@ -54,11 +54,12 @@ const SOUNDS := {
 	"clank": preload("res://assets/sounds/amb_clank.wav"),
 	"bell": preload("res://assets/sounds/amb_bell.wav"),
 	"tune": preload("res://assets/sounds/amb_tune.wav"),
+	"moan": preload("res://assets/sounds/amb_moan.wav"),
 }
 const FOREST_LOUDNESS := -20.0 ## dB, of the forest that goes on under everything.
 const LOUDNESS := {"chirp": -20.0, "flutter": -20.0, "croak": -18.0, "cricket": -24.0, "plop": -20.0, "drip": -20.0,
 	"buzz": -26.0, "owl": -17.0, "rustle": -24.0, "wind": -24.0, "cluck": -22.0, "fire": -20.0, "creak": -24.0, "flap": -22.0,
-	"zap": -25.0, "hiss": -28.0, "clank": -27.0, "bell": -28.0, "tune": -24.0}
+	"zap": -25.0, "hiss": -28.0, "clank": -27.0, "bell": -28.0, "tune": -24.0, "moan": -19.0}
 
 var characters: Node
 var world: WorldMap
@@ -130,6 +131,9 @@ func _process(frame: float) -> void:
 		_until_sorted = 0.4
 		_sort_out()
 	var seen := _seen()
+	for one: Array in seen: # over a flower bed
+		if world.trample(Vector2i((one[0] / Rules.CELL_SIZE).floor())):
+			say("rustle", one[0])
 	var in_view := view()
 	_shown = [[], [], []]
 	for critter in _near:
@@ -265,7 +269,7 @@ static func find(world: WorldMap) -> Array[Critter]:
 			WallKind.POLE:
 				found.append(Critter.new(Critter.Kind.MOTHS, at))
 			WallKind.HOOK, WallKind.HOOK_QUAD:
-				if rng.randf() < 0.6:
+				if rng.randf() < 0.6 and MapGenerator.level_at(NavGrid.cell_of(at))["level"] >= 0:
 					found.append(Critter.new(Critter.Kind.FLIES, at))
 	for item: Array in MapGenerator.decor:
 		var some: Array = DECOR.get(item[0], [])
@@ -313,6 +317,10 @@ static func _could_live(world: WorldMap, cell: Vector2i, places: Dictionary) -> 
 	if world.kind_at(cell) != WallKind.EMPTY:
 		return
 	var roomy := is_roomy(world, cell)
+	if MapGenerator.level_at(cell)["level"] < 0: # (nothing lives in a cellar; water drips)
+		if roomy:
+			_add(places, Critter.Kind.DRIP, center, Vector2.RIGHT)
+		return
 	if world.is_indoor(cell):
 		for corner: Vector2i in MapCanvas.DIAGONALS:
 			if WallKind.is_support(world.kind_at(cell + Vector2i(corner.x, 0))) and WallKind.is_support(world.kind_at(cell + Vector2i(0, corner.y))):
@@ -350,8 +358,7 @@ static func is_roomy(world: WorldMap, cell: Vector2i) -> bool:
 
 
 static func is_paved(cell: Vector2i) -> bool:
-	return MapGenerator.floor_at(cell) in ["paving", "concrete", "gravel", "oily"] or MapGenerator.surfaces.any(func(surface: Dictionary) -> bool:
-		return surface["kind"] in ["road", "sidewalk"] and (surface["rect"] as Rect2i).has_point(cell))
+	return MapGenerator.floor_at(cell).begins_with("drive_") or MapGenerator.floor_at(cell) in ["paving", "concrete", "gravel", "oily", "driveway", "terrace", "garden_path"] or MapGenerator.is_paved(cell)
 
 
 static func _add(places: Dictionary, kind: Critter.Kind, where: Vector2, way: Vector2) -> void:

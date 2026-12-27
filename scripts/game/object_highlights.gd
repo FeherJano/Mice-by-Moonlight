@@ -180,10 +180,10 @@ func _draw_stairs(stairs: Dictionary, on_b: bool, view: Rect2, cell: float) -> v
 		var box: Array = stairs[half]
 		var along: Vector2 = box[1]
 		var across: Vector2 = along.orthogonal() * box[2].y
-		var shade := Color(color, color.a * (0.75 if here else 0.3))
+		var shade := Color(color, color.a * (0.28 if here else 0.12))
 		for k in roundi(box[2].x * 2.0 / cell):
 			var edge: Vector2 = box[0] + offset + along * ((k + 0.75) * cell - box[2].x)
-			draw_line(edge - across, edge + across, shade, 2.0)
+			draw_line(edge - across, edge + across, shade, 1.0)
 	# The way in on this level, and where it goes.
 	var mouth: Vector2 = stairs["mouth_b" if on_b else "mouth_a"] + offset
 	var inward := Vector2(-shape["dir_b"] if on_b else shape["dir_a"])

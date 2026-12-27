@@ -68,7 +68,11 @@ var kept_clear := {}
 var touched := {}
 
 
+var match_seed := 0 ## What the map is built for (rng may follow a fixed plan: MapLayouts.LAYOUTS).
+
+
 func _init(map_seed: int) -> void:
+	match_seed = map_seed
 	rng.seed = map_seed
 	grid.resize(MapGenerator.width * MapGenerator.height) # zero filled, so all EMPTY
 
@@ -450,21 +454,9 @@ func _build_by_wall(shape: Dictionary, building: Rect2i, both: bool) -> bool:
 	return true
 
 
-## Where the basement lies under the stairs `shape` that lead to it: the outer walls
-## they run along are its walls too, and there is room to step off them.
+## Where the basement (Basement) lies under the stairs `shape` that lead to it.
 static func basement_footprint(shape: Dictionary) -> Rect2i:
-	var steps := _bounds(shape["cells"])
-	var at := Vector2i.ZERO
-	for k in 2:
-		var low := steps.position[k] - 1
-		var high := steps.end[k]
-		if shape["outline"].any(func(cell: Vector2i) -> bool: return cell[k] == low and cell[1 - k] >= steps.position[1 - k] and cell[1 - k] < steps.end[1 - k]):
-			at[k] = low
-		elif shape["outline"].any(func(cell: Vector2i) -> bool: return cell[k] == high and cell[1 - k] >= steps.position[1 - k] and cell[1 - k] < steps.end[1 - k]):
-			at[k] = high + 1 - MapGenerator.BASEMENT_SIZE[k]
-		else: # its far end away from the walls
-			at[k] = low - 1 if shape["dir_b"][k] >= 0 else high + 2 - MapGenerator.BASEMENT_SIZE[k]
-	return Rect2i(at, MapGenerator.BASEMENT_SIZE)
+	return Basement.new(shape).footprint()
 
 
 ## A straight staircase outside along one of `building`'s outer walls, a fire
@@ -849,8 +841,8 @@ static func _around_openings(a: Vector2, b: Vector2, thickness: float, openings:
 		var leave := 1.0
 		# (Half its thickness more: a wall reaches that far past its end points.)
 		for side: Array in [[from.x, way.x, opening[2] + thickness / 2.0], [from.y, way.y, 10.0]]:
-			if is_zero_approx(side[1]):
-				if absf(side[0]) > side[2]:
+			if absf(side[1]) < 0.01:
+				if absf(side[0]) > side[2] - 0.5: # (the wall across its end is only touched)
 					leave = -1.0
 				continue
 			var one: float = (-side[2] - side[0]) / side[1]
@@ -868,6 +860,7 @@ static func _around_openings(a: Vector2, b: Vector2, thickness: float, openings:
 		parts = left
 	if parts == [[0.0, 1.0]]:
 		return [[a, b]] # (whole)
+	parts = parts.filter(func(part: Array) -> bool: return (part[1] - part[0]) * a.distance_to(b) > 1.0) # (no crumbs)
 	return parts.map(func(part: Array) -> Array: return [a.lerp(b, part[0]), a.lerp(b, part[1])])
 
 
@@ -1004,7 +997,7 @@ func _wall_spot(cell: Vector2i, back: Vector2i) -> bool:
 		if is_free(cell + step) and not is_free(cell + step - back):
 			return false
 	var wall := get_kind(cell + back)
-	return is_free(cell) and not kept_clear.has(cell) and wall not in [WallKind.BORDER, WallKind.TREE, WallKind.CAR] \
+	return is_free(cell) and not kept_clear.has(cell) and wall not in [WallKind.BORDER, WallKind.TREE, WallKind.CAR, WallKind.LOCKER] \
 		and WallKind.is_support(wall) \
 		and not WallKind.is_vault(wall) and not WallKind.is_dynamic(wall) \
 		and is_free(cell - back) and is_free(cell - back * 2) and not touched.has(cell - back)
@@ -1123,7 +1116,8 @@ func _connect_regions(filler: int) -> void:
 		var labelled := _label_regions()
 		var labels: PackedInt32Array = labelled[0]
 		var sizes: Array[int] = labelled[1]
-		if sizes.size() <= 1:
+		_leave_corners(labels, sizes)
+		if sizes.filter(func(size: int) -> bool: return size > 0).size() <= 1:
 			return
 		var main := sizes.find(sizes.max())
 		# Openings that join a region to the main one, per region; else any two regions.
@@ -1162,10 +1156,29 @@ func _connect_regions(filler: int) -> void:
 	var labelled := _label_regions()
 	var labels: PackedInt32Array = labelled[0]
 	var sizes: Array[int] = labelled[1]
+	_leave_corners(labels, sizes)
 	var main := sizes.find(sizes.max())
 	for i in grid.size():
 		if labels[i] != -1 and labels[i] != main:
 			grid[i] = filler
+
+
+## The corner behind a locker that stands across it is nowhere to go: no wall is opened to it.
+func _leave_corners(labels: PackedInt32Array, sizes: Array[int]) -> void:
+	for piece: Dictionary in MapGenerator.free_pieces:
+		if piece["kind"] != WallKind.LOCKER:
+			continue
+		for on: Vector2i in piece["on"]:
+			for way: Vector2i in DIRECTIONS:
+				var cell := on + way
+				var i := MapGenerator.index(cell.x, cell.y)
+				if not MapGenerator.is_inside(cell) or labels[i] == -1 or sizes[labels[i]] > 3:
+					continue
+				var region := labels[i]
+				sizes[region] = 0
+				for k in labels.size():
+					if labels[k] == region:
+						labels[k] = -1
 
 
 ## If the wall at `cell` (and `depth - 1` more cells along `axis`) separates two

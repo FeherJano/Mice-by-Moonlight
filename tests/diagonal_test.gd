@@ -52,9 +52,10 @@ func _run() -> void:
 	for test_case in [
 		[WallKind.BRICK, false, 6.0, false],
 		[WallKind.PICKET_FENCE, true, 1.0, true],
-		[WallKind.BUSH, true, 1.0, false],
-		[WallKind.BUSH, true, 6.0, true],
-		[WallKind.BUSH, false, 1.0, true],
+		[WallKind.LOW_ROCK, true, 1.0, false],
+		[WallKind.LOW_ROCK, true, 6.0, true],
+		[WallKind.LOW_ROCK, false, 1.0, true],
+		[WallKind.BUSH, false, 6.0, false],
 	]:
 		world = _world(test_case[0], false)
 		var viewer := _mouse(world, Vector2(32.5, 48.5)) # 11 cells from the wall

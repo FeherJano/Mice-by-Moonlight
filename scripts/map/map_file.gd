@@ -57,7 +57,7 @@ static func capture(grid: PackedByteArray) -> Dictionary:
 			walls.append({"kind": wall["kind"], "a": whole[0], "b": whole[1]})
 	var pieces: Array = MapGenerator.free_pieces.map(func(piece: Dictionary) -> Dictionary:
 		return {"kind": piece["kind"], "position": piece["position"], "rotation": piece["rotation"], "size": piece["size"]} \
-			.merged({"ramps": piece["ramps"]} if piece.has("ramps") else {}))
+			.merged({"ramps": piece["ramps"]} if piece.has("ramps") else {}).merged({"look": piece["look"]} if piece.has("look") else {}))
 	var stairs: Array = []
 	for staircase: Dictionary in MapGenerator.staircases:
 		var level := MapGenerator.levels.find_custom(func(other: Dictionary) -> bool: return other["area"] == staircase["b_area"])
@@ -71,7 +71,8 @@ static func capture(grid: PackedByteArray) -> Dictionary:
 		"stairs": stairs, "levels": MapGenerator.levels.duplicate(true), "tile_shades": MapGenerator.tile_shades.duplicate(),
 		"ground_colors": MapGenerator.ground_colors.duplicate(), "surfaces": MapGenerator.surfaces.duplicate(true),
 		"building": MapGenerator.building, "floors": MapGenerator.floors.duplicate(true), "floor_marks": MapGenerator.floor_marks.duplicate(true),
-		"style": MapGenerator.style, "decor": MapGenerator.decor.duplicate(true)}
+		"style": MapGenerator.style, "decor": MapGenerator.decor.duplicate(true),
+		"flats": MapGenerator.flats.duplicate(true), "coats": MapGenerator.coats.duplicate(true)}
 
 
 ## Makes `data` the current map (MapGenerator's) and returns its grid, with the
@@ -88,7 +89,7 @@ static func build(data: Dictionary) -> PackedByteArray:
 			canvas.draw_stairs(shape, level["area"].position - level["anchor"], true)
 		MapGenerator.staircases.append(MapGenerator.staircase(shape, data["levels"][stairs["level"]]))
 	for piece: Dictionary in data["pieces"]:
-		MapGenerator.add_free_piece(canvas, piece["kind"], piece["position"], piece["rotation"], piece["size"], piece.get("ramps", 1))
+		MapGenerator.add_free_piece(canvas, piece["kind"], piece["position"], piece["rotation"], piece["size"], piece.get("ramps", 1), piece.get("look", ""))
 	var openings := openings_of(data["pieces"])
 	for wall: Dictionary in data["walls"]:
 		if wall.has("outline"):
@@ -115,6 +116,8 @@ static func use(data: Dictionary) -> void:
 		MapGenerator.floor_marks = data["floor_marks"].duplicate(true)
 	MapGenerator.style = data.get("style", "")
 	MapGenerator.decor = data.get("decor", []).duplicate(true)
+	MapGenerator.flats = data.get("flats", []).duplicate(true)
+	MapGenerator.coats = data.get("coats", []).duplicate(true)
 
 
 static func stairs_shape(stairs: Dictionary) -> Dictionary:

@@ -53,11 +53,14 @@ const STYLES := {
 		"parked": [Vector2i(3, 6), Vector2i(3, 5), Vector2i(4, 10), Vector2i(3, 4)], "trees": 0.4,
 		"lanes": [Vector2i(3, 6), Vector2i(3, 5), Vector2i(3, 6), Vector2i(3, 4)], "tall": Vector2i(3, 5),
 		"props": {Vector2i(2, 2): 2.5, Vector2i(3, 3): 0.8, Vector2i(2, 3): 1.5, Vector2i(3, 4): 1.0, Vector2i(3, 5): 1.5, "dumpster": 1.0, "logs": 1.0}},
+	# (Built by a map type of its own: WoodlandTheme.)
+	"forest": {"name": "Forest", "theme": MapGenerator.MapType.WOODLAND, "ground": [Color(0.17, 0.2, 0.135), Color(0.165, 0.2, 0.14), Color(0.175, 0.2, 0.13)],
+		"cliff": Color(0.34, 0.35, 0.33)},
 }
 const PINE_SCENES := "res://maps/pine_hollow/"
 const PINE := ["hut_a", "hut_b", "jungle_a", "jungle_b", "logs", "pond", "rocks", "clearing"]
 const WAY := 4 ## Cells: how wide the paths are.
-const MORE_PALLETS := 0.75 ## Loops added to a tile: as many pallets in all as in the suburb.
+const MORE_PALLETS := 1.0 ## Loops added to a tile: as many pallets in all as in the suburb.
 const PATH_CHANCE := 0.6 ## Of a path between two neighbouring tiles.
 
 ## Structures drawn cell by cell with the letters of MapCanvas.STAMP_KINDS (a space: nothing).

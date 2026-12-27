@@ -38,7 +38,7 @@ Csak a hibákat írja ki, a teljes naplók helyét a végén.
 
 | Mi változott | Mit érdemes futtatni |
 |---|---|
-| pálya, generátor, méretek | `tight_gaps eight_directions wall_joints soft_walls stairs_room map_file` |
+| pálya, generátor, méretek | `tight_gaps eight_directions wall_joints soft_walls stairs_room map_file outdoor` |
 | látás, köd | `sight soft_walls hill locker lookdown` |
 | tutorial, gombok | `tutorial_mouse tutorial_cat menus hints` |
 | lobby, módok | `lobby infection map_options` |
@@ -100,7 +100,7 @@ Parancssoros debug kapcsolók (a `--` után):
 | `--bot-level=SZINT` | a botok nehézsége: `easy`, `normal`, `hard` (alap) |
 | `--bot-style=STÍLUS` | a bot stílusa; egér: `balanced` (alap), `objective`, `altruist`, `chaser`; macska: `balanced` (alap), `patroller`, `hunter`, `camper` |
 | `--test=cat` / `--test=mouse` | azonnal dev teszt futást indít (macska és egér), ezt a karaktert irányítva |
-| `--map=N` | az N-edik elrendezés-preset (0-tól; -1 véletlen, -20-tól -25-ig a beltéri épületek, -30-tól -34-ig a kültéri stílusok), dev tesztben és hostként |
+| `--map=N` | az N-edik elrendezés-preset (0-tól; -1 véletlen, -20-tól -25-ig a beltéri épületek, -30-tól -35-ig a kültéri stílusok), dev tesztben és hostként |
 | `--quit-after=MP` | ennyi másodperc után kiírja az állapotot és kilép |
 
 A `--headless` kapcsolóval ablak nélkül is fut, így két botos példánnyal végig lehet tesztelni egy meccset.

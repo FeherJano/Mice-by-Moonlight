@@ -4,7 +4,8 @@
 
 Minden, ami a pályán és a karaktereken látszik, pixel art, a `tools/make_sprites.py` rajzolja (Python + Pillow + numpy, determinisztikus: `python tools/make_sprites.py [--preview MAPPA]`). Minden sprite egyszerű formákból épül fel magasság- és anyagtérképként, irányonként elforgatva, és mindig ugyanonnan (balról fentről) árnyékolva, kis palettával, sötét körvonallal és vetett árnyékkal; így a fény minden irányban egységes. Az `assets/sprites/sprites.json` írja le a lapokat; a játékban a `SpriteBank` tölti be őket.
 
-- **Talaj**: fű-textúra a pálya talajszínére színezve, fapadló beltéren, aszfalt, járdakő, gyep (64x64, ismétlődve, a világhoz igazítva).
+- **Kertváros és természet** (`things/`, a `tools/suburb_sprites.py` és a `tools/nature_sprites.py` rajzolja): tárgyanként egy kép, dél felé néz, a játék forgatja; a méretük, a tömör részük, a magasságuk a `things/things.json`-ban.
+- **Talaj**: kint fű, avar és föld keverve (`MapGround`), rajta aljnövényzet (`GroundCover`); fapadló beltéren, aszfalt, járdakő, gyep (64x64, ismétlődve, a világhoz igazítva).
 - **Beltéri pályák** (`indoor/<épület>/`, a `tools/indoor_sprites.py` rajzolja): a hat épületnek saját falai, bútorai, ablaka és egy nagy tárgya van (konténer, színes autók, szkenner, ágyak, pingpongasztal), a padlók a `ground/`-ban: beton, aszfalt, csempe, linóleum, parketta, szőnyeg, álpadló és társaik. Az alakjuk és a vastagságuk a kinti faltípusoké, csak a mintájuk más. Előnézet: `python tools/indoor_sprites.py --preview MAPPA`.
 - **Kültéri stílusok** (`outdoor/<stílus>/`, a `tools/outdoor_sprites.py` rajzolja): az öt stílusnak saját falai, fái, dombja, ablaka és 6-8 nagy tárgya van; a hitboxok az `outdoor/hitboxes.json`-ban. Az apróságok lángjai, lámpái az `ambient/life.png`-ben, a fényük a `halo.png` (`tools/ambient_sprites.py`).
 - **Falak és terep** (`tiles/`): minden fal- és tereptípusnak 16 csempéje van aszerint, merre kapcsolódik a szomszédaihoz (tégla, belső fal, gerendafal, ablak, fakerítés, léckerítés, kerítésrés, sövény, magas sövény, függöny, üveg, korlát, kijárati kapu); a terep (víz, szikla, alacsony szikla, bokor, farakás, ládák, fészer, lépcső, nyitott kijárat, határ) lekerekített szélekkel. Az átlós falak ugyanazzal a mintával, elforgatva (`fills/`).
@@ -21,9 +22,13 @@ A haladásjelzők, a lépcsők jelei, a köd, a nyomok és a zajjelek továbbra 
 
 A pálya rétegenként és 32x32 cellás darabonként külön node-okra rajzolódik (`WorldMap._make_layers()`), így ami nincs a képernyőn, az nem kerül semmibe, a sok ezer sokszög pedig textúránként egy-egy háromszögtömbként megy a videokártyára (`DrawBatch`). A köd képkockánként legfeljebb egyszer számolódik (nem fizikai lépésenként), az alacsony falak árnyékát egyszerre keresi az összes sugárhoz (`SightShapes.lower_around()`), és a hátsó, amúgy is takart búzasorokhoz nem rajzol külön ködéket. Amíg a néző egy helyben áll, a köd csak minden hatodik lépésben számolódik újra. A botok közösen, háttérszálakon tanulják meg a pályát, már a visszaszámlálás alatt (`ChaseMap.warm_up()`), és egy képkockában egyszerre csak egyikük tervez (`ChaseMap.my_turn()`). A karakterek képei a pályával együtt töltődnek be, a naplót pedig háttérszál írja, mert egy sora Windowson akár 15 ms is lehet. Mérés: `--test=mouse --scenario=perf --map=N --seed=N` (ablakkal, egyedül futtatva) kiírja a kockaidőt a legzsúfoltabb helyeken és egy öt botos meccsen.
 
+### Ajtók
+
+Az ajtónyílásokban küszöb és két ajtófélfa van (`Thresholds`): a két helyiség padlója a küszöbig ér, az választja el őket. Csak rajz, az ütközést nem érinti.
+
 ### Falsarkok és terepformák
 
-Ahol két fal ferdén találkozik, a végüket a szögfelező mentén vágja le a `MapWalls.join()` (mint egy képkeret sarkát), így egyik sem lóg túl a másikon; a korlátok a metszéspontjukban érnek véget. A sziklák, tavak és bokrok fél cellás kockákból épülnek (`MapBlocks`): a pálya csak durva körvonalat ad, a kockák ezt töltik ki szabálytalan széllel, a csempék árnyékolt, lekerekített szélével. Az ütközés és a takarás ugyanezeket a kockákat követi. Teszt: `tests/wall_joints_test.gd`.
+Ahol két fal ferdén találkozik, a végüket a szögfelező mentén vágja le a `MapWalls.join()` (mint egy képkeret sarkát), így egyik sem lóg túl a másikon (a tégla-, gerenda- és belső falak derékszögű sarkait ugyanígy rajzolja, `_miter()`; az ütközésük nem változik); a korlátok a metszéspontjukban érnek véget. A sziklák, tavak és bokrok fél cellás kockákból épülnek (`MapBlocks`): a pálya csak durva körvonalat ad, a kockák ezt töltik ki szabálytalan széllel, a csempék árnyékolt, lekerekített szélével. Az ütközés és a takarás ugyanezeket a kockákat követi. Teszt: `tests/wall_joints_test.gd`.
 
 ### Hitboxok a sprite-ok szerint
 

@@ -76,5 +76,5 @@ static func band(segment: Dictionary, height: int) -> Array:
 	if width == 0.0:
 		normal = -normal
 		width = RIM
-	return [MapWalls.clip(MapWalls.polygon(segment), segment["a"] + normal * (half - width), normal),
+	return [MapWalls.clip(MapWalls.polygon(segment, 0.0, true), segment["a"] + normal * (half - width), normal),
 		RIM_TINT if FACE[height] == 0.0 else FACE_TINT]

@@ -1,7 +1,7 @@
 class_name SoftWalls
 extends RefCounted
 ## The walls one can push through: hedges, wheat, washing on a line, curtains,
-## bushes (WallKind.is_soft()). One sees through them, but badly: the view ends at the
+## bushes (WallKind.is_soft()); and thickets, which let nobody in. One sees through them, but badly: the view ends at the
 ## first one it meets, and only up to SEE_THROUGH behind it do small scraps show of
 ## what is there, fewer the further back. A second such wall ends them too.
 ##
@@ -52,10 +52,13 @@ const OPEN := [0.3, 0.17, 0.08]
 const HAZE := [0.15, 0.3, 0.45]
 ## The scraps repeat after this many pixels.
 const SCRAPS := 128
-## One standing in such a wall pushes it aside: it hides nothing from there.
+## One standing in such a wall pushes it aside: it hides nothing from there. In a bush, which
+## is more than a line, only at its rim: from its middle one sees out as badly as in.
 const PARTED := 8.0
 ## Walls crossed this close behind each other (pixels) count as one: a corner.
 const JOINED := 10.0
+const RIM := 3.0
+const DEEP := 20.0 ## How far into a bush or thicket one sees clearly.
 const BUCKET := 128.0
 ## The least share of a character that must show through to be seen (Sight).
 const LEAST_SHARE := 0.08
@@ -220,7 +223,7 @@ static func _tuft_polygon(tuft: Array, dir: Vector2, depth: float, grow: float, 
 
 
 ## The shapes at least `height` high reaching into `area` (pixels) that hide something
-## from `origin`: not those of a wall or bush one stands in.
+## from `origin`: not those of a wall one stands in.
 func _shapes_in(area: Rect2, origin: Vector2, height: int) -> Array[int]:
 	var found: Array[int] = []
 	var parted := {}
@@ -237,8 +240,7 @@ func _shapes_in(area: Rect2, origin: Vector2, height: int) -> Array[int]:
 				if not _bounds[k].grow(1.0).intersects(area):
 					continue
 				found.append(k)
-				if _bounds[k].grow(PARTED).has_point(origin) and (_shapes[k] is Rect2 and _shapes[k].has_point(origin) \
-						or _shapes[k] is Array and Geometry2D.get_closest_point_to_segment(origin, _shapes[k][0], _shapes[k][1]).distance_to(origin) < PARTED):
+				if _bounds[k].grow(PARTED).has_point(origin) and (_shapes[k] is Array and Geometry2D.get_closest_point_to_segment(origin, _shapes[k][0], _shapes[k][1]).distance_to(origin) < PARTED):
 					parted[_wall[k]] = true
 	if parted.is_empty():
 		return found
@@ -286,17 +288,25 @@ func _crossing(k: int, origin: Vector2, direction: Vector2) -> Vector2:
 
 
 ## Of all a ray crosses: x how far one sees clearly (to the far side of the first
-## wall), y how far scraps show (to the next one, or SEE_THROUGH).
+## wall, or DEEP into it), y how far scraps show (to the next one, or SEE_THROUGH).
 static func _zone(crossings: Array) -> Vector2:
 	if crossings.is_empty():
 		return Vector2.INF
 	crossings.sort()
+	var near: float = crossings[0].x
 	var out: float = crossings[0].y
 	for crossing: Vector2 in crossings:
 		if crossing.x > out + JOINED:
-			return Vector2(out, minf(out + SEE_THROUGH, crossing.x + PARTED))
+			if near > 0.0 or out >= RIM:
+				var clear := minf(out, near + DEEP)
+				return Vector2(clear, minf(clear + SEE_THROUGH, crossing.x + PARTED))
+			near = crossing.x # (one looks out from the rim of the first)
+			out = crossing.y
 		out = maxf(out, crossing.y)
-	return Vector2(out, out + SEE_THROUGH)
+	if near <= 0.0 and out < RIM:
+		return Vector2.INF
+	var clear := minf(out, near + DEEP)
+	return Vector2(clear, clear + SEE_THROUGH)
 
 
 ## How far a viewer `height` high at `origin` sees along each of `rays` rays all around
@@ -327,6 +337,9 @@ func look(origin: Vector2, reach: float, height: int, rays: int) -> PackedVector
 			var off := angle_difference(middle, (corner - origin).angle())
 			low = minf(low, off)
 			high = maxf(high, off)
+		if item.x <= 0.0: # (all around the one who stands in it)
+			low = -PI
+			high = PI
 		for step in range(ceili((middle + low) / TAU * rays), floori((middle + high) / TAU * rays) + 1):
 			var ray := posmod(step, rays)
 			if item.x > ends[ray]:

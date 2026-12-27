@@ -29,22 +29,18 @@ const MOUSE_STYLES := {
 ## Of the options "outdoor_style" and "indoor_style" of the lobby, by their names (MatchSetup.OPTIONS).
 const STYLES := {
 	"Any": "One of them, by chance.",
-	"Suburb": "Streets, gardens, fences and brick houses.",
+	"Suburb": "Streets with cars and lamps, furnished family houses, gardens, sheds and playgrounds.",
+	"Forest": "Oaks, pines, birches and willows, thickets, a log yard, camps of tents and cabins, and often a lake with a jetty.",
 	"Snowy village": "Log cabins, igloos, a snow fort and frozen ponds. It keeps snowing.",
-	"Summer camp": "Cabins and tents around campfires, canoes and a cave to run through.",
 	"Farm": "A barn, a stable, ploughed fields of maize, machines and hay.",
-	"Fair": "Rows of stalls, a stage with benches before it, and a carousel.",
-	"Junkyard": "Rows of wrecks and pressed cars, scrap heaps, a crane and burning drums.",
 	"Warehouse": "Long rows of racks full of boxes, a loading bay and store rooms. Containers in the yard.",
-	"Parking garage": "Parked cars between concrete posts, workshops and tyres.",
 	"Laboratory": "White rooms with benches, server racks, scanners and a hall of glowing tanks. A garden with pools.",
-	"Apartment house": "Flats with bedrooms, kitchens and living rooms along carpeted corridors. Washing in the courtyard.",
 	"School": "Classrooms, a library, a canteen, a big gym and a playground.",
 	"Prison": "Rows of barred cells, showers, a canteen and an exercise yard.",
 }
 const MAPS := {
-	"Pine Hollow": "A dark forest. Always the same places: a log house with an upper floor at one end, the shack with the basement at the other, and rocks, log piles and huts between them.",
-	"Sycamore Street": "A street in the suburbs. Rows of houses with gardens and fences on both sides, two of them with an upper floor, one with the basement, and a park on either side.",
+	"Pine Hollow": "A dark forest. Always the same places: the hunter's house, a log shack with the basement under it, a row of cabins, a log yard, and a camp with tents by a lake with a jetty. Trails join them, thick woods lie between.",
+	"Sycamore Street": "A crossroads in the suburbs. Always the same places: family houses with gardens along the streets, some with an upper floor, one with the basement, a brick shack, and a park with a playground at the corner.",
 	"Lumber Camp": "A small chase map in the forest: a shack, a hut, logs and fences to run around.",
 	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",
 	"Random": "A new map every time. Under \"Advanced settings\" you can set how it should be.",

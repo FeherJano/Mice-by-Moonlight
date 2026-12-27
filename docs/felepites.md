@@ -107,6 +107,9 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `map_edge.gd` | a sziklafal a pálya szélén, beltéren az épület külső fala (shader) |
 | `map_file.gd` | egy teljes pálya adatként: mentés, betöltés, felépítés |
 | `map_generator.gd` | belépési pont: seed + pályatípus -> grid, a pálya mérete, spawn pontok |
+| `map_ground.gd` | a csupasz talaj kint: fű, avar, föld keverve (shader) |
+| `ground_cover.gd` | az aljnövényzet: fűcsomók, ágak, levelek, virágok |
+| `map_water.gd` | a víz rajza (shader), a pálya szélén túl is |
 | `map_hill.gd` | a dombok alakja, feljárója és rajza |
 | `map_layouts.gd` | elrendezés-presetek (alak, M/S/L/t/o helyek, elválasztó falak) |
 | `map_pieces.gd` | a pálya tárgyai: hol állnak, merre néznek, mekkorák |
@@ -115,6 +118,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `soft_sway.gd` | az áthatolható falak mozgása, ahol valaki átmegy |
 | `soft_walls.gd` | az áthatolható falak: sövény, búza, ruha, függöny |
 | `start_spots.gd` | hol kezdenek a karakterek |
+| `thresholds.gd` | küszöbök és ajtófélfák az ajtónyílásokban |
 | `tight_gaps.gd` | megkeresi a túl szűk réseket |
 | `wall_heights.gd` | a magasság jelzése: vetett árnyék, a falak homlokzata |
 | `wall_kind.gd` | faltípusok: átjárhatóság, átláthatóság, magasság, vault, szín |
@@ -132,15 +136,18 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `map_terrain.gd` | pályajelenet: szabad körvonalú terep |
 | `map_wall.gd` | pályajelenet: fal |
 
+A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
+
 ## Pályatípusok (`scripts/map/themes/`)
 
 | Fájl | Mire való |
 |---|---|
 | `chase_theme.gd` | a chase mód kis pályái |
-| `forest_theme.gd` | Pine Hollow |
 | `map_theme.gd` | pályatípus alaposztály |
-| `street_theme.gd` | Sycamore Street |
-| `suburb_theme.gd` | kertváros pályatípus |
+| `suburb_theme.gd` | a loopok és tile-ok, amelyekből a többi kinti téma épít |
+| `maze_tiles.gd` | a nagy loopok és a shack alaprajzai (`MazeTiles`) |
+| `neighborhood_theme.gd` | kertváros (és Sycamore Street) utcákkal, házakkal, kertekkel |
+| `woodland_theme.gd` | erdő (és Pine Hollow): táborok, tó, erdészház, farakodó |
 | `style_theme.gd` | kültéri stílusok: havas falu, tábor, farm, vásár, roncstelep |
 | `indoor_theme.gd` | beltéri pályák: raktár, garázs, labor, társasház, iskola, börtön, mind udvarral |
 | `test_theme.gd` | a Test map |
@@ -207,6 +214,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `map_options_test.gd` | a véletlen pályák beállításai |
 | `map_preview.gd` | pályák képei és statisztikái (nem teszt) |
 | `menus_test.gd` | Controls oldal, szabálykönyv, kinézetek |
+| `outdoor_test.gd` | kertváros és erdő sok seeddel: rések, elérhetőség, generátorok, berendezés (`-- suburb\|forest MÉRET SEED ...`) |
 | `sight_test.gd` | látás faltípusonként, állva és guggolva, falhoz bújva, 3 magas macskával |
 | `soft_walls_test.gd` | áthatolható falak |
 | `stairs_room_test.gd` | 4 szabad cella minden lépcső mindkét vége előtt (--script tests/stairs_room_test.gd) |
@@ -228,6 +236,8 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `import_sounds.py` | a felvett hangok és a zene kivágása az eredetikből (python, ffmpeg) |
 | `item_sprites.py` | a játékegér, a zokni és a zseblámpa képei |
 | `licenses.gd` | a kiadás LICENSES.txt fájlja |
+| `suburb_sprites.py` | a kertváros tárgyai, bútorai, autói, lépcsői (a make_sprites.py is futtatja) |
+| `nature_sprites.py` | fák, bokrok, tábori tárgyak, víz, talaj, aljnövényzet (a make_sprites.py is futtatja) |
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |

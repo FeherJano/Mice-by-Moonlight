@@ -14,9 +14,6 @@ extends RefCounted
 ##   M  main building: two M tiles side by side (or one above the other) hold it
 ##   S  the shack: a small square building with one window
 ##   L  the landmark
-## Only the t and o tiles change from match to match: the main building, the shack
-## and the landmark are always the same and in the same place on a preset, so a
-## preset is a place one gets to know.
 ## Other keys:
 ##   "walls": long dividing walls along tile edges, each [from, to] in tile corner
 ##     coordinates (a horizontal or vertical line).
@@ -27,34 +24,23 @@ extends RefCounted
 
 const TILE_SIZE := 40
 
-## The presets in play: fixed maps (see the themes). "theme" is the map type
-## (MapGenerator.MapType) that builds it; "ground" its ground shades.
+## The presets in play: fixed maps. "theme" is the map type (MapGenerator.MapType) that builds
+## it; "ground" its ground shades. "plan" is the seed of the place: streets, houses, camps, trees and
+## loops are the same in every match, so one gets to know them; only the generators, hooks,
+## chests, gates and the hatch move (MapTheme.place_by_match()). To choose another place, look at some
+## with `generate(1, 0, layout, {"plan": n})`; tests/map_preview.tscn draws maps.
 const LAYOUTS := [
 	{
 		"name": "Pine Hollow",
-		"theme": MapGenerator.MapType.FOREST,
-		"rows": [
-			"lMMrh",
-			"jfohj",
-			"rojdl",
-			"hloof",
-			"jrlSr",
-		],
-		"main_turns": 0, "main_mirror": false, "shack_turns": 2,
-		"ground": [Color(0.12, 0.16, 0.11), Color(0.13, 0.17, 0.12), Color(0.11, 0.15, 0.12)],
+		"theme": MapGenerator.MapType.WOODLAND, "style": "forest", "random": true, "plan": 8,
+		"rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"],
+		"ground": [Color(0.17, 0.2, 0.135), Color(0.165, 0.2, 0.14), Color(0.175, 0.2, 0.13)],
 		"walls": [],
 	},
 	{
 		"name": "Sycamore Street",
-		"theme": MapGenerator.MapType.STREET,
-		"rows": [
-			"ttttt",
-			"ttttt",
-			"ttttt",
-			"ttttt",
-			"ttttt",
-		],
-		"ground": [Color(0.14, 0.17, 0.13), Color(0.15, 0.18, 0.14), Color(0.14, 0.16, 0.14)],
+		"theme": MapGenerator.MapType.NEIGHBORHOOD, "random": true, "plan": 14, "landmark": "playground",
+		"rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"],
 		"walls": [],
 	},
 ]
@@ -146,6 +132,16 @@ const LARGE_SHAPES := [
 	{"name": "Outskirts", "rows": ["ttttt.", "tMoott", "tMotLt", "tootot", "ttoott", ".ttSt."],
 		"walls": [[Vector2i(2, 4), Vector2i(4, 4)]]},
 	{"name": "Long Road", "rows": ["ttMMttt", "tootoot", "tLoottt", "ttottSt", "ttttt.."]},
+]
+
+
+## The shapes of the maps with streets (NeighborhoodTheme), by size: small, medium, large.
+const STREET_SHAPES := [
+	[{"name": "Quiet Lane", "rows": ["ttt", "ttt", "ttt"]}, {"name": "Corner Lots", "rows": ["tttt", "tttt", "tttt"]}],
+	[{"name": "Elm Avenue", "rows": ["ttttt", "ttttt", "ttttt", "ttttt"]}, {"name": "Garden Row", "rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"]},
+		{"name": "Orchard Close", "rows": ["tttt", "tttt", "tttt", "tttt", "tttt"]}],
+	[{"name": "Willow Heights", "rows": ["tttttt", "tttttt", "tttttt", "tttttt", "tttttt", "tttttt"]},
+		{"name": "Long Road", "rows": ["ttttttt", "ttttttt", "ttttttt", "ttttttt", "ttttttt"]}],
 ]
 
 

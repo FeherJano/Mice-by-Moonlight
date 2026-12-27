@@ -75,6 +75,7 @@ var _scraps := PackedFloat32Array() # and how far scraps show beyond that
 ## of their own; the tops only again when there are others.
 var _tops_layer: Node2D
 var _tufts_layer: Node2D
+var _branches_layer: Node2D # bare trees and street lamps, over the characters: one walks under them
 var _shown_tops := {}
 var _shown_pieces := {}
 var _shown_version := -1
@@ -94,6 +95,13 @@ func _ready() -> void:
 	_tufts_layer.draw.connect(_draw_front_tufts)
 	_tufts_layer.material = SoftWalls.material()
 	add_child(_tufts_layer)
+	_branches_layer = Node2D.new()
+	_branches_layer.z_index = 2 # (relative: over the characters)
+	_branches_layer.draw.connect(func() -> void:
+		var world := get_tree().get_first_node_in_group(WorldMap.GROUP) as WorldMap
+		if world:
+			world.draw_branches(_branches_layer, _shown_pieces, _view_points.is_empty()))
+	add_child(_branches_layer)
 	for i in RAY_COUNT:
 		_directions.append(Vector2.from_angle(TAU * i / RAY_COUNT))
 		_rim.append(_directions[i] * FOG_FAR)
@@ -114,6 +122,7 @@ func _process(_delta: float) -> void:
 			queue_redraw()
 			_tops_layer.queue_redraw()
 			_tufts_layer.queue_redraw()
+			_branches_layer.queue_redraw()
 		return
 
 	# Our own character is drawn above the fog (see _update_character_visibility()).
@@ -252,6 +261,7 @@ func _update_tops() -> void:
 	_shown_tops = _tops.duplicate()
 	_shown_pieces = pieces
 	_tops_layer.queue_redraw()
+	_branches_layer.queue_redraw()
 
 
 func _update_character_visibility() -> void:

@@ -78,15 +78,12 @@ func build_main_building(c: MapCanvas, area: Rect2i) -> void:
 		c.request_level("upper", rect, up)
 
 
-## The shack, anywhere in its tile, with the stairs to the basement in a corner.
+## The shack (MazeTiles.SHACK), anywhere in its tile, with the stairs to the basement.
 func build_shack(c: MapCanvas, area: Rect2i) -> void:
-	var spot := c.find_spot(Vector2i(13, 13), area.grow(-6), 0)
-	if spot.has_area():
-		_building(c, spot, 2, 3, 1, 99, 99, 1)
-		if not c.has_basement():
-			var down := c.place_corner_stairs(spot, [0, 1, 2, 3], false, true)
-			if not down.is_empty():
-				c.request_level("basement", spot, down, MapCanvas.basement_footprint(down))
+	var builder := NeighborhoodTheme.new()
+	builder.layout = layout
+	if builder._shack(c, area.grow(-4), "#") and c.chance(0.5):
+		c.fill(builder._generator_places[0]["rect"], WallKind.GENERATOR)
 	_structure(c, "filler_pallet", area.grow(-TILE_MARGIN))
 	_dress(c, area.grow(-TILE_MARGIN), 1, 2)
 
@@ -267,14 +264,18 @@ func _structure(c: MapCanvas, name: String, area: Rect2i, margin := 2) -> bool:
 					child.kind = "brick"
 				elif child is MapPiece and child.kind == "fence gap":
 					child.kind = "window"
-		var before := MapGenerator.free_pieces.size()
-		c.stamp_scene(scene, spot.position)
-		_last_spot = spot
-		for piece: Dictionary in MapGenerator.free_pieces.slice(before):
-			if piece["kind"] in [WallKind.PALLET, WallKind.WINDOW, WallKind.FENCE_VAULT]:
-				c.keep_clear(piece["position"], Vector2.RIGHT.rotated(piece["rotation"]), piece["half"].x)
+		_stamp_structure(c, scene, spot)
 		return true
 	return false
+
+
+func _stamp_structure(c: MapCanvas, scene: MapScene, spot: Rect2i) -> void:
+	var before := MapGenerator.free_pieces.size()
+	c.stamp_scene(scene, spot.position)
+	_last_spot = spot
+	for piece: Dictionary in MapGenerator.free_pieces.slice(before):
+		if piece["kind"] in [WallKind.PALLET, WallKind.WINDOW, WallKind.FENCE_VAULT]:
+			c.keep_clear(piece["position"], Vector2.RIGHT.rotated(piece["rotation"]), piece["half"].x)
 
 
 func _path_of(name: String) -> String:
@@ -306,16 +307,22 @@ func _dress(c: MapCanvas, area: Rect2i, min_heaps: int, max_heaps: int) -> void:
 	for i in c.rng.randi_range(1, 2):
 		_prop(c, area)
 	_trees(c, area, c.rng.randi_range(1, 3))
-	if c.chance(0.6):
+	if c.chance(0.45):
 		_bush(c, area)
 
 
-## A bush with an uneven outline somewhere free in `area`.
+const THICKETS := 0.35 ## The share of the bushes nobody gets into.
+
+
+## A bush or a thicket with an uneven outline somewhere free in `area`.
 func _bush(c: MapCanvas, area: Rect2i) -> void:
-	var size := Vector2i(c.rng.randi_range(3, 5), c.rng.randi_range(2, 4))
+	_bush_of(c, Vector2i(c.rng.randi_range(2, 4), c.rng.randi_range(2, 3)), area, WallKind.THICKET if c.chance(THICKETS) else WallKind.BUSH)
+
+
+func _bush_of(c: MapCanvas, size: Vector2i, area: Rect2i, kind := WallKind.BUSH) -> void:
 	var spot := c.find_spot(size, area, 1)
 	if spot.has_area():
-		MapGenerator.add_free_area(c, WallKind.BUSH, _uneven(c, Rect2(spot)))
+		MapGenerator.add_free_area(c, kind, _uneven(c, Rect2(spot)))
 
 
 ## An uneven outline (pixels) filling `rect` (cells), its corners cut at 45 degrees.

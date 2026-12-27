@@ -12,7 +12,14 @@ extends Node2D
 ## what is on top of a thing, which shows above the fog together with that thing.
 
 ## The first ones are the rows of ambient/life.png (tools/ambient_sprites.py).
-enum Kind { FIRE, CANDLE, LANTERN, TUBE, WIRE, SHUTTER, PUFF, EMBERS, STEAM, BULBS, LEDS, BEACON, FAN, SPOTS, SEARCH, SCREEN, CAROUSEL, GLOW }
+enum Kind { FIRE, CANDLE, LANTERN, TUBE, WIRE, SHUTTER, PUFF, EMBERS, STEAM, BULBS, LEDS, BEACON, FAN, SPOTS, SEARCH, SCREEN, CAROUSEL, GLOW, LAMP, HEARTH }
+## Lamps of the map (MapGenerator.decor "lamp"): sort -> [radius in pixels, strength].
+const LAMPS := {"street": [150.0, 0.44], "garden": [84.0, 0.4], "room": [118.0, 0.34], "tube": [122.0, 0.36], "candle": [70.0, 0.34], "crack": [96.0, 0.5], "torch": [104.0, 0.46]}
+const CRACK := [2.0, 2.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0, 2.0, 3.0, 2.0, 1.0, 1.0, 0.0] ## A crack from the foot of a basement wall: pixels aside, pixel by pixel.
+const LIGHT_HEIGHT := 2 ## Lights shine over what is low, as a cat sees over it.
+const RAYS := 120 ## Of a light: where they end is what it shines on.
+const SHINE_TIME := 1500 ## Microseconds a step for new lights (_shine()).
+const INTO_WALLS := 7.0 ## Pixels the light goes into what stops it: its near side is lit.
 const SIDE := 16.0 ## Pixels of a frame of the sheet.
 const REACH := 470.0 ## Pixels from the middle of the view: further away nothing moves.
 const APART := 9.0 * Rules.CELL_SIZE ## Between two things on the walls.
@@ -22,7 +29,7 @@ const SHUTTERS := 0.4 ## Of the windows.
 const LIGHT := {
 	Kind.FIRE: [Color(1.0, 0.56, 0.2), 76.0, 0.42], Kind.EMBERS: [Color(1.0, 0.4, 0.16), 34.0, 0.3], Kind.CANDLE: [Color(1.0, 0.7, 0.36), 30.0, 0.26],
 	Kind.LANTERN: [Color(1.0, 0.72, 0.4), 44.0, 0.28], Kind.TUBE: [Color(0.7, 0.85, 1.0), 46.0, 0.2], Kind.WIRE: [Color(0.6, 0.8, 1.0), 42.0, 0.4],
-	Kind.BULBS: [Color(1.0, 0.76, 0.46), 52.0, 0.16], Kind.GLOW: [Color(1.0, 0.7, 0.36), 44.0, 0.24], Kind.SCREEN: [Color(0.45, 0.65, 1.0), 44.0, 0.26],
+	Kind.HEARTH: [Color(1.0, 0.52, 0.18), 128.0, 0.5], Kind.BULBS: [Color(1.0, 0.76, 0.46), 52.0, 0.16], Kind.GLOW: [Color(1.0, 0.7, 0.36), 44.0, 0.24], Kind.SCREEN: [Color(0.45, 0.65, 1.0), 44.0, 0.26],
 }
 ## Look (MapGenerator.look()) -> size of a big thing -> what is on it: [kind, where (cells from its middle)].
 const ON_THINGS := {
@@ -39,6 +46,7 @@ const ON_WALLS := {
 	"": {Kind.LANTERN: 1.0},
 	"outdoor/snow": {Kind.LANTERN: 2.0, Kind.CANDLE: 1.2},
 	"outdoor/camp": {Kind.LANTERN: 2.0, Kind.CANDLE: 0.7},
+	"outdoor/forest": {Kind.LANTERN: 1.6, Kind.CANDLE: 0.7},
 	"outdoor/farm": {Kind.LANTERN: 1.0},
 	"outdoor/fair": {Kind.LANTERN: 1.0},
 	"outdoor/junkyard": {Kind.LANTERN: 1.0, Kind.WIRE: 0.7},
@@ -57,6 +65,7 @@ const FANS := ["indoor/warehouse", "indoor/apartments", "indoor/school", "indoor
 const WEATHER := {
 	"outdoor/snow": [130, [Color(0.92, 0.95, 1.0, 0.85), Color(0.8, 0.86, 0.98, 0.6)], Vector2(9, 26), 9.0, 2.0],
 	"outdoor/camp": [14, [Color(0.86, 0.9, 0.6, 0.45)], Vector2(5, -3), 14.0, 1.0],
+	"outdoor/forest": [16, [Color(0.86, 0.9, 0.6, 0.4), Color(0.72, 0.44, 0.2, 0.6)], Vector2(6, 5), 14.0, 1.0],
 	"outdoor/farm": [22, [Color(0.88, 0.76, 0.4, 0.6), Color(0.72, 0.6, 0.32, 0.6)], Vector2(20, 5), 10.0, 1.0],
 	"outdoor/fair": [14, [Color(0.95, 0.35, 0.4, 0.7), Color(0.35, 0.8, 0.85, 0.7), Color(0.98, 0.82, 0.35, 0.7)], Vector2(7, 12), 16.0, 2.0],
 	"outdoor/junkyard": [22, [Color(0.5, 0.48, 0.46, 0.5), Color(0.34, 0.32, 0.32, 0.6)], Vector2(10, -6), 12.0, 1.0],
@@ -79,6 +88,10 @@ class Thing extends RefCounted:
 	var next := 0.0 ## Seconds until its next sound or spark.
 	var lit := 1.0 ## How bright it is now.
 	var swing := 0.0 ## Of a shutter: 0 at the wall, 1 wide open.
+	var color := Color.WHITE ## Of a lamp,
+	var sort := "" ## one of LAMPS,
+	var state := "steady" ## "steady", "faulty" (it flickers and goes out) or "sparking".
+	var shine: Array = [] ## (triangles: indices, points, uvs) What its light falls on, made when it is first near.
 
 	func _init(what: Kind, where: Vector2, toward := Vector2.DOWN) -> void:
 		kind = what
@@ -150,7 +163,10 @@ func _process(frame: float) -> void:
 		_sort_out()
 	var view := ambience.view()
 	_shown.clear()
+	var begun := Time.get_ticks_usec() # (a light costs some hundred rays: only a few a step)
 	for thing in _near:
+		if thing.shine.is_empty() and Time.get_ticks_usec() - begun < SHINE_TIME and _radius(thing) > 0.0:
+			thing.shine = _shine(thing)
 		_step(thing, delta)
 		if view.has_point(thing.at) and (not thing.on_top() or _is_seen(thing)):
 			_shown.append(thing)
@@ -184,6 +200,12 @@ func _step(thing: Thing, delta: float) -> void:
 			thing.lit = 0.86 + 0.14 * wave
 			if thing.kind == Kind.FIRE:
 				_say(thing, "fire", 1.3, 3.0)
+		Kind.HEARTH: # now flaring up, now sinking, never in the same beat
+			var slow := sin(thing.age * 1.7) * sin(thing.age * 0.61 + 1.0)
+			thing.lit = 0.82 + 0.1 * wave + 0.08 * slow + 0.05 * sin(thing.age * 23.0)
+			_say(thing, "fire", 1.3, 3.0)
+		Kind.LAMP:
+			_step_lamp(thing, delta)
 		Kind.LANTERN, Kind.GLOW:
 			thing.lit = 0.95 + 0.05 * wave
 		Kind.TUBE: # it goes out for a moment, in fits
@@ -216,6 +238,31 @@ func _step(thing: Thing, delta: float) -> void:
 				_say(thing, "creak", 1.5, 3.0)
 
 
+func _step_lamp(thing: Thing, delta: float) -> void:
+	match thing.state:
+		"steady":
+			thing.lit = 1.0 if thing.sort != "candle" else 0.96 + 0.04 * sin(thing.age * 9.0)
+		"breathing": # what is beyond the basement's walls
+			thing.lit = 0.66 + 0.26 * sin(thing.age * 1.3 + thing.at.x) + 0.08 * sin(thing.age * 5.1)
+			_say(thing, "moan", 9.0, 24.0)
+		"fire": # a torch: never in the same beat
+			thing.lit = 0.84 + 0.08 * sin(thing.age * 9.0) + 0.05 * sin(thing.age * 14.3 + 1.0) + 0.06 * sin(thing.age * 1.7) * sin(thing.age * 0.61 + 1.0)
+		"faulty": # some seconds of calm, then it stutters, and now and then stays dark for a while
+			var beat := fposmod(thing.age, 9.0 + 3.0 * sin(floorf(thing.age / 12.0) * 7.7))
+			if beat < 5.0:
+				thing.lit = 1.0
+			elif beat < 6.6:
+				thing.lit = 1.0 if sin(floorf(thing.age * 15.0) * 12.9898) > 0.1 else 0.12
+				_say(thing, "buzz", 1.5, 5.0)
+			else:
+				thing.lit = 0.0 if beat < 8.2 else 0.35
+		"sparking": # nearly out, lit up by its own sparks
+			thing.swing = maxf(thing.swing - delta * 3.2, 0.0)
+			if _say(thing, "zap", 1.6, 6.5):
+				thing.swing = 1.0
+			thing.lit = maxf(thing.swing * (0.6 + 0.4 * sin(thing.age * 60.0)), 0.16 + 0.05 * sin(thing.age * 31.0))
+
+
 ## Makes `sound` if it is time for it.
 func _say(thing: Thing, sound: String, least: float, most: float) -> bool:
 	if thing.next > 0.0:
@@ -242,9 +289,39 @@ func _draw_light() -> void:
 			Kind.CAROUSEL:
 				_glow(thing.at, LIGHT[Kind.BULBS][0], 96.0, 0.24)
 			_:
-				if LIGHT.has(thing.kind) and thing.lit > 0.0:
-					var light: Array = LIGHT[thing.kind]
-					_glow(thing.at, light[0], light[1], light[2] * thing.lit)
+				if not thing.shine.is_empty() and thing.lit > 0.0:
+					var color: Color = thing.color if thing.kind == Kind.LAMP else LIGHT[thing.kind][0]
+					var strength: float = LAMPS[thing.sort][1] if thing.kind == Kind.LAMP else LIGHT[thing.kind][2]
+					RenderingServer.canvas_item_add_triangle_array(_light.get_canvas_item(), thing.shine[0], thing.shine[1],
+						PackedColorArray([Color(color, strength * thing.lit)]), thing.shine[2], PackedInt32Array(), PackedFloat32Array(), _halo.get_rid())
+
+
+static func _radius(thing: Thing) -> float:
+	return LAMPS[thing.sort][0] if thing.kind == Kind.LAMP else LIGHT[thing.kind][1] if LIGHT.has(thing.kind) else 0.0
+
+
+## What the light of `thing` falls on: a fan of triangles cut off where a wall or something high
+## stands (as sight is cut off, FogOfWar), with the halo laid over it.
+func _shine(thing: Thing) -> Array:
+	var radius := _radius(thing)
+	var space := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.new()
+	query.collision_mask = WorldMap.sight_mask(LIGHT_HEIGHT)
+	query.from = thing.at + (thing.way * 3.0 if thing.kind != Kind.LAMP and thing.kind != Kind.FIRE else Vector2.ZERO)
+	var points := PackedVector2Array([thing.at])
+	var uvs := PackedVector2Array([Vector2(0.5, 0.5)])
+	var indices := PackedInt32Array()
+	for k in RAYS:
+		var way := Vector2.from_angle(k * TAU / RAYS)
+		query.to = query.from + way * radius
+		var hit := space.intersect_ray(query)
+		var far := radius
+		if not hit.is_empty():
+			far = minf(query.from.distance_to(hit["position"]) + INTO_WALLS, radius)
+		points.append(query.from + way * far)
+		uvs.append(Vector2(0.5, 0.5) + (points[-1] - thing.at) / (radius * 2.0))
+		indices.append_array([0, k + 1, (k + 1) % RAYS + 1])
+	return [indices, points, uvs]
 
 
 func _glow(where: Vector2, color: Color, radius: float, strength: float) -> void:
@@ -271,6 +348,12 @@ func _draw_thing(canvas: CanvasItem, thing: Thing) -> void:
 				_frame(canvas, thing.kind, (int(thing.age * 9.0) + k) % 4, thing.at + [Vector2(-5, -4), Vector2(5, -4), Vector2(0, -1)][k])
 			_draw_sparks(canvas, thing, 4, 26.0)
 			_draw_puffs(canvas, thing, 0.16, 34.0)
+		Kind.HEARTH:
+			for k in 3:
+				_frame(canvas, Kind.FIRE, (int(thing.age * 9.0) + k) % 4, thing.at + thing.way.orthogonal() * [-6.0, 6.0, 0.0][k])
+			_draw_sparks(canvas, thing, 3, 14.0)
+		Kind.LAMP:
+			_draw_lamp(canvas, thing)
 		Kind.EMBERS:
 			for k in 5:
 				var hot := 0.5 + 0.5 * sin(thing.age * 2.0 + k * 1.9)
@@ -318,6 +401,35 @@ func _draw_thing(canvas: CanvasItem, thing: Thing) -> void:
 				for k in ring[1] as int:
 					var place: Vector2 = Vector2.from_angle(k * TAU / ring[1] + thing.age * ring[2]) * ring[0]
 					_bulb(canvas, thing.at + place, k, thing.age)
+
+
+## The lamp itself: a tube under the ceiling, or a small shade; those that stand (a street lamp)
+## are things of the map. Sparks fall from a broken one.
+func _draw_lamp(canvas: CanvasItem, thing: Thing) -> void:
+	var glass := Color(0.24, 0.24, 0.26).lerp(thing.color.lightened(0.5), thing.lit)
+	match thing.sort:
+		"tube":
+			canvas.draw_rect(Rect2((thing.at - Vector2(11, 3)).round(), Vector2(22, 6)), Color(0.16, 0.17, 0.2, 0.9))
+			canvas.draw_rect(Rect2((thing.at - Vector2(9, 1)).round(), Vector2(18, 2)), glass)
+		"room":
+			canvas.draw_rect(Rect2((thing.at - Vector2(4, 3)).round(), Vector2(8, 6)), Color(0.2, 0.16, 0.13, 0.85))
+			canvas.draw_rect(Rect2((thing.at - Vector2(3, 4)).round(), Vector2(6, 8)), Color(0.2, 0.16, 0.13, 0.85))
+			canvas.draw_rect(Rect2((thing.at - Vector2(2, 2)).round(), Vector2(4, 4)), glass)
+		"crack": # out of the wall behind it, wider where it leaves it
+			var along := thing.way.orthogonal()
+			for k in CRACK.size():
+				var where: Vector2 = thing.at + thing.way * (6.0 - k) + along * CRACK[k]
+				canvas.draw_rect(Rect2((where - Vector2.ONE).round(), Vector2(3, 3)), Color(0.12, 0.02, 0.02))
+				canvas.draw_rect(Rect2(where.round(), Vector2.ONE * (1.0 if k < 6 else 2.0)), Color(0.45, 0.04, 0.03).lerp(Color(1.0, 0.3, 0.16), thing.lit))
+		"torch":
+			_frame(canvas, Kind.FIRE, int(thing.age * 9.0) % 4, thing.at - Vector2(0, 2))
+		_:
+			canvas.draw_rect(Rect2((thing.at - Vector2.ONE).round(), Vector2(2, 2)), glass)
+	if thing.state == "sparking" and thing.swing > 0.0:
+		for k in 6:
+			var fell := (1.0 - thing.swing) * 16.0
+			var where := thing.at + Vector2((k - 2.5) * fell * 0.45, fell - 6.0 * sin(thing.swing * PI))
+			canvas.draw_rect(Rect2(where.round(), Vector2.ONE), Color(1.0, 0.95, 0.6, thing.swing))
 
 
 ## A string of bulbs round the edge of what it is on, a light running along it.
@@ -415,6 +527,14 @@ static func find(of: WorldMap) -> Array[Thing]:
 			found.append(thing)
 	for item: Array in MapGenerator.decor:
 		match item[0]:
+			"lamp":
+				var lamp := Thing.new(Kind.LAMP, item[1], item[5]) if item.size() > 5 else Thing.new(Kind.LAMP, item[1])
+				lamp.color = item[2]
+				lamp.sort = item[3]
+				lamp.state = item[4]
+				found.append(lamp)
+			"hearth":
+				found.append(Thing.new(Kind.HEARTH, item[1], item[2]))
 			"embers":
 				found.append(Thing.new(Kind.EMBERS, item[1]))
 			"candle":

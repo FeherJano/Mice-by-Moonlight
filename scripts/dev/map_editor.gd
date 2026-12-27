@@ -28,7 +28,7 @@ const TOOL_HINTS := {
 	Tool.BASEMENT: "Drag the basement's outline on the ground floor.",
 }
 const AREA_KINDS := [WallKind.WATER, WallKind.SHED, WallKind.FURNITURE, WallKind.ROCK, WallKind.LOW_ROCK,
-	WallKind.LOG_PILE, WallKind.BUSH]
+	WallKind.LOG_PILE, WallKind.BUSH, WallKind.THICKET]
 const PLACE_KINDS := [WallKind.GENERATOR, WallKind.HOOK, WallKind.HOOK_QUAD, WallKind.LOCKER, WallKind.CHEST,
 	WallKind.POLE, WallKind.CAR, WallKind.TREE, WallKind.HILL, WallKind.WINDOW, WallKind.FENCE_VAULT, WallKind.PALLET]
 const OPENING_KINDS := [WallKind.WINDOW, WallKind.FENCE_VAULT, WallKind.PALLET]

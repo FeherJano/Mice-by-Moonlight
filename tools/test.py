@@ -22,7 +22,7 @@ GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LOGS = os.path.join(tempfile.gettempdir(), "topview_dbd_tests")
 MAPS = ["0", "1", "-1", "test"]
 INDOOR = ["-20", "-21", "-22", "-23", "-24", "-25"]  # (MapLayouts.INDOOR)
-STYLED = ["-30", "-31", "-32", "-33", "-34"]  # (MapLayouts.STYLED)
+STYLED = ["-30", "-31", "-32", "-33", "-34", "-35"]  # (MapLayouts.STYLED)
 TIMEOUT = 400
 SHOWN = 6  # failed lines printed for a run
 
@@ -34,7 +34,7 @@ ONLY_ON = {"indoor": INDOOR, "styles": STYLED, "free": ["test"], "freemap": ["0"
 
 # Unit test -> how it is started.
 UNITS = {name: ["--script", "tests/%s_test.gd" % name] for name in
-         "eight_directions map_file start_spots soft_walls stairs_room tight_gaps wall_heights wall_joints online".split()}
+         "eight_directions map_file outdoor start_spots soft_walls stairs_room tight_gaps wall_heights wall_joints online".split()}
 UNITS.update({name: ["res://tests/%s_test.tscn" % name] for name in
               "diagonal infection loadout lobby map_options map_styles menus sight vault wall_speed window_block".split()})
 UNITS.update({"tutorial_" + side: ["res://tests/tutorial_test.tscn", "--", "--only=" + side] for side in ("mouse", "cat")})

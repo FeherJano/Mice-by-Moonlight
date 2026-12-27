@@ -64,6 +64,11 @@ var _cell_draws := {}
 ## Stairs cells: their tint (the building's colour, lighter toward the end that
 ## goes up, darker toward the end that goes down). Cell index -> Color.
 var _stairs_tints := {}
+var _stairs_made_of := {} ## Cell index of a step or a railing -> "wood", "stone" or "metal".
+## The flower beds: cell -> the flat thing (MapGenerator.flats) it is part of; those trampled down.
+var _beds := {}
+var _trampled := {}
+var _trampled_layer: Node2D
 var _free_stairs_draws: Array = [] ## The steps of each free staircase on each level, drawn whole.
 ## The pieces on the map (MapPieces: generators, hooks, lockers, chests, windows,
 ## cars, trees ...), each placed freely; the drawn sprite changes with its state
@@ -99,13 +104,13 @@ var openings: Array = []
 var nav_obstacles: Array[PackedVector2Array] = []
 ## Terrain kinds that fill their cells (their sprites do); walls are bars.
 const AREA_KINDS := [WallKind.BORDER, WallKind.WATER, WallKind.SHED, WallKind.FURNITURE, WallKind.ROCK,
-	WallKind.LOW_ROCK, WallKind.LOG_PILE, WallKind.PALLET_DOWN, WallKind.AIR]
+	WallKind.LOW_ROCK, WallKind.LOG_PILE, WallKind.PALLET_DOWN, WallKind.AIR, WallKind.THICKET]
 ## Half the size (pixels) of each piece's body facing south; see MapPieces.HALF.
 const OBJECT_HALF := MapPieces.HALF
 ## Kinds that are always pieces, not wall tiles (see MapPieces).
 const OBJECT_KINDS := MapPieces.KINDS
 ## Kinds a wall does not join (floors and things one walks over).
-const NOT_JOINING := [WallKind.EMPTY, WallKind.AIR, WallKind.STAIRS, WallKind.EXIT, WallKind.HATCH, WallKind.PALLET, WallKind.BUSH]
+const NOT_JOINING := [WallKind.EMPTY, WallKind.AIR, WallKind.STAIRS, WallKind.EXIT, WallKind.HATCH, WallKind.PALLET, WallKind.BUSH, WallKind.THICKET]
 
 
 ## Cells that changed during a match (set_cells()), for the bots' path finding.
@@ -724,6 +729,14 @@ func draw_tops(canvas: CanvasItem, cells: Dictionary, pieces: Dictionary) -> voi
 			_draw_object_on(canvas, _objects[k])
 
 
+## Draws the bare trees and street lamps one can walk under among the pieces `shown` (or `all` of them) on `canvas`,
+## which is over the characters.
+func draw_branches(canvas: CanvasItem, shown: Dictionary, all: bool) -> void:
+	for k: int in (range(_objects.size()) if all else shown.keys()):
+		if k < _objects.size() and SpriteBank.thing(_objects[k].get("look", "")).has("over"):
+			_draw_object_on(canvas, _objects[k])
+
+
 ## How high piece `k` stands.
 func _object_height(k: int) -> int:
 	return mini(WallKind.height(_objects[k]["kind"]) + lift_at(_objects[k]["position"]), 3)
@@ -822,7 +835,7 @@ func _prepare_sprites() -> void:
 	for segment: Dictionary in _walls: # each wall's part in each square it reaches into, for the seen tops
 		if segment.has("blocks"):
 			var hides := _tall(segment) if WallKind.blocks_sight(segment["kind"]) else 0
-			var atlas := SpriteBank.tiles(segment["kind"])
+			var atlas := _bush_atlas(segment) if segment["kind"] == WallKind.BUSH else SpriteBank.tiles(segment["kind"])
 			var tint := Color(Color.WHITE, SoftWalls.BENDS) if WallKind.is_soft(segment["kind"]) else Color.WHITE
 			for tile: Array in MapBlocks.tiles(segment["blocks"]):
 				_tile_draws.append([tile[0], atlas, tile[1], tint])
@@ -834,7 +847,7 @@ func _prepare_sprites() -> void:
 		if not WallKind.blocks_sight(segment["kind"]):
 			continue
 		var tall := _tall(segment)
-		var texture := SpriteBank.fill(segment["kind"])
+		var texture: Texture2D = segment["fill"]
 		var boxes := MapWalls.boxes(segment)
 		var squares := _sight.squares_under(boxes)
 		_sight.add(boxes, tall, squares)
@@ -852,6 +865,10 @@ func _prepare_sprites() -> void:
 				for part in Geometry2D.intersect_polygons(segment["band"][0],
 						SightShapes.square_outline(i % MapGenerator.width, i / MapGenerator.width)):
 					_cell_draw(i, [1, tall, part, MapWalls.uvs(segment, part), texture, segment["band"][1]])
+			if segment.has("coat"):
+				for part in Geometry2D.intersect_polygons(segment["coat"][0],
+						SightShapes.square_outline(i % MapGenerator.width, i / MapGenerator.width)):
+					_cell_draw(i, [1, tall, part, MapWalls.uvs(segment, part), SpriteBank.texture("fills/siding.png"), segment["coat"][1]])
 	for k in _objects.size():
 		var boxes: Array = _object_boxes[k]
 		if _objects[k]["kind"] == WallKind.HILL:
@@ -891,6 +908,8 @@ func _prepare_sprites() -> void:
 						_cell_draw(MapGenerator.index(x, y), [1, tall, polygon, uvs, texture])
 				continue
 			var atlas := SpriteBank.tiles(kind)
+			if kind == WallKind.STAIRS or kind == WallKind.RAILING:
+				atlas = _made_of(cell, atlas, "tiles/%s_%%s.png" % SpriteBank.kind_file(kind))
 			if atlas:
 				var rect := Rect2(Vector2(cell) * size + _rail_offset(cell, kind), Vector2.ONE * size)
 				var region := SpriteBank.tile_region(_join_mask(cell, kind))
@@ -900,15 +919,22 @@ func _prepare_sprites() -> void:
 					rect, atlas, region, tint])
 
 
+## Bushes are of several kinds (tiles/bush_<kind>.png), each whole one of the same.
+const BUSHES := {"": ["", "", "_berry"], "outdoor/forest": ["", "_berry", "_fern", "_fern", "_juniper", "_bramble"], "outdoor/camp": ["", "_berry", "_fern"]}
+
+
+func _bush_atlas(segment: Dictionary) -> Texture2D:
+	var kinds: Array = BUSHES.get(MapGenerator.look(), [""])
+	var kind: String = kinds[hash(segment["cells"][0] if not segment["cells"].is_empty() else Vector2i.ZERO) % kinds.size()]
+	return SpriteBank.texture("tiles/bush%s.png" % kind) if kind != "" else SpriteBank.tiles(WallKind.BUSH)
+
+
 func _cell_draw(index: int, entry: Array) -> void:
 	if not _cell_draws.has(index):
 		_cell_draws[index] = []
 	_cell_draws[index].append(entry)
 
 
-## Walls a staircase takes its colour from: the building it is in (or on).
-const STAIRS_BUILDING_WALLS := [WallKind.BRICK, WallKind.LOG_WALL, WallKind.INTERIOR, WallKind.WOOD_FENCE,
-	WallKind.GLASS, WallKind.CURTAIN]
 ## How much lighter the top end of a staircase is (and darker its bottom end).
 const STAIRS_UP_LIGHT := 1.25
 const STAIRS_DOWN_DARK := 0.5
@@ -927,7 +953,8 @@ func _prepare_free_stairs() -> void:
 			continue
 		var way: Vector2 = shape["dir_a"]
 		for on_b in [false, true]:
-			var base := _building_color(shape["cells"], stairs["offset"] if on_b else Vector2i.ZERO)
+			var base := Color.WHITE
+			texture = _made_of(shape["cells"][0], texture, "fills/stairs_%s.png")
 			var far := STAIRS_UP_LIGHT if stairs["up"] != on_b else STAIRS_DOWN_DARK
 			var steps: Array = []
 			_free_stairs_draws.append(steps)
@@ -949,8 +976,7 @@ func _prepare_free_stairs() -> void:
 					_cell_draw(i, [3, tall, _free_stairs_draws.size() - 1])
 
 
-## Each staircase is drawn in its building's colour (the walls around it, made
-## light), on each level shaded along its length: from this level's own colour at
+## Each staircase is drawn in what it is made of (_prepare_stairs_materials()), on each level shaded along its length: from this level's own colour at
 ## the end one steps on, lighter toward an end that goes up, darker toward one that
 ## goes down.
 func _prepare_stairs_tints() -> void:
@@ -963,7 +989,7 @@ func _prepare_stairs_tints() -> void:
 		for on_b in [false, true]:
 			var offset: Vector2i = stairs["offset"] if on_b else Vector2i.ZERO
 			var up: bool = stairs["up"] != on_b # from this level's end, the stairs go up
-			var base := _building_color(path, offset)
+			var base := Color(0.92, 0.92, 0.92)
 			var far := STAIRS_UP_LIGHT if up else STAIRS_DOWN_DARK
 			for k in path.size():
 				var t := float(k / 2 * 2) / maxf(path.size() - 2, 1.0) # rows of two cells shade alike
@@ -974,27 +1000,63 @@ func _prepare_stairs_tints() -> void:
 				_stairs_tints[MapGenerator.index(cell.x, cell.y)] = Color(base.r * shade, base.g * shade, base.b * shade)
 
 
-## The light colour of the building around `cells` (moved by `offset`): its most
-## common wall kind within 3 cells; a light grey if there is none.
-func _building_color(cells: Array, offset: Vector2i) -> Color:
-	var counts := {}
-	for c: Vector2i in cells:
-		for dy in range(-3, 4):
-			for dx in range(-3, 4):
-				var kind := kind_at(c + offset + Vector2i(dx, dy))
-				if kind in STAIRS_BUILDING_WALLS:
-					counts[kind] = counts.get(kind, 0) + 1
-	var best := -1
-	for kind: int in counts:
-		if best < 0 or counts[kind] > counts[best]:
-			best = kind
-	var wall := WallKind.color(best) if best >= 0 else Color(0.62, 0.62, 0.66)
-	return wall.lerp(Color.WHITE, 0.2)
+## What each staircase is made of: as its map type said (shape "material"), else as suits the
+## place: metal in halls and laboratories and for fire escapes, stone in a public building or
+## out in the open, dark wood in a log house, wood in any other house.
+func _prepare_stairs_materials() -> void:
+	_stairs_made_of.clear()
+	for stairs: Dictionary in MapGenerator.staircases:
+		var shape: Dictionary = stairs["shape"]
+		var made_of: String = shape.get("material", "")
+		if made_of == "":
+			if shape.has("deck") or MapGenerator.building in ["warehouse", "garage", "laboratory", "prison"]:
+				made_of = "metal"
+			elif MapGenerator.building != "":
+				made_of = "stone"
+			elif shape["rails"].any(_beside.bind(WallKind.LOG_WALL)):
+				made_of = "log"
+			elif not stairs["up"] and not shape["rails"].any(_beside.bind(WallKind.BRICK)): # (a hatch in the open)
+				made_of = "stone"
+			else:
+				made_of = "wood"
+		for offset: Vector2i in [Vector2i.ZERO, stairs["offset"]]:
+			for cell: Vector2i in shape["cells"] + shape["rails"]:
+				_stairs_made_of[MapGenerator.index(cell.x + offset.x, cell.y + offset.y)] = made_of
+
+
+## True if `cell` or one next to it is of `kind`.
+func _beside(cell: Vector2i, kind: int) -> bool:
+	return kind_at(cell) == kind or MapCanvas.DIRECTIONS.any(func(way: Vector2i) -> bool: return kind_at(cell + way) == kind)
+
+
+## The picture `path` for what the staircase at `cell` is made of, `otherwise` if there is none.
+func _made_of(cell: Vector2i, otherwise: Texture2D, path: String) -> Texture2D:
+	var made_of: String = _stairs_made_of.get(MapGenerator.index(cell.x, cell.y), "")
+	return SpriteBank.texture(path % made_of) if made_of != "" else otherwise
+
+
+## The painted outside of a house's wall (MapGenerator.coats): [polygon, colour], or [].
+func _coat(segment: Dictionary) -> Array:
+	if segment["kind"] != WallKind.BRICK or segment["cells"].is_empty():
+		return []
+	var cell: Vector2i = segment["cells"][segment["cells"].size() / 2]
+	for coat: Array in MapGenerator.coats:
+		if not coat[0].has_point(cell):
+			continue
+		var normal := Vector2(-segment["dir"].y, segment["dir"].x)
+		var step := Vector2i(normal.round())
+		if is_indoor(cell + step) == is_indoor(cell - step): # (a wall inside, or one with no inside)
+			return []
+		if is_indoor(cell + step):
+			normal = -normal
+		return [MapWalls.clip(MapWalls.polygon(segment, 0.0, true), segment["a"] + normal * (segment["thickness"] / 2.0 - 6.0), normal), coat[1]]
+	return []
 
 
 ## The walls as lines (MapWalls), how they are drawn, and the part of each
 ## over each of its cells (for drawing the seen tops above the fog).
 func _prepare_walls() -> void:
+	_prepare_stairs_materials()
 	_walls = MapWalls.from_grid(self, _objects.map(func(piece: Dictionary) -> PackedVector2Array:
 		return MapWalls.body_of(piece["position"], piece["rotation"], piece["half"])))
 	_wall_of.clear()
@@ -1004,7 +1066,10 @@ func _prepare_walls() -> void:
 	for k in _walls.size():
 		var segment: Dictionary = _walls[k]
 		var texture := SpriteBank.fill(segment["kind"])
-		var strip := MapWalls.polygon(segment)
+		if segment["kind"] == WallKind.RAILING and not segment["cells"].is_empty():
+			texture = _made_of(segment["cells"][0], texture, "fills/railing_%s.png")
+		segment["fill"] = texture
+		var strip := MapWalls.polygon(segment, 0.0, true)
 		if WallKind.is_soft(segment["kind"]) and not segment.has("outline"):
 			var tufts := SoftWalls.drawings(segment)
 			_wall_draws.append(SoftWalls.line_drawing(segment))
@@ -1014,11 +1079,15 @@ func _prepare_walls() -> void:
 			if WallKind.is_soft(segment["kind"]):
 				soft.add(segment, [], _tall(segment))
 		else:
-			_wall_draws.append([MapWalls.polygon(segment, 1.0), strip, MapWalls.uvs(segment, strip), texture, Color.WHITE])
+			_wall_draws.append([MapWalls.polygon(segment, 1.0, true), strip, MapWalls.uvs(segment, strip), texture, Color.WHITE])
 			if texture and not segment.has("outline"):
 				var band := WallHeights.band(segment, _tall(segment))
 				segment["band"] = band
 				_wall_draws.append([band[0], band[0], MapWalls.uvs(segment, band[0]), texture, band[1]])
+				var coat := _coat(segment)
+				if not coat.is_empty():
+					segment["coat"] = coat
+					_wall_draws.append([coat[0], coat[0], MapWalls.uvs(segment, coat[0]), SpriteBank.texture("fills/siding.png"), coat[1]])
 			if WallKind.is_soft(segment["kind"]):
 				soft.add(segment, [], _tall(segment))
 		for cell: Vector2i in segment["cells"]:
@@ -1056,8 +1125,8 @@ static func car_facing(rect: Rect2i) -> Vector2i:
 ## (water, rocks, bushes ...) only its own kind.
 func _join_mask(cell: Vector2i, kind: int) -> int:
 	var line := not WallKind.is_passable(kind) and WallKind.height(kind) >= 1 and kind not in [WallKind.WATER,
-		WallKind.SHED, WallKind.FURNITURE, WallKind.ROCK, WallKind.LOW_ROCK, WallKind.LOG_PILE] \
-		or WallKind.is_soft(kind) and kind != WallKind.BUSH
+		WallKind.SHED, WallKind.FURNITURE, WallKind.ROCK, WallKind.LOW_ROCK, WallKind.LOG_PILE, WallKind.THICKET] \
+		or WallKind.is_soft(kind) and kind not in [WallKind.BUSH, WallKind.THICKET]
 	var mask := 0
 	var rail_line: Array[Vector2i] = []
 	if kind == WallKind.RAILING:
@@ -1247,9 +1316,13 @@ func _make_layers() -> void:
 	drawn_version += 1
 	var floor_texture := SpriteBank.texture("ground/wood_floor.png")
 	var border := SpriteBank.fill(WallKind.BORDER)
+	# What lies on water, or over its edge: a jetty, boats, lilies.
+	var afloat := MapGenerator.flats.filter(func(flat: Dictionary) -> bool:
+		return flat["look"] == "jetty" or kind_at(Vector2i((flat["at"] / Rules.CELL_SIZE).floor())) == WallKind.WATER)
+	var sills := Thresholds.find(self)
 	var draw_floors := func(node: Node2D, inside: bool) -> void:
 		for item: Dictionary in MapGenerator.floors:
-			if item.has("inside") == inside:
+			if item.has("inside") == inside and item["kind"] != "trail": # (see MapGround)
 				var texture := SpriteBank.texture("ground/%s.png" % item["kind"])
 				var rect := Rect2(Vector2(item["rect"].position) * Rules.CELL_SIZE, Vector2(item["rect"].size) * Rules.CELL_SIZE)
 				node.draw_texture_rect_region(texture, rect, rect)
@@ -1263,11 +1336,26 @@ func _make_layers() -> void:
 			elif item[1] == WallKind.BORDER and border and item[0] is Rect2:
 				node.draw_texture_rect_region(border, item[0], item[0])
 		draw_floors.call(node, true)
+		for part: Array in sills: # [rect, colour] or [rect, colour, floor picture]
+			if part.size() > 2:
+				node.draw_texture_rect_region(part[2], part[0], part[0])
+			else:
+				node.draw_rect(part[0], part[1])
+		for flat: Dictionary in MapGenerator.flats:
+			if flat not in afloat:
+				SpriteBank.draw_thing(node, flat["look"], flat["at"], flat["turn"])
 		for mark: Array in MapGenerator.floor_marks:
 			node.draw_rect(mark[0], mark[1]))
+	var cover := _in_chunks(GroundCover.find(self), func(item: Array) -> Vector2: return item[0].position)
+	var cover_sheet := SpriteBank.texture("ground/cover.png")
+	for chunk: Vector2i in cover:
+		_add_layer(func(node: Node2D) -> void:
+			for item: Array in cover[chunk]:
+				node.draw_texture_rect_region(cover_sheet, item[0], item[1], item[2]))
 	var decals := _in_chunks(_decal_draws, func(item: Array) -> Vector2: return item[3] if item.size() > 3 else item[1].position)
 	for chunk: Vector2i in decals:
 		_add_layer(_draw_decals.bind(decals[chunk]))
+	_make_beds()
 	if not hills.is_empty():
 		_add_layer(func(node: Node2D) -> void:
 			for hill: Array in hills:
@@ -1275,12 +1363,23 @@ func _make_layers() -> void:
 	var shadows := _shadows()
 	_add_layer(func(node: Node2D) -> void:
 		node.draw_texture_rect(shadows, Rect2(Vector2.ZERO, shadows.get_size() * WallHeights.GRAIN), false))
-	var tiles := _in_chunks(_tile_draws, func(item: Array) -> Vector2: return item[0].position)
+	var water := SpriteBank.tiles(WallKind.WATER)
+	var tiles := _in_chunks(_tile_draws.filter(func(item: Array) -> bool: return item[1] != water), func(item: Array) -> Vector2: return item[0].position)
 	for chunk: Vector2i in tiles:
 		_add_layer(func(node: Node2D) -> void:
 			for item: Array in tiles[chunk]:
 				node.draw_texture_rect_region(item[1], item[0], item[2], item[3]))
 	_add_edge()
+	var wet := _tile_draws.filter(func(item: Array) -> bool: return item[1] == water)
+	if not wet.is_empty():
+		var lake := MapWater.new()
+		add_child(lake)
+		_layers.append(lake)
+		lake.setup(self, wet)
+	if not afloat.is_empty():
+		_add_layer(func(node: Node2D) -> void:
+			for flat: Dictionary in afloat:
+				SpriteBank.draw_thing(node, flat["look"], flat["at"], flat["turn"]))
 	var walls := _in_chunks(_wall_draws, func(item: Array) -> Vector2: return item[0][0])
 	for outlines in [true, false]: # outlines first: they show only around all the walls together
 		for chunk: Vector2i in walls:
@@ -1302,6 +1401,39 @@ func _make_layers() -> void:
 		_piece_layers[chunk] = _add_layer(func(node: Node2D) -> void:
 			for piece: Dictionary in pieces[chunk]:
 				_draw_object_on(node, piece))
+
+
+## The flower beds, and the layer that shows where one was walked on.
+func _make_beds() -> void:
+	_beds.clear()
+	_trampled.clear()
+	for flat: Dictionary in MapGenerator.flats:
+		if not SpriteBank.thing(flat["look"]).has("tramples"):
+			continue
+		var half := Vector2(SpriteBank.thing_size(flat["look"])) * Rules.CELL_SIZE / 2.0
+		for y in range(int(-half.y / Rules.CELL_SIZE * 2.0), int(half.y / Rules.CELL_SIZE * 2.0), 2):
+			for x in range(int(-half.x / Rules.CELL_SIZE * 2.0), int(half.x / Rules.CELL_SIZE * 2.0), 2):
+				var local := Vector2(x + 1, y + 1) * Rules.CELL_SIZE / 2.0
+				_beds[Vector2i(((flat["at"] + local.rotated(flat["turn"])) / Rules.CELL_SIZE).floor())] = [flat, local]
+	_trampled_layer = _add_layer(func(node: Node2D) -> void:
+		for cell: Vector2i in _trampled:
+			var flat: Dictionary = _beds[cell][0]
+			var picture := SpriteBank.texture("things/%s_down.png" % flat["look"])
+			var corner: Vector2 = _beds[cell][1] - Vector2.ONE * Rules.CELL_SIZE / 2.0
+			node.draw_set_transform(flat["at"], flat["turn"])
+			node.draw_texture_rect_region(picture, Rect2(corner, Vector2.ONE * Rules.CELL_SIZE),
+				Rect2(corner + Vector2(picture.get_size()) / 2.0, Vector2.ONE * Rules.CELL_SIZE))
+		node.draw_set_transform(Vector2.ZERO)) if not _beds.is_empty() else null
+
+
+## Somebody walks over `cell`: flowers there are trampled down, and stay so (only for show, on
+## each peer by what it sees). True if it was the first time.
+func trample(cell: Vector2i) -> bool:
+	if not _beds.has(cell) or _trampled.has(cell):
+		return false
+	_trampled[cell] = true
+	_trampled_layer.queue_redraw()
+	return true
 
 
 ## The shadows of the walls, the terrain and the things on the map, by their height.

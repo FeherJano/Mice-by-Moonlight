@@ -23,7 +23,9 @@ extends RefCounted
 ##     one placed by cells): its sides are the straight directions turned by it;
 ##   on: Array[Vector2i], the cells it stands on; free: bool, placed freely
 ##     (MapGenerator.add_free_piece()); size: Vector2i, in cells, facing south;
-##   ramps: int, a hill's ways up (1 or 2).
+##   ramps: int, a hill's ways up (1 or 2);
+##   look: String, the name of a thing with a picture and a hitbox of its own
+##     (SpriteBank.thing(): a kind of car, a table, a wardrobe ...), if it is one.
 
 const SPRITES := {WallKind.GENERATOR: "generator", WallKind.HOOK: "hook", WallKind.HOOK_QUAD: "hook_quad",
 	WallKind.LOCKER: "locker", WallKind.CHEST: "chest", WallKind.GATE_SWITCH: "gate_switch", WallKind.POLE: "pole",
@@ -65,7 +67,7 @@ static func from_grid(world: WorldMap) -> Array:
 
 ## A thing placed freely: `position` in pixels, `rotation` 0 facing south, any
 ## angle. `size`: a car's or a tree's cells (across, along), facing south.
-static func free_piece(kind: int, position: Vector2, rotation: float, size := Vector2i.ONE, ramps := 1) -> Dictionary:
+static func free_piece(kind: int, position: Vector2, rotation: float, size := Vector2i.ONE, ramps := 1, look := "") -> Dictionary:
 	if kind == WallKind.HILL: # (quarter turns, on the cells)
 		size = MapHill.fitting(size, ramps)
 		rotation = MapHill.quarter(rotation) * PI / 2.0
@@ -82,6 +84,8 @@ static func free_piece(kind: int, position: Vector2, rotation: float, size := Ve
 	piece["turn"] = turn
 	piece["free"] = true
 	piece["size"] = size
+	if look != "":
+		piece["look"] = look
 	if kind == WallKind.HILL:
 		piece["ramps"] = ramps
 		var stands := MapHill.cells(piece)
@@ -177,7 +181,10 @@ static func _vault_piece(world: WorldMap, cell: Vector2i, kind: int, seen: Dicti
 	var position := (Vector2(rect.position) + Vector2(rect.size) / 2.0) * Rules.CELL_SIZE
 	var sprite: String = SPRITES[kind] + ("" if cells.size() == 2 else "_1")
 	var half := Vector2(cells.size() * Rules.CELL_SIZE / 2.0, Rules.CELL_SIZE / 2.0)
-	return _piece(kind, rect, position, axis, sprite, half)
+	var piece := _piece(kind, rect, position, axis, sprite, half)
+	if kind == WallKind.FENCE_VAULT and WallKind.PICKET_FENCE in [world.kind_at(cells[0] - line), world.kind_at(cells[-1] + line)]:
+		piece["sprite"] = sprite + "_white" # (its boxes are those of the ordinary one)
+	return piece
 
 
 static func _piece(kind: int, rect: Rect2i, position: Vector2, facing: Vector2i, sprite: String, half: Vector2) -> Dictionary:
@@ -195,6 +202,17 @@ static func boxes(piece: Dictionary) -> Array:
 	var facing: Vector2i = piece["facing"]
 	var result: Array = []
 	var rects: Array[Rect2] = []
+	if piece.has("look"):
+		var turned := Vector2.RIGHT.rotated(piece["rotation"])
+		var quarter := is_square(piece["rotation"])
+		for solid in SpriteBank.thing_rects(piece["look"]):
+			var middle: Vector2 = piece["position"] + solid.get_center().rotated(piece["rotation"])
+			var half := solid.size / 2.0
+			if quarter: # (a straight box is given along x, see WorldMap._add_box())
+				result.append([middle, Vector2.RIGHT, half if absf(turned.x) > 0.5 else Vector2(half.y, half.x)])
+			else:
+				result.append([middle, turned, half])
+		return result
 	match kind:
 		WallKind.HILL:
 			return MapHill.boxes(piece) if piece["free"] else []
@@ -235,6 +253,9 @@ static func is_square(rotation: float) -> bool:
 
 ## Draws `piece` on `canvas`, tinted by `modulate`.
 static func draw(canvas: CanvasItem, piece: Dictionary, modulate := Color.WHITE) -> void:
+	if piece.has("look"):
+		SpriteBank.draw_thing(canvas, piece["look"], piece["position"], piece["rotation"], modulate)
+		return
 	match piece["kind"]:
 		WallKind.HILL:
 			if piece["free"]:

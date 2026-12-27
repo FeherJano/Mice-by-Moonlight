@@ -16,7 +16,7 @@ const HEARING := 45.0 ## Cells at which a sound has faded out.
 ## and longer when it is hung on a hook.
 const FAR := {"mouse_down": 150.0, "mouse_hooked": 150.0, "squeak": 120.0, "transform": 80.0}
 const SNOWY := ["snow_path"] ## Floors (sprites/ground/) that crunch.
-const SOFT := ["lawn", "straw", "plough", "mud", "sawdust"] ## Those one hears as grass.
+const SOFT := ["lawn", "straw", "plough", "mud", "sawdust", "bedroom_carpet", "kids_carpet", "trail"] ## Those one hears as grass.
 const STEP_DISTANCE := 3.0 ## Cells between footsteps.
 const SOUNDS := {
 	"heartbeat": preload("res://assets/sounds/heartbeat.wav"),

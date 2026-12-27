@@ -12,6 +12,7 @@ const HILLS := ["generator", "hook", "chest", "two_ways_hook", "two_ways_generat
 
 ## The layout preset being built (MapLayouts.LAYOUTS entry).
 var layout: Dictionary = {}
+var many_fences := false ## Generators keep away from the ends of walls then.
 
 
 ## Paints the whole map onto `canvas` for `preset`. MapCanvas.finish() runs afterwards.
@@ -34,6 +35,13 @@ func build(canvas: MapCanvas, preset: Dictionary) -> void:
 		build_open_tile(canvas, MapLayouts.tile_rect(tile))
 	place_objectives(canvas, tiles)
 	ensure_basement(canvas, tiles)
+
+
+## On a preset with a "plan" everything so far is the same in every match; what comes after this
+## is not.
+func place_by_match(c: MapCanvas) -> void:
+	if layout.has("plan"):
+		c.rng.seed = c.match_seed
 
 
 ## Every map has a basement: if no building took it, stairs down in the open.
@@ -91,26 +99,11 @@ func place_objectives(c: MapCanvas, tiles: Dictionary) -> void:
 	for key in ["t", "o", "L", "S"]:
 		for tile: Vector2i in tiles.get(key, []):
 			spots.append(tile)
-	c.shuffle(spots)
-	var placed := _count(c, WallKind.GENERATOR) / 4 # a building plan may hold one already
-	for tile in _spread(spots, spots.size()):
-		if placed >= Rules.GENERATOR_COUNT:
-			break
-		if _holds(c, MapLayouts.tile_rect(tile), WallKind.GENERATOR): # (on a hill)
-			continue
-		if _place_generator(c, MapLayouts.tile_rect(tile).grow(-4)):
-			placed += 1
-	c.shuffle(spots)
-	var hooks := 0
-	for tile in _spread(spots, spots.size()):
-		if hooks >= maxi(4, spots.size() / 2):
-			break
-		# Most hooks stand against a wall (one side); some stand free (two sides).
-		var area := MapLayouts.tile_rect(tile).grow(-4)
-		if c.chance(0.7) and against_wall(c, area, WallKind.HOOK):
-			hooks += 1
-		elif c.place_rect(Vector2i.ONE, area, WallKind.HOOK, 2).has_area():
-			hooks += 1
+	var generators := MapGenerator.count_generators(c.grid) + _generators_elsewhere() # a building plan may hold one already
+	_scatter(c, spots, WallKind.GENERATOR, Rules.GENERATOR_COUNT - generators, func(area: Rect2i) -> bool: return _place_generator(c, area))
+	# Most hooks stand against a wall (one side); some stand free (two sides).
+	_scatter(c, spots, WallKind.HOOK, maxi(4, spots.size() / 2) - _count(c, WallKind.HOOK), func(area: Rect2i) -> bool:
+		return c.chance(0.7) and against_wall(c, area, WallKind.HOOK) or c.place_rect(Vector2i.ONE, area, WallKind.HOOK, 2).has_area())
 	_place_gates(c, tiles)
 	c.shuffle(spots)
 	_place_chests(c, spots)
@@ -118,6 +111,44 @@ func place_objectives(c: MapCanvas, tiles: Dictionary) -> void:
 	for tile in spots:
 		if c.place_rect(Vector2i.ONE, MapLayouts.tile_rect(tile).grow(-6), WallKind.HATCH, 2).has_area():
 			break
+
+
+## Puts `count` more of `kind` on the `tiles` with `place` (Callable(area) -> bool), about evenly: each
+## where it is far from those there are already, on a hill or in a house too. Not strictly: one of the
+## NEARLY_FAR farthest places, wherever in it there is room.
+const NEARLY_FAR := 3
+
+
+func _scatter(c: MapCanvas, tiles: Array[Vector2i], kind: int, count: int, place: Callable) -> void:
+	var areas: Array[Rect2i] = []
+	for tile in tiles: # (four to a tile)
+		var inner := MapLayouts.tile_rect(tile).grow(-3)
+		for quarter: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+			areas.append(Rect2i(inner.position + quarter * inner.size / 2, inner.size / 2))
+	while count > 0 and not areas.is_empty():
+		var there: Array[Vector2] = []
+		for i in c.grid.size():
+			if c.grid[i] & WallKind.KIND_MASK == kind:
+				there.append(Vector2(i % MapGenerator.width, i / MapGenerator.width))
+		var by_distance: Array = [] # [how far from the nearest one, index]
+		for k in areas.size():
+			var nearest := 9999.0
+			for other in there:
+				nearest = minf(nearest, other.distance_to(areas[k].get_center()))
+			by_distance.append([nearest, k])
+		if there.is_empty():
+			c.shuffle(by_distance)
+		else:
+			by_distance.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		var pick: int = by_distance[c.rng.randi_range(0, mini(NEARLY_FAR, by_distance.size()) - 1)][1]
+		if place.call(areas[pick]):
+			count -= 1
+		areas.remove_at(pick)
+
+
+## How many generators build_level() will put on other floors.
+func _generators_elsewhere() -> int:
+	return 0
 
 
 ## Puts one `kind` with its back to a wall somewhere in `area`; false if it finds no
@@ -164,7 +195,7 @@ func _place_marked_objectives(c: MapCanvas, tiles: Dictionary) -> void:
 		return not _holds(c, Rect2i(cell, Vector2i(2, 2)).grow(20), WallKind.GENERATOR))
 	if free.size() >= Rules.GENERATOR_COUNT:
 		places = free
-	var wanted := Rules.GENERATOR_COUNT - _count(c, WallKind.GENERATOR) / 4
+	var wanted := Rules.GENERATOR_COUNT - MapGenerator.count_generators(c.grid)
 	for cell: Vector2i in _spread_points(c, places, wanted):
 		if c.free_marks.has(cell):
 			MapGenerator.add_free_piece(c, WallKind.GENERATOR, c.free_marks[cell][0], c.free_marks[cell][1])
@@ -231,7 +262,7 @@ func _place_generator(c: MapCanvas, area: Rect2i) -> bool:
 		if not c.is_empty(spot) or c.beside_thing(spot) or MapPieces.rect_cells(spot.grow(1)).any(
 				func(cell: Vector2i) -> bool: return c.touched.has(cell)):
 			continue
-		if MapGenerator.building != "" and _by_an_edge(c, spot):
+		if (MapGenerator.building != "" or many_fences) and _by_an_edge(c, spot):
 			continue
 		var open := open_sides_of(c, spot)
 		if open == 0 or absi(open - wanted) >= best_gap:
@@ -329,15 +360,21 @@ func _place_gates(c: MapCanvas, tiles: Dictionary) -> void:
 					options.append([cell, along, outward])
 	if options.is_empty():
 		return
-	var first: Array = c.pick(options)
-	var second: Array = first
-	for option: Array in options:
-		if Vector2(option[0]).distance_to(Vector2(first[0])) > Vector2(second[0]).distance_to(Vector2(first[0])):
-			second = option
+	options = _good_gates(c, options)
+	c.shuffle(options)
+	var first: Array = options[maxi(options.find_custom(_room_by_switch), 0)]
+	var from := Vector2(first[0])
+	options.sort_custom(func(a: Array, b: Array) -> bool: return Vector2(a[0]).distance_squared_to(from) > Vector2(b[0]).distance_squared_to(from))
+	var second: Array = options[maxi(options.find_custom(_room_by_switch), 0)]
 	for gate: Array in [first, second]:
 		for k in Rules.GATE_WIDTH:
 			c.set_kind(gate[0] + gate[1] * k, WallKind.GATE)
 		c.set_kind(gate[0] - gate[1], WallKind.GATE_SWITCH) # on the edge, next to the gate
+
+
+## The places a map type wants its gates at, out of `options` ([first cell, along, outward]).
+func _good_gates(_c: MapCanvas, options: Array) -> Array:
+	return options
 
 
 ## The `k`-th cell of `rect`'s edge on side `outward`.
@@ -366,6 +403,11 @@ func _gate_fits(c: MapCanvas, start: Vector2i, along: Vector2i, outward: Vector2
 	return true
 
 
+## False if a car or a tree that stands freely is too near the switch of `gate` ([first cell, along, outward]).
+static func _room_by_switch(gate: Array) -> bool:
+	return not TightGaps.squeezes(MapWalls.body_of((Vector2(gate[0] - gate[1]) + Vector2(0.5, 0.5)) * Rules.CELL_SIZE, 0.0, Vector2.ONE * Rules.CELL_SIZE / 2.0))
+
+
 ## Builds one extra level in `area` (see MapCanvas.request_level()); `offset`
 ## moves a ground cell to the same spot on it. The basement always has the same
 ## layout; other floors are up to the map type (build_floor()). Outside the
@@ -373,10 +415,7 @@ func _gate_fits(c: MapCanvas, start: Vector2i, along: Vector2i, outward: Vector2
 func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector2i) -> void:
 	var shape: Dictionary = request["stairs"]
 	if request["kind"] == "basement":
-		c.fill(area, WallKind.EMPTY)
-		c.outline(area, WallKind.BRICK)
-		c.draw_stairs(shape, offset, true)
-		_build_basement(c, area)
+		Basement.new(shape).build(c, shape, offset)
 		return
 	# Around a building's upper floor is open air (the ground shows below);
 	# around a cellar, earth.
@@ -414,43 +453,6 @@ func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector
 		if c.get_kind(cell) == WallKind.CHEST and not MapCanvas.DIRECTIONS.any(func(way: Vector2i) -> bool:
 				return MapGenerator.is_wallish(c.grid, cell + way)):
 			c.set_kind(cell, WallKind.EMPTY)
-
-
-## The basement, always the same: a four-sided hook in the middle, two lockers
-## against each long wall, a chest against the far end's wall (the stairs from the shack come
-## down in one corner).
-func _build_basement(c: MapCanvas, area: Rect2i) -> void:
-	var middle := area.position + area.size / 2
-	_put_near(c, middle, WallKind.HOOK_QUAD, area, true)
-	for x in [middle.x - 4, middle.x + 3]:
-		_put_near(c, Vector2i(x, area.position.y + 1), WallKind.LOCKER, area, false, Vector2i.UP)
-		_put_near(c, Vector2i(x, area.end.y - 2), WallKind.LOCKER, area, false, Vector2i.DOWN)
-	var chest := Vector2i(area.end.x - 2, middle.y) # against a side wall, the one without the stairs
-	if not c.is_free(chest) or c.kept_clear.has(chest):
-		chest.x = area.position.x + 1
-	_put_near(c, chest, WallKind.CHEST, area)
-
-
-## Puts `kind` at `cell`, or the nearest free cell along the same row if the
-## stairs are there; `open_around`: only where all four sides are free too (a hook
-## used from every side); `back`: a locker's wall, only where its other half and the
-## room before both fit too (as MapGenerator.pair_lockers() needs them).
-func _put_near(c: MapCanvas, cell: Vector2i, kind: int, area: Rect2i, open_around := false, back := Vector2i.ZERO) -> void:
-	for shift in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]:
-		var at: Vector2i = cell + Vector2i(shift, 0)
-		if not area.grow(-1).has_point(at) or not c.is_free(at) or c.kept_clear.has(at):
-			continue
-		if open_around and (MapCanvas.DIRECTIONS + MapCanvas.DIAGONALS).any(func(direction: Vector2i) -> bool: return not c.is_free(at + direction)):
-			continue
-		if back != Vector2i.ZERO and [0, 1, 2].any(func(depth: int) -> bool:
-				return c.kept_clear.has(at + Vector2i(-back.y, back.x)) or not c.is_free(at - back * depth) or not c.is_free(at + Vector2i(-back.y, back.x) - back * depth)):
-			continue
-		if back != Vector2i.ZERO and [-1, 2].any(func(aside: int) -> bool: # (nor squeezing the way past it)
-				return c.is_free(at + Vector2i(aside * -back.y, 0)) and not c.is_free(at + Vector2i(aside * -back.y, 0) - back) \
-					or c.is_free(at + Vector2i(aside * -back.y, 0) - back) and not c.is_free(at + Vector2i(aside * -back.y, 0) - back * 2)):
-			continue
-		c.set_kind(at, kind)
-		return
 
 
 ## The rooms of an upper floor or a cellar in `area` (outer walls are drawn).

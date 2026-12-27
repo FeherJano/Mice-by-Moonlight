@@ -295,4 +295,9 @@ save("amb_clank", mix(tone(0.5, 640, 0.1, volume=0.4), tone(0.5, 1130, 0.07, vol
 save("amb_bell", mix(tone(0.8, 1480, 0.2, volume=0.35), tone(0.8, 2210, 0.12, volume=0.2)))
 notes = [659, 784, 988, 784, 880, 1047, 988, 784, 659, 587, 659, 784]
 save("amb_tune", mix(*[delay(mix(tone(0.5, f, 0.16, volume=0.3), tone(0.4, f * 2, 0.08, volume=0.12)), 0.26 * k) for k, f in enumerate(notes)]))
+# Beyond the walls of the basement: a deep breath with voices in it that never quite agree.
+n = length(3.2)
+save("amb_moan", [math.sin(math.pi * i / n) ** 1.5 * (0.3 * math.sin(2 * math.pi * 62 * i / RATE + 1.5 * math.sin(i / RATE * 3.1))
+    + 0.16 * math.sin(2 * math.pi * (131 - 9 * i / n) * i / RATE) + 0.13 * math.sin(2 * math.pi * (139 - 14 * i / n) * i / RATE + 2 * math.sin(i / RATE * 4.7))
+    + 1.6 * s) for i, s in enumerate(lowpass(lowpass(noise(n), 0.04), 0.06))])
 print("sounds written to", os.path.abspath(OUT))

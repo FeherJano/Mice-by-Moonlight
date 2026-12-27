@@ -6,7 +6,7 @@ extends Polygon2D
 ## as its outline shows; the cell grid has no say in it. Its outline must not
 ## cross itself.
 
-@export_enum("rock", "low rock", "water", "bush", "log pile", "shed", "furniture") var kind := "rock":
+@export_enum("rock", "low rock", "water", "bush", "thicket", "log pile", "shed", "furniture") var kind := "rock":
 	set(value):
 		kind = value
 		_look()

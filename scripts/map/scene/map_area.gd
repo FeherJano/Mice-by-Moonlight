@@ -7,7 +7,7 @@ extends Node2D
 ## of any shape use MapTerrain. A hill (MapHill) has its ramp on its south side; turn it
 ## by quarters.
 
-@export_enum("rock", "low rock", "water", "bush", "log pile", "shed", "furniture", "car", "tree", "hill", "exit gate",
+@export_enum("rock", "low rock", "water", "bush", "thicket", "log pile", "shed", "furniture", "car", "tree", "hill", "exit gate",
 	"empty") var kind := "rock":
 	set(value):
 		kind = value

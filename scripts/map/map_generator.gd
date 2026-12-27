@@ -12,17 +12,17 @@ extends RefCounted
 ## tiles with its own objects, through MapCanvas; then MapCanvas.finish() repairs
 ## vaults and makes sure every walkable area is reachable.
 
-enum MapType { SUBURB, FOREST, STREET, TEST, CHASE, TUTORIAL, INDOOR, STYLE }
+enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND }
 
 const THEME_SCRIPTS := {
 	MapType.SUBURB: preload("res://scripts/map/themes/suburb_theme.gd"),
-	MapType.FOREST: preload("res://scripts/map/themes/forest_theme.gd"),
-	MapType.STREET: preload("res://scripts/map/themes/street_theme.gd"),
 	MapType.TEST: preload("res://scripts/map/themes/test_theme.gd"),
 	MapType.CHASE: preload("res://scripts/map/themes/chase_theme.gd"),
 	MapType.TUTORIAL: preload("res://scripts/map/themes/tutorial_theme.gd"),
 	MapType.INDOOR: preload("res://scripts/map/themes/indoor_theme.gd"),
 	MapType.STYLE: preload("res://scripts/map/themes/style_theme.gd"),
+	MapType.NEIGHBORHOOD: preload("res://scripts/map/themes/neighborhood_theme.gd"),
+	MapType.WOODLAND: preload("res://scripts/map/themes/woodland_theme.gd"),
 }
 const MAX_ATTEMPTS := 200
 
@@ -47,6 +47,15 @@ static var floors: Array = []
 static var floor_marks: Array = []
 ## Little things only for show that belong to a place: [what (MapLife), Vector2 (pixels)] each.
 static var decor: Array = []
+## Pictures that lie on the ground, over the floors (rugs, flower beds): {look: its name
+## (SpriteBank.thing()), at: its middle (pixels), turn: radians}.
+static var flats: Array = []
+## Things with several pictures of the same size ("barrel", "barrel_2" and so on): add_thing()
+## picks one of them by the spot, never the same twice running.
+const VARIED := ["cartons", "carton", "barrel"]
+static var _varied := {} # name -> the number of its last picture on this map
+## Houses painted in a colour outside: [Rect2i (cells, its walls included), Color].
+static var coats: Array = []
 static var _floor_grid := PackedByteArray() # cell -> its place in _floor_kinds
 static var _floor_kinds: Array[String] = []
 static var _floors_known := -1
@@ -58,6 +67,9 @@ static func _clear_building() -> void:
 	floors = []
 	floor_marks = []
 	decor = []
+	flats = []
+	_varied = {}
+	coats = []
 	_floors_known = -1
 
 
@@ -94,6 +106,7 @@ static func use_grid(grid: PackedByteArray, size: Vector2i, name := "Custom map"
 	layout_name = name
 	ground_colors = GROUND_COLORS
 	surfaces = []
+	mazes = []
 	staircases = []
 	_clear_free()
 	_clear_building()
@@ -105,24 +118,26 @@ static func use_grid(grid: PackedByteArray, size: Vector2i, name := "Custom map"
 	return grid
 
 
-## A random map's layout: one of the shapes of MapLayouts.SHELVED_LAYOUTS, built
-## by the suburb map type with nothing fixed: the main building, the shack and
-## the landmark are made up and placed anew, every tile drawn from the pool.
+## A random map's layout: one of the shapes of MapLayouts.STREET_SHAPES, built
+## by the suburb map type (NeighborhoodTheme) with nothing fixed: streets, houses and
+## what is between them are made up and placed anew.
 ## `options` (MatchSetup.values_of()): the size picks the shapes, the setting and the style
 ## whether it is a building (IndoorTheme) and which, or which outdoor style (StyleTheme; with no
 ## setting at all: the suburb), SuburbTheme reads the rest.
 static func random_layout(picker: RandomNumberGenerator, options := {}) -> Dictionary:
 	var setting: int = options.get("setting", Setting.OUTDOOR)
 	if setting == Setting.INDOOR or setting == Setting.ANY and picker.randf() < INDOOR_SHARE:
-		var which := IndoorTheme.BUILDINGS.keys().find(options.get("indoor_style", ""))
-		return indoor_layout(picker, which if which >= 0 else picker.randi_range(0, IndoorTheme.BUILDINGS.size() - 1), options)
+		var wanted: String = options.get("indoor_style", "")
+		if wanted == "":
+			wanted = INDOOR_STYLES[picker.randi_range(0, INDOOR_STYLES.size() - 1)]
+		return indoor_layout(picker, IndoorTheme.BUILDINGS.keys().find(wanted), options)
 	if options.has("setting"):
 		var wanted: String = options.get("outdoor_style", "")
 		if wanted == "": # (the suburb is one of them)
-			wanted = (StyleTheme.STYLES.keys() + [SUBURB_STYLE])[picker.randi_range(0, StyleTheme.STYLES.size())]
+			wanted = OUTDOOR_STYLES[picker.randi_range(0, OUTDOOR_STYLES.size() - 1)]
 		if wanted != SUBURB_STYLE:
 			return style_layout(picker, wanted, options)
-	var shapes: Array = [MapLayouts.SMALL_SHAPES, MapLayouts.SHELVED_LAYOUTS, MapLayouts.LARGE_SHAPES][options.get("size", 1)]
+	var shapes: Array = MapLayouts.STREET_SHAPES[options.get("size", 1)]
 	var shape: Dictionary = shapes[picker.randi_range(0, shapes.size() - 1)]
 	var props := {}
 	for prop: String in SuburbTheme.PROPS:
@@ -130,23 +145,28 @@ static func random_layout(picker: RandomNumberGenerator, options := {}) -> Dicti
 			props[prop] = picker.randf_range(0.5, 3.0)
 	if props.is_empty():
 		props["bench"] = 1.0
-	return {"name": "Random (%s)" % shape["name"], "theme": MapType.SUBURB, "random": true, "options": options,
-		"rows": shape["rows"], "walls": shape.get("walls", []), "props": props,
-		"landmark": ["pool", "wheat field", "playground", "fountain", "log yard"][picker.randi_range(0, 4)]}
+	return {"name": "Random (%s)" % shape["name"], "theme": MapType.NEIGHBORHOOD, "random": true, "options": options,
+		"rows": shape["rows"], "walls": [], "props": props,
+		"landmark": ["pool", "flower garden", "playground", "fountain", "kitchen garden"][picker.randi_range(0, 4)]}
 
 
 ## What the host may choose for a random map (MatchSetup.OPTIONS).
 enum Setting { ANY, OUTDOOR, INDOOR }
 const INDOOR_SHARE := 0.4 ## Of the random maps, if the host has no wish.
 const SUBURB_STYLE := "suburb"
+## The styles a host may choose, and "Any" chooses from. The others of StyleTheme.STYLES and
+## IndoorTheme.BUILDINGS wait on the shelf: only the dev menu has them.
+const OUTDOOR_STYLES := [SUBURB_STYLE, "forest", "snow", "farm"]
+const INDOOR_STYLES := ["warehouse", "laboratory", "school", "prison"]
 
 
 ## A random outdoor map in the style `which` (a key of StyleTheme.STYLES).
 static func style_layout(picker: RandomNumberGenerator, which: String, options := {}) -> Dictionary:
-	var shapes: Array = [MapLayouts.SMALL_SHAPES, MapLayouts.SHELVED_LAYOUTS, MapLayouts.LARGE_SHAPES][options.get("size", 1)]
-	var shape: Dictionary = shapes[picker.randi_range(0, shapes.size() - 1)]
 	var own: Dictionary = StyleTheme.STYLES[which]
-	return {"name": own["name"], "theme": MapType.STYLE, "random": true, "options": options, "rows": shape["rows"],
+	var shapes: Array = MapLayouts.STREET_SHAPES[options.get("size", 1)] if own.has("theme") else \
+		[MapLayouts.SMALL_SHAPES, MapLayouts.SHELVED_LAYOUTS, MapLayouts.LARGE_SHAPES][options.get("size", 1)]
+	var shape: Dictionary = shapes[picker.randi_range(0, shapes.size() - 1)]
+	return {"name": own["name"], "theme": own.get("theme", MapType.STYLE), "random": true, "options": options, "rows": shape["rows"],
 		"walls": shape.get("walls", []), "ground": own["ground"], "style": which}
 
 
@@ -206,17 +226,45 @@ static func _clear_free() -> void:
 	free_pieces = []
 	free_piece_cells = {}
 const LEVEL_GAP := 30
-const BASEMENT_SIZE := Vector2i(26, 16)
 ## Close, muted outdoor ground shades, so the ground is not one flat colour (a
 ## preset may bring its own: "ground").
 const GROUND_COLORS := [Color(0.15, 0.17, 0.15), Color(0.17, 0.17, 0.15), Color(0.15, 0.16, 0.17)]
 ## The shades of the current map.
 static var ground_colors: Array = GROUND_COLORS
 ## Painted ground of the current map, drawn over the shades: {rect: Rect2i (cells),
-## kind: "road" / "sidewalk" / "lawn" / "path", axis: Vector2i (a road's direction)}.
+## kind: "road" / "sidewalk" / "bend" (a quarter ring of road and pavement in a square) / "lawn" / "path",
+## axis: Vector2i (a road's direction; the corner a bend goes round, -1 or 1 each)}.
 static var surfaces: Array = []
+## The big loops of the current map: names of MazeTiles.TILES.
+static var mazes: Array = []
 const SURFACE_COLORS := {"road": Color(0.2, 0.2, 0.22), "sidewalk": Color(0.32, 0.31, 0.29),
 	"lawn": Color(0.16, 0.22, 0.15), "path": Color(0.27, 0.23, 0.17)}
+
+## True if there is a road or a pavement at `cell`.
+static func is_paved(cell: Vector2i) -> bool:
+	return surfaces.any(func(surface: Dictionary) -> bool:
+		var rect: Rect2i = surface["rect"]
+		return surface["kind"] in ["road", "sidewalk", "bend"] and rect.has_point(cell) \
+			and (surface["kind"] != "bend" or bend_middle(surface).distance_to(Vector2(cell) + Vector2(0.5, 0.5)) < rect.size.x))
+
+
+## How many generators stand in `grid`: 2 x 2 cells each, one at an angle fewer or more.
+static func count_generators(grid: PackedByteArray) -> int:
+	var cells := 0
+	for value in grid:
+		if value & WallKind.KIND_MASK == WallKind.GENERATOR:
+			cells += 1
+	var slanted := free_pieces.filter(func(piece: Dictionary) -> bool: return piece["kind"] == WallKind.GENERATOR)
+	for piece: Dictionary in slanted:
+		cells -= piece["on"].size()
+	return cells / 4 + slanted.size()
+
+
+## The corner (cells) a bend goes round.
+static func bend_middle(surface: Dictionary) -> Vector2:
+	return Vector2(surface["rect"].position) + Vector2(surface["rect"].size) * (Vector2(surface["axis"]) + Vector2.ONE) / 2.0
+
+
 ## Upper floors reach this many cells beyond their building: the open air around
 ## it, where the ground below is seen through the windows, as far as anyone sees (Rules.view_range()).
 const VIEW_MARGIN := 25
@@ -240,6 +288,7 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	map_type = preset.get("theme", map_type)
 	ground_colors = preset.get("ground", GROUND_COLORS)
 	surfaces = []
+	mazes = []
 	_clear_building()
 	building = preset.get("building", "")
 	style = preset.get("style", "")
@@ -256,15 +305,21 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	_clear_free()
 	var canvas := MapCanvas.new(map_seed + 1)
 	var builder: MapTheme = THEME_SCRIPTS[map_type].new()
+	if preset.has("plan"):
+		canvas.rng.seed = options.get("plan", preset["plan"])
 	builder.build(canvas, preset)
+	if preset.has("plan"): # (the rest of the place again, however much luck the match took)
+		canvas.rng.seed = preset["plan"] + 1
 	canvas.finish(builder.filler_kind())
 	ground_size = Vector2i(width, height)
 	levels = [{"name": "Ground floor", "level": 0, "area": Rect2i(Vector2i.ZERO, ground_size), "anchor": Vector2i.ZERO}]
 	staircases = []
 	_add_levels(canvas, builder)
 	for k in range(1, levels.size()):
-		if building != "" or style != "" and levels[k]["level"] < 0:
+		if building != "":
 			floors.append({"rect": levels[k]["area"], "kind": "cell_floor"})
+		elif levels[k]["level"] < 0 and floor_at(levels[k]["area"].get_center()) == "":
+			floors.append({"rect": levels[k]["area"], "kind": "cellar_floor", "inside": true})
 	for node in canvas.scene_nodes:
 		node.free()
 	var grid := finish_grid(canvas.grid)
@@ -319,7 +374,7 @@ static func _add_levels(canvas: MapCanvas, builder: MapTheme) -> void:
 	var column := 0
 	var bottom := ground_size.y
 	for request: Dictionary in canvas.level_requests:
-		var size: Vector2i = BASEMENT_SIZE if request["kind"] == "basement" else request["footprint"].size
+		var size: Vector2i = request["footprint"].size
 		if y > 0 and y + size.y > ground_size.y:
 			x += column + LEVEL_GAP
 			y = 0
@@ -395,7 +450,7 @@ static func _add_free(canvas: MapCanvas, wall: Dictionary) -> void:
 			own.append(cell)
 	wall["cells"] = own
 	free_walls.append(wall)
-	if wall.has("outline") and not WallKind.is_soft(wall["kind"]) and not _is_straight(wall):
+	if wall.has("outline") and (WallKind.blocks_movement(wall["kind"]) or not WallKind.is_soft(wall["kind"])) and not _is_straight(wall):
 		canvas.keep_ring(MapWalls.polygon(wall))
 	var strip := MapWalls.polygon(wall)
 	var bounds := Rect2(strip[0], Vector2.ZERO)
@@ -419,15 +474,15 @@ static func _is_straight(wall: Dictionary) -> bool:
 ## Adds a thing of `kind` at `position` (pixels), turned `rotation` (0 = facing
 ## south), to the map being built. `size`: a car's or a tree's size in cells.
 ## `ramps`: a hill's ways up. What is added after a hill may stand on top of it.
-static func add_free_piece(canvas: MapCanvas, kind: int, position: Vector2, rotation: float, size := Vector2i.ONE, ramps := 1) -> void:
-	var piece := MapPieces.free_piece(kind, position, rotation, size, ramps)
+static func add_free_piece(canvas: MapCanvas, kind: int, position: Vector2, rotation: float, size := Vector2i.ONE, ramps := 1, look := "") -> void:
+	var piece := MapPieces.free_piece(kind, position, rotation, size, ramps, look)
 	var own: Array[Vector2i] = []
 	var tops := {}
 	if kind == WallKind.HILL:
 		for cell: Vector2i in MapHill.cells(piece)[1]:
 			tops[cell] = true
 	for cell: Vector2i in piece["on"]:
-		var soft := free_wall_cells.has(cell) and WallKind.is_soft(canvas.get_kind(cell))
+		var soft := free_wall_cells.has(cell) and WallKind.is_soft(canvas.get_kind(cell)) and WallKind.is_passable(canvas.get_kind(cell))
 		if soft: # (a washing line's post at the end of the washing: the post has the cell)
 			free_wall_cells.erase(cell)
 			for wall: Dictionary in free_walls:
@@ -444,6 +499,22 @@ static func add_free_piece(canvas: MapCanvas, kind: int, position: Vector2, rota
 		for ramp: Array in MapHill.shape(piece)["ramps"]:
 			var foot: Vector2 = ramp[0].get_center() - ramp[1] * (MapHill.RAMP.y / 2.0 + 2.0) * Rules.CELL_SIZE
 			canvas.keep_clear(foot, ramp[1].orthogonal(), MapHill.RAMP.x * Rules.CELL_SIZE / 2.0, 2.0)
+
+
+## Adds the thing called `look` (assets/sprites/things/) with its middle at `position` (pixels),
+## its front turned `rotation` from south. What lies flat only is drawn.
+static func add_thing(canvas: MapCanvas, look: String, position: Vector2, rotation := 0.0) -> void:
+	if look in VARIED:
+		var looks := SpriteBank.things(look + "_")
+		looks.append(look)
+		var last: int = _varied.get(look, 0)
+		_varied[look] = (last + 1 + hash(Vector2i(position)) % (looks.size() - 1)) % looks.size()
+		look = looks[_varied[look]]
+	var thing := SpriteBank.thing(look)
+	if thing.has("flat"):
+		flats.append({"look": look, "at": position, "turn": rotation})
+		return
+	add_free_piece(canvas, WallKind.TREE if thing.has("tree") else WallKind.SHED if thing.has("tall") else WallKind.CAR, position, rotation, SpriteBank.thing_size(look), 1, look)
 
 
 ## True if a thing of `kind` may take `cell` as it is on top of a hill.

@@ -15,6 +15,8 @@ extends RefCounted
 ##   asphalt, paving (64 x 64, repeated).
 ## - characters/<role>_<animation>.png: 8 rows (east, south-east ... north-east,
 ##   clockwise) of 4 frames (poses in motion: as many as the sheet is wide).
+## - things/<name>.png: things with a picture of their own, in one frame facing south, and what
+##   lies flat on the ground (tools/suburb_sprites.py); things.json: their sizes and hitboxes.
 ## - motion/<name>.png: moving parts (doors, lids), see draw_part().
 
 const ROOT := "res://assets/sprites/"
@@ -23,6 +25,7 @@ const TILE := 16
 static var _cache := {}
 static var _meta := {}
 static var _hitboxes := {}
+static var _things := {}
 static var _own := {} # "indoor", "outdoor" -> the hitboxes.json there
 
 
@@ -87,6 +90,40 @@ static func hitboxes() -> Dictionary:
 		if file:
 			_hitboxes = JSON.parse_string(file.get_as_text())
 	return _hitboxes
+
+
+## What things.json says of the thing `look`: {size: [across, deep] (cells), solid: its solid
+## pixels from its middle, tall: one can't look over it, flat: it only lies there}.
+static func thing(look: String) -> Dictionary:
+	if _things.is_empty():
+		var file := FileAccess.open(ROOT + "things/things.json", FileAccess.READ)
+		if file:
+			_things = JSON.parse_string(file.get_as_text())
+	return _things.get(look, {})
+
+
+## Every name of a thing that begins with `start`.
+static func things(start: String) -> Array:
+	thing("")
+	return _things.keys().filter(func(look: String) -> bool: return look.begins_with(start))
+
+
+static func thing_size(look: String) -> Vector2i:
+	var size: Array = thing(look).get("size", [1, 1])
+	return Vector2i(int(size[0]), int(size[1]))
+
+
+static func thing_rects(look: String) -> Array[Rect2]:
+	return _rects(thing(look).get("solid", []), Vector2.ZERO)
+
+
+static func draw_thing(target: CanvasItem, look: String, center: Vector2, rotation: float, modulate := Color.WHITE) -> void:
+	var picture := texture("things/%s.png" % look)
+	if picture == null:
+		return
+	target.draw_set_transform(center, rotation)
+	target.draw_texture(picture, -Vector2(picture.get_size()) / 2.0, modulate)
+	target.draw_set_transform(Vector2.ZERO)
 
 
 static func _rects(list: Array, offset: Vector2, scale := 1.0) -> Array[Rect2]:

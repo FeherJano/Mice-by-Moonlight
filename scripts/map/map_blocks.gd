@@ -6,10 +6,10 @@ extends RefCounted
 ## which blocks fill it follows from that outline alone, so it is the same for every
 ## peer and after saving.
 
-const KINDS := [WallKind.ROCK, WallKind.LOW_ROCK, WallKind.WATER, WallKind.BUSH]
+const KINDS := [WallKind.ROCK, WallKind.LOW_ROCK, WallKind.WATER, WallKind.BUSH, WallKind.THICKET]
 const SIZE := 8
 ## How far (pixels) the edge may draw back from the given outline, by kind.
-const UNEVEN := {WallKind.ROCK: 4.0, WallKind.LOW_ROCK: 4.0, WallKind.WATER: 9.0, WallKind.BUSH: 10.0}
+const UNEVEN := {WallKind.ROCK: 4.0, WallKind.LOW_ROCK: 4.0, WallKind.WATER: 9.0, WallKind.BUSH: 10.0, WallKind.THICKET: 6.0}
 
 
 ## The blocks filling `outline`: {at: Vector2 (pixels, the corner of block (0, 0)),
@@ -29,6 +29,8 @@ static func fill(kind: int, outline: PackedVector2Array) -> Dictionary:
 				continue
 			var from_edge := INF
 			for i in outline.size():
+				if _is_cut(outline[i]) and _is_cut(outline[(i + 1) % outline.size()]):
+					continue
 				from_edge = minf(from_edge, middle.distance_to(
 					Geometry2D.get_closest_point_to_segment(middle, outline[i], outline[(i + 1) % outline.size()])))
 			# Two blocks at a time draw back together: dents, not a fringe.
@@ -40,6 +42,11 @@ static func fill(kind: int, outline: PackedVector2Array) -> Dictionary:
 			for x in count.x:
 				kept[Vector2i(x, y)] = true
 	return {"at": at, "cells": kept}
+
+
+## A point half a pixel off: between two such the edge is straight (the water beside a jetty).
+static func _is_cut(point: Vector2) -> bool:
+	return is_equal_approx(fposmod(point.x, 1.0), 0.5) and is_equal_approx(fposmod(point.y, 1.0), 0.5)
 
 
 ## The blocks that are part of a full 2 x 2.

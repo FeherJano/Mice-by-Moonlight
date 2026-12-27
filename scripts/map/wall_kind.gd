@@ -58,6 +58,7 @@ enum {
 	LAUNDRY,
 	HILL,
 	HILL_TOP,
+	THICKET,
 }
 ## Kinds that change during a match; MatchObjects draws them and gives them collision.
 const DYNAMIC := [GATE, EXIT, PALLET, PALLET_DOWN, HATCH]
@@ -88,7 +89,7 @@ const _DATA := {
 	FENCE_VAULT: ["fence gap", false, true, 1, true, Color(0.98, 0.66, 0.2)],
 	HEDGE: ["hedge", true, false, 2, false, Color(0.2, 0.55, 0.25)],
 	TALL_HEDGE: ["tall hedge", true, false, 3, false, Color(0.1, 0.4, 0.18)],
-	BUSH: ["bush", true, false, 1, false, Color(0.45, 0.75, 0.35)],
+	BUSH: ["bush", true, false, 2, false, Color(0.45, 0.75, 0.35)],
 	CURTAIN: ["curtain", true, false, 3, false, Color(0.25, 0.55, 0.45)],
 	GLASS: ["glass", false, true, 3, false, Color(0.45, 0.8, 0.95)],
 	WATER: ["water", false, true, 1, false, Color(0.22, 0.45, 0.85)],
@@ -126,6 +127,7 @@ const _DATA := {
 	# and on its ramp. It hides things with a body of its own (WorldMap.hills).
 	HILL: ["hill", false, false, 2, false, Color(0.36, 0.42, 0.26)],
 	HILL_TOP: ["hill top", true, true, 0, false, Color(0.36, 0.42, 0.26)],
+	THICKET: ["thicket", false, false, 2, false, Color(0.3, 0.34, 0.18)], # thorns: seen through like a bush, but nobody gets in
 }
 
 
@@ -162,15 +164,15 @@ static func blocks_sight(kind: int) -> bool:
 	return not _DATA[kind][2]
 
 
-## Walls one pushes through and sees through badly (SoftWalls).
+## Walls one sees through badly (SoftWalls); one pushes through all of them but a thicket.
 static func is_soft(kind: int) -> bool:
-	return kind in [HEDGE, TALL_HEDGE, BUSH, CURTAIN, WHEAT, LAUNDRY]
+	return kind in [HEDGE, TALL_HEDGE, BUSH, CURTAIN, WHEAT, LAUNDRY, THICKET]
 
 
 ## A wall things may stand against or be set in (lockers, chests, hooks, stairs,
 ## windows, pallets): solid, and neither soft nor glass.
 static func is_support(kind: int) -> bool:
-	return blocks_movement(kind) and kind != GLASS
+	return blocks_movement(kind) and kind != GLASS and kind != THICKET
 
 
 static func height(kind: int) -> int:

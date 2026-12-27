@@ -15,7 +15,6 @@ extends Node2D
 ## A sandbox match with cheats has some of that for everyone (Cheats, CheatPanel).
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
-const FLOOR_COLOR := Color(0.15, 0.15, 0.18)
 
 var _grid: PackedByteArray
 var _spawned := false
@@ -89,6 +88,12 @@ func _build_map() -> void:
 		_grid = MapFile.build(Network.custom_map)
 	else:
 		_grid = MapGenerator.generate(Network.match_seed, MapGenerator.MapType.SUBURB, Network.match_layout, Network.match_options)
+	var bare := MapGround.new()
+	bare.name = "Ground"
+	bare.show_behind_parent = true # (roads and lawns are drawn over it, see _draw())
+	add_child(bare)
+	move_child(bare, 0)
+	bare.setup()
 	_world_map.build(_grid)
 	_objects.setup(_world_map)
 	SpriteBank.warm_up(Network.players.values().map(func(entry: Dictionary) -> Dictionary: return entry["looks"]))
@@ -273,23 +278,9 @@ func _add_under(above: Node, node: Node, node_name: String) -> void:
 	parent.move_child(node, above.get_index())
 
 
-## Outdoor ground, one muted shade per tile (indoor floors are drawn by WorldMap).
+## Roads and lawns over the bare ground (MapGround); indoor floors are drawn by WorldMap.
 func _draw() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	var grass := SpriteBank.skinned("ground/grass.png")
-	var whole := Rect2(Vector2.ZERO, Vector2(MapGenerator.width, MapGenerator.height) * Rules.CELL_SIZE)
-	if grass:
-		draw_texture_rect_region(grass, whole, whole, FLOOR_COLOR * 1.1)
-	else:
-		draw_rect(whole, FLOOR_COLOR)
-	var tile_size := Vector2.ONE * MapLayouts.TILE_SIZE * Rules.CELL_SIZE
-	for tile: Vector2i in MapGenerator.tile_shades:
-		var rect := Rect2(Vector2(tile) * tile_size, tile_size)
-		var color: Color = MapGenerator.ground_colors[MapGenerator.tile_shades[tile]] * 1.12
-		if grass:
-			draw_texture_rect_region(grass, rect, rect, Color(color, 1.0))
-		else:
-			draw_rect(rect, color)
 	draw_surfaces(self, Vector2.ZERO, Rect2(Vector2.ZERO, Vector2(MapGenerator.ground_size) * Rules.CELL_SIZE))
 
 
@@ -301,7 +292,10 @@ static func draw_surfaces(target: CanvasItem, shift: Vector2, source: Rect2) -> 
 		var rect := Rect2(Vector2(surface["rect"].position) * cell, Vector2(surface["rect"].size) * cell).intersection(source)
 		if not rect.has_area():
 			continue
-		var texture: Texture2D = {"road": SpriteBank.texture("ground/asphalt.png"), "sidewalk": SpriteBank.texture("ground/paving.png"),
+		if surface["kind"] == "bend":
+			_draw_bend(target, shift, rect, surface)
+			continue
+		var texture: Texture2D = {"road": SpriteBank.texture("ground/asphalt.png"), "sidewalk": SpriteBank.texture("ground/%s.png" % surface.get("picture", "paving")),
 			"lawn": SpriteBank.texture("ground/grass.png")}.get(surface["kind"])
 		var shown := Rect2(rect.position + shift, rect.size)
 		if texture:
@@ -317,13 +311,50 @@ static func draw_surfaces(target: CanvasItem, shift: Vector2, source: Rect2) -> 
 			if along.x != 0:
 				start.y = middle.y
 			var length := full.size.x if along.x != 0 else full.size.y
-			var dash := 0.0
+			var dash: float = (surface.get("dash", 0.0) - 4.0) * cell
 			while dash < length:
-				var a := start + along * dash
+				if dash <= -cell * 2.0:
+					dash += cell * 4.0
+					continue
+				var a := start + along * maxf(dash, 0.0)
 				var b := start + along * minf(dash + cell * 2.0, length)
 				if rect.grow(1.0).has_point(a):
 					target.draw_line(a + shift, b + shift, Color(0.85, 0.8, 0.45, 0.8), 2.0)
 				dash += cell * 4.0
+
+
+## Where a street turns: a quarter ring of pavement, road and pavement, in rows of pixels, the
+## dashes along its middle. `rect`: the part of it to draw.
+static func _draw_bend(target: CanvasItem, shift: Vector2, rect: Rect2, surface: Dictionary) -> void:
+	const ROW := 2.0
+	var cell := float(Rules.CELL_SIZE)
+	var middle := MapGenerator.bend_middle(surface) * cell
+	var out := -Vector2(surface["axis"])
+	var wide: float = surface["rect"].size.x * cell
+	var kerb := NeighborhoodTheme.PAVEMENT * cell
+	for ring: Array in [[SpriteBank.texture("ground/%s.png" % surface["picture"]), 0.0, wide], [SpriteBank.texture("ground/asphalt.png"), kerb, wide - kerb]]:
+		for k in int(wide / ROW):
+			var y := (k + 0.5) * ROW
+			if y >= ring[2]:
+				break
+			var from := roundf(sqrt(maxf(ring[1] * ring[1] - y * y, 0.0)) / ROW) * ROW
+			var to := roundf(sqrt(ring[2] * ring[2] - y * y) / ROW) * ROW
+			var a := middle + out * Vector2(from, k * ROW)
+			var b := middle + out * Vector2(to, (k + 1) * ROW)
+			var row := Rect2(a.min(b), (b - a).abs()).intersection(rect)
+			if row.has_area():
+				target.draw_texture_rect_region(ring[0], Rect2(row.position + shift, row.size), row)
+	# Three dashes; the straight roads go on with a gap (NeighborhoodTheme._lay_road()).
+	var radius := wide / 2.0
+	var part := (PI / 2.0 - 2.0 * cell / radius) / 5.0
+	for k: int in [0, 2, 4]:
+		var line := PackedVector2Array()
+		for step in 5:
+			var angle := cell / radius + part * (k + step / 4.0)
+			line.append(middle + out * Vector2.from_angle(angle) * radius + shift)
+		if rect.grow(1.0).has_point(line[2] - shift):
+			target.draw_polyline(line, Color(0.85, 0.8, 0.45, 0.8), 2.0)
+
 
 func _process(delta: float) -> void:
 	var me := _my_character()

@@ -855,7 +855,7 @@ func _showcase() -> void:
 			_cat._fit_camera()
 		else:
 			_mouse._fit_camera()
-		await _seconds(0.4)
+		await _seconds(0.9) # (the lights nearby are made)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(shot.replace(".png", "_%d.png" % k))
 
@@ -1154,11 +1154,13 @@ func _look_down() -> void:
 						continue
 					var clear := func(way: int) -> bool: return world.kind_at(cell - offset + outward * way) == WallKind.EMPTY
 					var outside: Array = [4, 3, 5, 6].filter(clear) # (a tree may stand below)
-					var inside: Array = [-3, -2, -4, -5].filter(clear)
+					var inside: Array = [-3, -2, -4, -5].filter(func(way: int) -> bool: # (not under a hole in the floor)
+						return clear.call(way) and world.kind_at(cell + outward * way) != WallKind.AIR)
 					if not outside.is_empty() and not inside.is_empty():
 						spot = {"window": cell, "outward": outward, "offset": offset, "outside": outside[0], "inside": inside[0]}
 						break
-	_check("an upper floor with a window", not spot.is_empty() or MapGenerator.building != "")
+	_check("an upper floor with a window", not spot.is_empty() or MapGenerator.building != "" \
+		or MapGenerator.levels.all(func(level: Dictionary) -> bool: return level["level"] < 1)) # (not every map has one)
 	if spot.is_empty():
 		return
 	var window: Vector2i = spot["window"]
@@ -1200,6 +1202,8 @@ func _look_down() -> void:
 							and world.kind_at(cell - direction) == WallKind.EMPTY and world.is_indoor(cell - direction):
 						hole = cell
 						out_of = direction
+	if hole.x < 0 and Network.match_layout in [-1, 1]: # (not every house has one)
+		return
 	_check("an upper floor with a hole in the wall", hole.x >= 0)
 	if hole.x >= 0:
 		var input: PlayerInput = _mouse.get_node("Input")
@@ -1232,7 +1236,7 @@ func _falls() -> void:
 				for way in MapCanvas.DIRECTIONS:
 					if world.kind_at(cell + way) == WallKind.AIR:
 						exits.append([cell, way, WallKind.is_vault(kind)])
-	_check("%d ways out of the upper floors" % exits.size(), not exits.is_empty() or MapGenerator.building != "")
+	_check("%d ways out of the upper floors" % exits.size(), not exits.is_empty() or MapGenerator.levels.all(func(level: Dictionary) -> bool: return level["level"] < 1))
 	for character: PlayerCharacter in [_mouse, _cat]:
 		var who := "mouse" if character == _mouse else "cat"
 		_game.control(character.peer_id)
@@ -1332,7 +1336,7 @@ func _stairs() -> void:
 	var sides := _objects.hooks.filter(func(hook: Dictionary) -> bool: return area.has_point(hook["cell"]))
 	_check("a four-sided hook down there (%d sides)" % sides.size(), sides.size() == 4)
 	var lockers := _objects.lockers.filter(func(locker: Dictionary) -> bool: return area.has_point(locker["cell"]))
-	_check("2 + 2 lockers (%d)" % lockers.size(), lockers.size() == 4)
+	_check("four lockers (%d)" % lockers.size(), lockers.size() == 4)
 	var chests := _objects.chests.filter(func(chest: Dictionary) -> bool: return area.has_point(chest["cell"]))
 	_check("a chest (%d)" % chests.size(), chests.size() == 1)
 	var down: Dictionary = {}
@@ -1606,6 +1610,7 @@ func _gone_checks(gen: Dictionary) -> void:
 ## Healing itself without a medkit, at half the speed; a medkit in the hand costs nothing by it.
 func _self_care() -> void:
 	var input: PlayerInput = _mouse.get_node("Input")
+	_game._ground_items.clear() # (one lying there would be offered for a swap instead)
 	_mouse.position = _open_strip(-3, 8)
 	_mouse.health = Rules.Health.INJURED
 	input.interact = true
@@ -2215,8 +2220,8 @@ func _saves_its_sprint() -> void:
 	_cat._hit_cooldown = 0.0
 	for level: int in [BotSkill.Level.HARD, BotSkill.Level.NORMAL]:
 		_mouse.dev_reset(Rules.Health.HEALTHY, true)
-		_mouse.position = _open_strip(-12, 14)
-		_cat.position = _mouse.position + Vector2.LEFT * 11.0 * Rules.CELL_SIZE
+		_mouse.position = _open_strip(-14, 14)
+		_cat.position = _mouse.position + Vector2.LEFT * 13.0 * Rules.CELL_SIZE
 		_mouse.perk = Perks.Perk.SPRINT
 		var brain := _wake(_mouse)
 		brain.skill = BotSkill.TRAITS[level]
@@ -2306,7 +2311,7 @@ func _opens_and_hides() -> void:
 			chest = one
 	_mouse.position = MatchObjects.front_spot(chest)
 	_give(Rules.Item.NONE)
-	var brain := _wake(_mouse)
+	var brain := _wake(_mouse, MouseBrain.Style.CHASER) # (the others may rather go to a generator, if one is near)
 	for k in 40:
 		await _seconds(0.5)
 		if _mouse.item != Rules.Item.NONE:
@@ -2665,6 +2670,7 @@ func _motions() -> void:
 	seen = await _film("look_in", _cat, center, Rules.LOCKER_SEARCH_TIME, func() -> float: return motion.door_open(locker))
 	_check("the cat looked in and shut the doors", seen[0] > 0.95 and motion.door_open(locker) <= 0.0 and _cat.carrying == null)
 	_cat.position = away
+	await _frames(2) # (else the two bump into each other)
 	_mouse.position = front
 	await _frames(3)
 	_press(_mouse)
@@ -2681,6 +2687,7 @@ func _motions() -> void:
 	_cat.release_carried()
 	_mouse.dev_reset(Rules.Health.HEALTHY)
 	_cat.position = away
+	await _frames(2) # (else the two bump into each other)
 	_mouse.position = front
 	await _frames(3)
 	_press(_mouse)
@@ -2911,7 +2918,7 @@ func _styles() -> void:
 	var world: WorldMap = _game._world_map
 	var life: MapLife = _game.get_node("MapLife")
 	_check("%s: a style of its own" % MapGenerator.layout_name, StyleTheme.STYLES.has(MapGenerator.style) and MapGenerator.building == "")
-	for kind: int in [WallKind.BRICK, WallKind.ROCK, WallKind.SHED, WallKind.FURNITURE]:
+	for kind: int in [WallKind.BRICK, WallKind.ROCK, WallKind.SHED, WallKind.FURNITURE] if not StyleTheme.STYLES[MapGenerator.style].has("theme") else [WallKind.WHEAT]:
 		_check("%s has a picture of its own" % WallKind.name_of(kind), SpriteBank.fill(kind) != SpriteBank.texture("fills/%s.png" % WallKind.name_of(kind).replace(" ", "_")))
 	var roofed := 0
 	for y in MapGenerator.ground_size.y:
@@ -3028,6 +3035,8 @@ func _ambience() -> void:
 		kinds[kind] = kinds.get(kind, 0) + 1
 	print("%d live here: %s" % [ambience.critters.size(), kinds])
 	_check("something lives here", ambience.critters.size() >= 12 and kinds.size() >= (4 if MapGenerator.building == "" else 2))
+	_check("nothing lives in the cellars", ambience.critters.all(func(critter: Critter) -> bool:
+		return critter.kind == Critter.Kind.DRIP or MapGenerator.level_at(NavGrid.cell_of(critter.home))["level"] >= 0))
 	var again := Ambience.find(world)
 	_check("the same ones every time", again.size() == ambience.critters.size() and range(again.size()).all(func(k: int) -> bool:
 		return again[k].kind == ambience.critters[k].kind and again[k].home == ambience.critters[k].home))

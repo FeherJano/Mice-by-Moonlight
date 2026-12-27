@@ -63,7 +63,7 @@ You need not learn the keys by heart. Next to everything you can use right now t
 [b]Walking[/b] leaves no tracks.
 [b]Crouching[/b] (hold {crouch}) is slow, but you are hidden behind low things: rocks, hedges, low walls. The closer you press to them, the better.
 
-You see everything around you up to {mouse_sight} cells away, but not through walls. High walls hide you standing, too, and a bush or a cloth hides whoever stands behind it.
+You see everything around you up to {mouse_sight} cells away, but not through walls. High walls hide you standing, too, and a bush or a cloth hides whoever stands behind it. In a bush you are hard to see, but you see out only in scraps yourself. Thorny grey thickets let nobody in.
 
 The [b]heartbeat[/b] and the red edges of the screen tell that the cat is near: the faster, the closer. The [b]red light[/b] on the ground shows where it looks.
 
