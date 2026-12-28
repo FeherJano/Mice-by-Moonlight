@@ -3642,13 +3642,14 @@ func _reveal() -> void:
 	var left: bool = generator["cell"].x < floor_area.get_center().x
 	for aside: int in [4, (floor_area.end.x - generator["cell"].x if left else generator["cell"].x - floor_area.position.x) - 3]:
 		_cat.position = generator["center"] + Vector2(aside if left else -aside, 0) * Rules.CELL_SIZE
+		_cat._fit_camera() # (else it glides there, for longer than we wait, and the generator is off the screen)
 		for look: float in [0.0, PI]:
 			_cat.get_node("Input").aim = _cat.position.direction_to(generator["center"]).rotated(look)
 			await _seconds(0.4)
 			var glows := auras.things_for(_cat).any(func(thing: Dictionary) -> bool: return thing["at"] == generator["center"])
 			var arrow: bool = _game._edges._arrows.any(func(one: Array) -> bool: return one[4] == "G" and one[6] == 0 and absf(one[0] - _cat.position.distance_to(generator["center"]) / Rules.CELL_SIZE) < 1.0)
 			if aside == 4:
-				_check("right there: it glows exactly if unseen, no arrow (%s)" % glows, glows != fog.sees(generator["center"]) and not arrow)
+				_check("right there: it glows exactly if unseen, no arrow (glows %s, arrow %s)" % [glows, arrow], glows != fog.sees(generator["center"]) and not arrow)
 			else:
 				_check("far off: an arrow, no glow", arrow and not glows)
 	# One mark for a post, however many hooks it has.
