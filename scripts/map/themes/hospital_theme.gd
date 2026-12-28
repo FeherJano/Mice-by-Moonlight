@@ -22,6 +22,7 @@ const SHAPES := [11, 16, 21] ## Modules, by the size chosen.
 const SINGLES := ["surgery", "lab", "xray", "wash", "ward", "therapy", "kitchen"]
 const BARRIERS := 0.45 ## Of the corridors that have a pallet across them.
 const RED := Color(1.0, 0.16, 0.1)
+const ASKEW := 0.5 ## Of the corridors: seats standing askew, if there is room.
 const PANES := 2 ## Walls of glass at most.
 
 var _modules := {} ## Those the building has.
@@ -319,10 +320,11 @@ func _set_down(c: MapCanvas, look: String, rect: Rect2i, turn: float) -> void:
 			_light(at / Rules.CELL_SIZE + Vector2.DOWN.rotated(turn) * 1.6, Color(0.5, 1.0, 0.5), "candle", c)
 		"tesla_coil", "dials":
 			MapGenerator.decor.append(["leds", at])
-		"furnace_pit":
-			MapGenerator.decor.append(["fumes", at, Color(0.9, 0.62, 0.4), Vector2(44, 44)])
+		"torture_chair": # (its coils spark)
+			for corner: Vector2 in [Vector2(-38, -38), Vector2(38, -38), Vector2(38, 38), Vector2(-38, 38)]:
+				MapGenerator.decor.append(["wire", at + corner, corner.normalized()])
 			for way in MapCanvas.DIRECTIONS:
-				_light(at / Rules.CELL_SIZE + Vector2(way) * 4.6, Color(1.0, 0.5, 0.18), "room", c)
+				_light(at / Rules.CELL_SIZE + Vector2(way) * 4.6, Color(0.72, 0.86, 1.0), "room", c)
 		"still_copper":
 			MapGenerator.decor.append(["fumes", at, Color(0.7, 0.95, 0.6), Vector2(20, 12)])
 
@@ -427,6 +429,8 @@ func _dress_corridors(c: MapCanvas) -> void:
 		var area := frame.rect(Rect2i(Vector2i.ZERO, frame.size))
 		if left > 0 and _barrier(c, frame):
 			left -= 1
+		if c.chance(ASKEW):
+			_askew(c, frame)
 		for k in 2:
 			if pool.is_empty():
 				pool = HospitalRooms.LEFT.duplicate()
@@ -458,6 +462,25 @@ func _barrier(c: MapCanvas, frame: Frame) -> bool:
 		_things[(at.call(7, 1, 1) as Rect2i).position] = true
 		return true
 	return false
+
+
+## A row of seats pushed askew into the corridor, one end at a wall: one passes at the other.
+func _askew(c: MapCanvas, frame: Frame) -> void:
+	const LONG := 5 # cells it takes, along and across
+	var places := range(0, SIDE - LONG + 1)
+	c.shuffle(places)
+	var below := c.chance(0.5)
+	for x: int in places:
+		var cells := frame.rect(Rect2i(x, CORRIDOR - LONG if below else 0, LONG, LONG))
+		if not _is_open(c, cells):
+			continue
+		var half := (SpriteBank.thing_size("waiting_chairs").x + 1.0) / 2.0 * sqrt(0.5) # (across the corridor)
+		var middle := Vector2(x + LONG / 2.0, CORRIDOR - half if below else half)
+		MapGenerator.add_thing(c, "waiting_chairs", frame.point(middle) * Rules.CELL_SIZE, frame.turned(c.pick([PI / 4.0, -PI / 4.0, PI * 0.75, -PI * 0.75])))
+		for cell in MapPieces.rect_cells(cells):
+			_things[cell] = true
+		_reserve(c, cells.grow(1))
+		return
 
 
 ## True if nothing is on `cells` nor so near that one could not pass.

@@ -86,10 +86,10 @@ const ROOMS := {
 
 ## The big hall in the middle, without a wall of its own (40 cells each way, its corners cut off).
 const HALL := {"floor": "surgery_tiles", "look": "wall_ward", "sign": "", "light": Color(0.94, 0.98, 0.92), "flats": ["blood_splash", "blood_stain_3", "drag_marks", "drag_marks", "broken_tiles", "broken_tiles", "papers", "hand_prints", "fallen_plaster", "claw_marks", "broken_glass"], "plan": [
-	["furnace_pit", 16, 16], ["#", 10, 10, 2, 2], ["#", 28, 10, 2, 2], ["#", 10, 28, 2, 2], ["#", 28, 28, 2, 2],
-	["waiting_chairs", 12, 10], ["P", 17, 10, 3, 1], ["waiting_chairs", 20, 10], ["waiting_chairs:2", 15, 29], ["P", 20, 29, 3, 1], ["waiting_chairs:2", 23, 29],
-	["waiting_chairs:3", 10, 12], ["P", 10, 17, 1, 3], ["waiting_chairs:3", 10, 20], ["waiting_chairs:1", 29, 15], ["P", 29, 20, 1, 3], ["waiting_chairs:1", 29, 23],
-	["vending_machine", 10, 0], ["water_cooler", 12, 0], ["big_plant", 27, 0], ["tv:1", 39, 25], ["crt_pile", 38, 12], ["bed_tipped:1", 12, 4], ["rubble_big", 3, 12],
+	["torture_chair", 16, 16], ["#", 10, 10, 2, 2], ["#", 28, 10, 2, 2], ["#", 10, 28, 2, 2], ["#", 28, 28, 2, 2],
+	["mad_bench", 12, 10], ["P", 16, 10, 3, 1], ["electronics", 19, 10], ["lab_table:2", 24, 28], ["P", 21, 29, 3, 1], ["workbench:2", 17, 29],
+	["mad_bench:3", 10, 12], ["P", 10, 16, 1, 3], ["workbench:3", 10, 19], ["electronics:1", 28, 24], ["P", 29, 21, 1, 3], ["lab_table:1", 28, 17],
+	["medicine_cabinet", 10, 0], ["big_plant", 27, 0], ["light_box:1", 39, 25], ["instrument_trolley", 33, 7], ["heart_monitor", 38, 7], ["crt_pile", 38, 12], ["bed_tipped:1", 12, 4], ["rubble_big", 3, 12],
 	["gurney", 34, 23], ["linen_cart", 24, 35], ["wheelchair_tipped", 12, 34], ["control_panel:3", 0, 23], ["filing:2", 27, 39]]}
 
 ## The four rooms round the library, their inner corner cut away: an L, both arms 8 cells wide, drawn as the
@@ -112,7 +112,7 @@ const CORNERS := {
 
 ## What was left in the corridors: [what, how it lies: across the corridor 0 (at a wall), 1 (in the middle)].
 const LEFT := [["hospital_bed:1", 1], ["hospital_bed:1", 0], ["gurney:1", 0], ["gurney:1", 1], ["gurney", 0], ["hospital_bed", 0], ["bed_tipped", 0], ["wheelchair", 1], ["wheelchair_tipped", 0], ["linen_cart", 0],
-	["rubble_big", 0], ["rubble", 0], ["clothes_lockers", 0], ["clothes_lockers", 0], ["medicine_cabinet", 0], ["desk_broken", 0], ["cabinet_fallen", 0], ["waiting_chairs", 0], ["filing", 0],
+	["rubble_big", 0], ["rubble", 0], ["clothes_lockers", 0], ["clothes_lockers", 0], ["medicine_cabinet", 0], ["desk_broken", 0], ["cabinet_fallen", 0], ["waiting_chairs", 0], ["waiting_chairs", 0], ["waiting_chairs", 0], ["waiting_chairs", 0], ["filing", 0],
 	["instrument_trolley", 0], ["old_mattress:1", 1], ["old_mattress", 0], ["office_desk", 0], ["archive_boxes", 0]]
 const LITTER := ["broken_tiles", "broken_tiles_2", "broken_tiles_3", "blood_stain_1", "blood_stain_2", "blood_stain_3", "blood_splash", "blood_splash_2", "drag_marks", "drag_marks", "claw_marks", "claw_marks_2",
 	"hand_prints", "hand_prints_2", "fallen_plaster", "fallen_plaster_2", "papers", "papers", "syringes", "broken_glass", "grime_1", "grime_2", "grime_3", "puddle_water", "dried_water"]

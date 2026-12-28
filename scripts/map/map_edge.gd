@@ -2,7 +2,7 @@ class_name MapEdge
 extends Node2D
 ## (Of an indoor map: the building's outer wall as one sees it from inside and a little from above, in
 ## perspective: foreshortened, its uprights leaning away from the middle of the screen. What is on it:
-## assets/sprites/edges/; round its yards the wall from outside. Beyond its top all is dark.)
+## assets/sprites/edges/; round its yards the wall from outside. Higher up it is lost in the dark.)
 ## The edge of the playable area: a sheer cliff all around it, rising in ledges that get
 ## darker and darker until they are lost in the black. Nothing gets over it.
 ##
@@ -26,13 +26,16 @@ uniform bool building = false;
 // How far the ground is, straight on: from the right, from below, from the left, from above (cells, 0:
 // not that way), or for the cells beyond a corner (128 + across, down). Its last bit but one: under the open sky.
 uniform sampler2D ways : filter_nearest, repeat_disable;
+// For the first cell behind a wall's foot: how far that wall goes on (cells, this one counted) to the left
+// and to the right, up and down; negative: it ends where the wall turns away, else in a corner of the room.
+uniform sampler2D runs : filter_nearest, repeat_disable;
 uniform sampler2D wall : filter_nearest, repeat_enable;
 uniform sampler2D yard : filter_nearest, repeat_enable;
 const float CELL = 16.0;
 const vec2 WALL = vec2(384.0, 96.0); // a picture of a wall
-const float RISE = 0.21; // the top of a wall lies this much further out than its foot
+const float RISE = 0.25; // the top of a wall lies this much further out than its foot
 const float LEAN = 1.1; // uprights lean at most so far
-const float TOP = 9.0; // how thick the wall is
+const float BAY = 128.0; // a part of the picture that begins and ends between two windows
 
 float hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
@@ -84,7 +87,8 @@ void fragment() {
 		vec2 off = vec2(0.0); // from the wall's foot: across, down
 		vec2 foot = at;
 		bool sideways = false; // the wall is on the left or the right of the room
-		float seam = 1.0;
+		float seam = 1000.0; // pixels to where two walls meet
+		bool corner = false;
 		if ((near.x & 128) != 0) { // beyond a corner of the room: its two walls meet
 			bvec2 beyond = bvec2((near.x & 16) != 0, (near.x & 32) != 0);
 			off = vec2(float(near.x & 15), float(near.y & 15)) * CELL - CELL;
@@ -92,7 +96,8 @@ void fragment() {
 			foot += vec2(beyond.x ? -off.x : off.x, beyond.y ? -off.y : off.y);
 			vec2 part = off / (away(foot) * RISE);
 			sideways = part.x > part.y;
-			seam = abs(part.x - part.y);
+			seam = abs(part.x - part.y) * 0.7 * min(away(foot).x, away(foot).y) * RISE;
+			corner = true;
 		} else {
 			float up = 1000.0;
 			float least = 1000.0;
@@ -101,7 +106,10 @@ void fragment() {
 			for (int k = 0; k < 4; k++) {
 				float here = float(far[k] - 1) * CELL + inner[k];
 				vec2 there = away(at + (k == 0 ? vec2(here, 0.0) : k == 1 ? vec2(0.0, here) : k == 2 ? vec2(-here, 0.0) : vec2(0.0, -here)));
-				float part = here / ((k == 0 || k == 2 ? there.x : there.y) * RISE + TOP);
+				float part = here / ((k == 0 || k == 2 ? there.x : there.y) * RISE);
+				if (far[k] > 0) {
+					seam = min(seam, abs(part - least) * 40.0);
+				}
 				if (far[k] > 0 && part < least) { // (where the wall turns, the one it is lower on)
 					least = part;
 					up = here;
@@ -120,26 +128,58 @@ void fragment() {
 		float nearer = 1.0 - from / (from + up); // what is higher is closer to the eye, and so further out
 		float high = nearer / (1.0 - 1.0 / (1.0 + RISE)); // 0 at the foot, 1 at the top
 		float along = sideways ? at.y : at.x;
-		along -= clamp(along - (sideways ? eye.y : eye.x), -from * LEAN, from * LEAN) * nearer;
+		// The wall this belongs to, from one end to the other.
+		vec2 outward = sideways ? vec2(sign(at.x - foot.x), 0.0) : vec2(0.0, sign(at.y - foot.y));
+		vec2 look = foot + outward * 8.0;
+		if (corner) {
+			look += sideways ? vec2(0.0, sign(foot.y - at.y) * 8.0) : vec2(sign(foot.x - at.x) * 8.0, 0.0);
+		}
+		vec4 run = texelFetch(runs, ivec2(look / CELL), 0);
+		vec2 ends = sideways ? run.zw : run.xy;
+		float eye_along = sideways ? eye.y : eye.x;
+		float cell_at = floor((sideways ? look.y : look.x) / CELL);
+		float first = (cell_at + 1.0 - abs(ends.x)) * CELL;
+		float last = (cell_at + abs(ends.y)) * CELL;
+		float share = up / (from * RISE);
+		if (ends.x != 0.0) {
+			// Its top is moved along as the eye demands, but at both ends just as far as the wall it meets
+			// there rises: so they share one edge, and nothing slides over it.
+			float rise_first = clamp(abs(first - eye_along), 13.0 * CELL, 24.0 * CELL) * RISE * (ends.x < 0.0 ? 1.0 : -1.0);
+			float rise_last = clamp(abs(last - eye_along), 13.0 * CELL, 24.0 * CELL) * RISE * (ends.y < 0.0 ? -1.0 : 1.0);
+			float wrong_first = rise_first - clamp(first - eye_along, -from * LEAN, from * LEAN) * RISE;
+			float wrong_last = rise_last - clamp(last - eye_along, -from * LEAN, from * LEAN) * RISE;
+			float fade_first = max(8.0 * CELL, abs(wrong_first) * 1.8);
+			float fade_last = max(8.0 * CELL, abs(wrong_last) * 1.8);
+			float seen = along;
+			for (int k = 0; k < 8; k++) {
+				float shift = clamp(along - eye_along, -from * LEAN, from * LEAN) * RISE;
+				shift += wrong_first * clamp(1.0 - (along - first) / fade_first, 0.0, 1.0);
+				shift += wrong_last * clamp(1.0 - (last - along) / fade_last, 0.0, 1.0);
+				along = clamp(seen - shift * share, first, last);
+			}
+			// Whole bays of the picture from end to end, so that no window is cut by a corner.
+			float long = last - first;
+			float bays = floor(long / BAY + 0.5);
+			float start = hash(vec2(first, sideways ? foot.x : foot.y)) * 3.0;
+			along = floor(start) * BAY + (bays > 0.0 ? (along - first) * bays * BAY / long : along - first);
+		} else {
+			along -= clamp(along - eye_along, -from * LEAN, from * LEAN) * nearer;
+		}
 		vec3 dark = vec3(0.02, 0.02, 0.04);
-		float top = up - from * RISE;
 		vec3 color = dark;
 		if (up < 900.0 && high < 1.0) {
 			for (int k = 0; k < 3; k++) { // (rows of the picture fall together)
 				vec2 spot = vec2(floor(along) + 0.5, clamp(high * WALL.y + float(k - 1) * 0.6, 0.5, WALL.y - 0.5)) / WALL;
 				color += (open_sky ? texture(yard, spot).rgb : texture(wall, spot).rgb) / 3.0;
 			}
-			bool shaded = sideways ? foot.x < at.x : foot.y < at.y; // the walls on the right and below look away from the light
-			float light = (sideways ? 0.78 : 0.92) - (shaded ? 0.16 : 0.0);
+			bool shaded = sideways ? foot.x < at.x : foot.y < at.y; // those on the right and below look away from the light
+			float light = sideways ? (shaded ? 0.56 : 0.66) : (shaded ? 0.8 : 1.0); // (two that meet are never alike)
 			light *= mix(0.62, 1.0, smoothstep(0.0, 0.45, high)); // dim at the floor
-			light *= mix(0.55, 1.0, smoothstep(0.0, 0.12, seam)); // and in the corners
-			color *= floor(light * 16.0 + 0.5) / 16.0;
-		} else if (up < 900.0 && top < TOP) { // the top of the wall, cut off
-			color = open_sky ? vec3(0.27, 0.19, 0.17) : vec3(0.36, 0.36, 0.35);
-			color *= 0.9 + hash(floor(at / 2.0)) * 0.16;
-			if (top < 1.0 || top >= TOP - 1.0) {
-				color = dark;
-			}
+			light *= seam < 0.8 ? 0.25 : mix(0.6, 1.0, smoothstep(0.0, 9.0, seam)); // and in the corners, with a line where they meet
+			// Higher up it is lost in the dark, in small steps broken up by the grain.
+			float left = 1.0 - smoothstep(0.42, 1.0, high);
+			left = clamp(floor(left * 14.0 + 0.5 + (hash(floor(at / 2.0)) - 0.5) * 0.8) / 14.0, 0.0, 1.0);
+			color = mix(dark, color * floor(light * 16.0 + 0.5) / 16.0, left);
 		}
 		COLOR = vec4(color, 1.0);
 	} else {
@@ -198,6 +238,9 @@ func setup(world: WorldMap) -> void:
 		var ways := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 		ways.set_data(size.x, size.y, false, Image.FORMAT_RGBA8, _ways(world, size, picture.get_data()))
 		rock.set_shader_parameter("ways", ImageTexture.create_from_image(ways))
+		var runs := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBAF)
+		runs.set_data(size.x, size.y, false, Image.FORMAT_RGBAF, _runs(size, picture.get_data()).to_byte_array())
+		rock.set_shader_parameter("runs", ImageTexture.create_from_image(runs))
 		rock.set_shader_parameter("wall", SpriteBank.texture("edges/%s.png" % MapGenerator.building))
 		rock.set_shader_parameter("yard", SpriteBank.texture("edges/yard.png"))
 	material = rock
@@ -232,6 +275,34 @@ static func _distances(world: WorldMap, size: Vector2i) -> PackedByteArray:
 					data[other] = step * 16
 					next.append(other)
 		ring = next
+	return data
+
+
+## For the cells right behind the foot of a building's outer wall, how far it goes on (see "runs" in the shader).
+static func _runs(size: Vector2i, distances: PackedByteArray) -> PackedFloat32Array:
+	var data := PackedFloat32Array()
+	data.resize(size.x * size.y * 4)
+	for sideways in [0, 1]: # walls from left to right, from top to bottom
+		var step: int = size.x if sideways else 1
+		for line in range(1, (size.x if sideways else size.y) - 1):
+			LoadTick.tick()
+			for side: int in ([-1, 1] if sideways else [-size.x, size.x]): # where the room is
+				var begun := -1
+				var long := size.y if sideways else size.x
+				var start: int = line if sideways else line * size.x
+				for k in long:
+					var i: int = start + k * step
+					var is_wall := distances[i] != 0 and distances[i + side] == 0
+					if is_wall and begun < 0:
+						begun = k
+					if begun >= 0 and (not is_wall or k == long - 1):
+						var before := -1.0 if begun > 0 and distances[i - (k - begun + 1) * step] == 0 else 1.0
+						var after := -1.0 if distances[i] == 0 else 1.0
+						for on in range(begun, k):
+							var at: int = (start + on * step) * 4 + sideways * 2
+							data[at] = before * (on - begun + 1)
+							data[at + 1] = after * (k - on)
+						begun = -1
 	return data
 
 

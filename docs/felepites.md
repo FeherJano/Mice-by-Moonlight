@@ -268,6 +268,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `save_ui_theme.gd` | a téma mentése |
 | `skin_sprites.py` | a kinézetek átfestése az alap rajzokból |
 | `test.py` | az összes teszt futtatása |
+| `map_shots.py` | pályák képei vagy tervrajzai egy lapon |
 
 ## Hálózati modell
 

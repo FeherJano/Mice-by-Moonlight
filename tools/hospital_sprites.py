@@ -518,27 +518,53 @@ def cot(c, hw, hl):
     c.ellipse(1, -8, 2.8, 2.6, "strap", 10.0)
 
 
-def furnace_pit(c, hw, hl):
-    """8 x 8: a round pit under a grate, it still burns down there."""
-    c.ellipse(0, 0, 60, 60, "stone", 6.0, False)
-    for k in range(28):
-        a = k * math.tau / 28
-        c.capsule([(math.cos(a) * 50, math.sin(a) * 50), (math.cos(a) * 60, math.sin(a) * 60)], 0.6, "black", 6.4)
-    c.ellipse(0, 0, 50, 50, "black", 6.5, False)
-    c.ellipse(0, 0, 46, 46, "ember", 6.7, False)
-    for k in range(40):
-        a, r = _hash(k, 1, 190) * math.tau, _hash(k, 2, 190) * 42
-        c.ellipse(math.cos(a) * r, math.sin(a) * r, 3 + _hash(k, 3, 190) * 5, 3 + _hash(k, 4, 190) * 4, ("fire", "ember_dark", "fire")[k % 3], 6.8 + k * 0.01, False)
-    for k in range(-5, 6):
-        long = math.sqrt(48 ** 2 - (k * 8.6) ** 2)
-        c.capsule([(k * 8.6, -long), (k * 8.6, long)], 1.2, "steel_dark", 8.4)
-    for r in (16, 32):
-        for k in range(48):
-            a, b = k * math.tau / 48, (k + 1) * math.tau / 48
-            c.capsule([(math.cos(a) * r, math.sin(a) * r), (math.cos(b) * r, math.sin(b) * r)], 1.2, "steel", 9.4)
-    for k in range(4):
-        a = k * math.tau / 4 + 0.785
-        c.box(math.cos(a) * 55 - 3, math.sin(a) * 55 - 3, math.cos(a) * 55 + 3, math.sin(a) * 55 + 3, "chrome", 8.0)
+def torture_chair(c, hw, hl):
+    """8 x 8: the big electric chair on its round stage: shackles, a cap on wires, four coils around it."""
+    ring = lambda r, wide, m, z, n=56: [c.capsule([(math.cos(k * math.tau / n) * r, math.sin(k * math.tau / n) * r),
+        (math.cos((k + 1) * math.tau / n) * r, math.sin((k + 1) * math.tau / n) * r)], wide, m, z) for k in range(n)]
+    c.ellipse(0, 0, 60, 60, "steel_dark", 4.0, False)                                                            # the stage
+    c.ellipse(0, 0, 55, 55, "stone", 5.0, False)
+    for k in range(16):                                                                                          # its plates
+        a = k * math.tau / 16
+        c.capsule([(math.cos(a) * 30, math.sin(a) * 30), (math.cos(a) * 55, math.sin(a) * 55)], 0.5, "black", 5.3)
+    ring(43, 0.5, "black", 5.3)
+    c.ellipse(0, 0, 30, 30, "steel_dark", 5.6, False)
+    ring(30, 1.0, "steel", 6.2)
+    for k in range(24):                                                                                          # rivets
+        a = (k + 0.5) * math.tau / 24
+        c.ellipse(math.cos(a) * 57.5, math.sin(a) * 57.5, 1.1, 1.1, "steel", 5.6, False)
+    for k in range(34):                                                                                          # what ran down from it
+        a, r = 0.9 + _hash(k, 1, 190) * 1.5, 18 + _hash(k, 2, 190) * 34
+        c.ellipse(math.cos(a) * r, math.sin(a) * r, 2 + _hash(k, 3, 190) * 4.5, 1.6 + _hash(k, 4, 190) * 3.6, "blood", 5.7 + k * 0.005, False)
+    for sx in (-1, 1):
+        for sy in (-1, 1):                                                                                       # a coil, and its cable to the cap
+            x, y = sx * 38, sy * 38
+            c.capsule([(x, y), (sx * 27, sy * 38 if sy < 0 else 30), (sx * 24, sy * 14 - 8), (sx * 9, -17)], 1.3, "copper", 8.0)
+            c.ellipse(x, y, 9.5, 9.5, "black", 7.0, False)
+            for r, m in ((8.4, "copper"), (7, "black"), (6, "copper"), (4.8, "black")):
+                c.ellipse(x, y, r, r, m, 8.0 + (9 - r) * 1.2, False)
+            c.ellipse(x, y, 4, 4, "chrome", 16.0)
+            c.ellipse(x - 1, y - 1, 1.5, 1.4, "glow_blue", 21.0, False)
+    rbox(c, -19, -14, 19, 20, 3, "wood_dark", 8.0)                                                                # the chair
+    rbox(c, -14, -7, 14, 17, 2, "strap", 9.4, True)
+    c.capsule([(0, -5), (0, 16)], 0.5, "black", 10.4)
+    rbox(c, -17, -25, 17, -9, 3, "walnut", 14.0)
+    for x in (-9, 0, 9):
+        c.capsule([(x, -24), (x, -10)], 0.5, "black", 15.0)
+    rbox(c, -13, 20, 13, 27, 2, "wood_dark", 7.0)                                                                 # where the feet go
+    for side in (-1, 1):
+        rbox(c, side * 18 - 4, -11, side * 18 + 4, 18, 2, "oak", 12.0)
+        for y in (-3, 10):                                                                                       # shackles
+            c.box(side * 18 - 5, y - 2, side * 18 + 5, y + 2, "steel", 13.6)
+            c.ellipse(side * 18, y, 1.2, 1.2, "black", 14.6, False)
+        c.box(side * 7 - 4, 22, side * 7 + 4, 25, "steel", 9.0)
+    c.box(-14, 2, 14, 5, "strap", 11.0)                                                                         # the belt
+    c.box(-2.4, 1, 2.4, 6, "chrome", 12.0)
+    c.ellipse(4, 11, 6, 4, "blood", 10.6, False)
+    c.ellipse(-5, -3, 3.4, 2.6, "blood", 10.6, False)
+    c.ellipse(0, -16, 9, 9, "copper", 17.0)                                                                       # the cap
+    c.ellipse(0, -16, 5.4, 5.4, "steel", 21.0)
+    c.ellipse(0, -16, 2, 2, "glow_blue", 25.0, False)
 
 
 # --- Broken things -----------------------------------------------------------------------------------------------------------
@@ -908,7 +934,7 @@ def edge_laboratory(x, y):
     if 20 < y < 24:
         return (40, 96, 110)
     v = 70 if seam else 142 + (_n(x, y, 270, 24) - 0.5) * 20 + (_hash(x, y, 271) - 0.5) * 5
-    return _window(x, y, 200, 88, 34, 70, False, (96, 104, 110)) or (v - 12, v - 2, v)
+    return _window(x, y, 148, 88, 34, 70, False, (96, 104, 110)) or (v - 12, v - 2, v)
 
 
 def edge_garage(x, y):
@@ -919,7 +945,7 @@ def edge_garage(x, y):
 
 
 def edge_apartments(x, y):
-    pane = _window(x, y, 60, 46, 32, 80, False, (92, 66, 44)) or _window(x, y, 250, 46, 32, 80, False, (92, 66, 44))
+    pane = _window(x, y, 60, 46, 32, 80, False, (92, 66, 44)) or _window(x, y, 298, 46, 32, 80, False, (92, 66, 44))
     if pane:
         return pane
     if y < 24:                                                                                                # panels, wallpaper over them
@@ -931,7 +957,7 @@ def edge_apartments(x, y):
 
 
 def edge_school(x, y):
-    pane = _window(x, y, 24, 72, 34, 84, False, (150, 146, 130)) or _window(x, y, 216, 72, 34, 84, False, (150, 146, 130))
+    pane = _window(x, y, 24, 72, 34, 84, False, (150, 146, 130)) or _window(x, y, 284, 72, 34, 84, False, (150, 146, 130))
     if pane:
         return pane
     if 130 < x < 190 and 32 < y < 66:                                                                          # a notice board
@@ -967,7 +993,7 @@ THINGS = {
     "operating_table": ((3, 5), operating_table, "shaped"), "xray_machine": ((4, 5), xray_machine, "shaped"), "light_box": ((3, 1), light_box, ""), "scanner": ((5, 6), scanner, "shaped"),
     "electric_chair": ((3, 3), electric_chair, "shaped"), "tesla_coil": ((2, 2), coil, "tall"), "dials": ((4, 1), dials, ""), "morgue_drawers": ((5, 3), morgue, "shaped"),
     "reception_desk": ((6, 3), reception, "shaped"), "vending_machine": ((2, 2), vending, "tall"), "water_cooler": ((1, 1), water_cooler, ""), "low_bookcase": ((4, 1), low_bookcase, ""),
-    "furnace_pit": ((8, 8), furnace_pit, "shaped"), "cot": ((2, 3), cot, "box"), "desk_broken": ((3, 2), desk_broken, "shaped"),
+    "torture_chair": ((8, 8), torture_chair, "shaped"), "cot": ((2, 3), cot, "box"), "desk_broken": ((3, 2), desk_broken, "shaped"),
     "rubble": ((2, 2), rubble(0), "shaped"), "rubble_2": ((2, 2), rubble(4), "shaped"), "rubble_big": ((4, 3), rubble(8), "shaped"),
 }
 

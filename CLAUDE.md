@@ -20,9 +20,11 @@ Top-down asymmetric chase game on the lines of Dead by Daylight: one cat (killer
 
 ## Saving tokens
 - The docs are long: grep them. `docs/jatekmenet.md` the rules of play, `felepites.md` every file, `fejlesztes.md` tests and scenarios, `palyak.md` maps, `grafika.md`, `botok.md`. Keep them true; README.md stays short.
+- A new map or style: read `docs/palyakeszites.md` first (rules, order of work, where to hook it in, traps) and copy the way of the hospital. Best in a conversation of its own.
+- Every call reads the whole conversation again: put several edits, the import, the tests and the pictures into one command.
 - Read parts of the big files (`dev_scenario.gd`, `world_map.gd`, `map_canvas.gd`, `player.gd`), found with grep.
 - While working run only the tests concerned; the whole suite once, before the commit, in the background.
-- Pictures: a few, cropped or scaled down.
+- Pictures: one sheet a round, `python tools/map_shots.py OUT.png --map=4 "24,14;52,60"`; plans alone, without a window: `--plan=4:1,-26:1`.
 
 ## Tests
 ```

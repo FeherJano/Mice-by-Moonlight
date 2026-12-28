@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvntlygo3m28c"
-path="res://.godot/imported/furnace_pit.png-0b0d209bc8c71a6833d2604a71e08d90.ctex"
+uid="uid://b063wrfiw8m7e"
+path="res://.godot/imported/torture_chair.png-5b63883c09ac9ef22b3a3320425758b8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/things/furnace_pit.png"
-dest_files=["res://.godot/imported/furnace_pit.png-0b0d209bc8c71a6833d2604a71e08d90.ctex"]
+source_file="res://assets/sprites/things/torture_chair.png"
+dest_files=["res://.godot/imported/torture_chair.png-5b63883c09ac9ef22b3a3320425758b8.ctex"]
 
 [params]
 

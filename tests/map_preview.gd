@@ -2,6 +2,7 @@ extends Node
 ## Generates maps for a few seeds, prints statistics and saves each map as a PNG,
 ## drawn the same way as in the game (thickness = height, colour = category).
 ## Run: godot --headless --path . res://tests/map_preview.tscn -- --out=C:/some/folder --seeds=1,2,3
+## With --maps=4:1,-26:2 (layout:seed) these (tools/map_shots.py --plan puts them on one sheet).
 ## Add --all-layouts to give the n-th seed the n-th layout preset instead of a random one.
 
 const FLOOR_COLOR := Color(0.15, 0.15, 0.18)
@@ -11,23 +12,26 @@ func _ready() -> void:
 	var out := "user://map_previews"
 	var seeds: Array[int] = [1, 2, 3, 4]
 	var all_layouts := false
+	var maps: PackedStringArray = [] # layout:seed
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
 		elif arg == "--all-layouts":
 			all_layouts = true
+		elif arg.begins_with("--maps="):
+			maps = arg.trim_prefix("--maps=").split(",")
 		elif arg.begins_with("--seeds="):
 			seeds.clear()
 			for part in arg.trim_prefix("--seeds=").split(","):
 				seeds.append(part.to_int())
 	DirAccess.make_dir_recursive_absolute(out)
-	for i in seeds.size():
-		var map_seed := seeds[i]
+	for i in maps.size() if maps.size() > 0 else seeds.size():
+		var map_seed := maps[i].get_slice(":", 1).to_int() if maps.size() > 0 else seeds[i]
 		var started := Time.get_ticks_msec()
-		var layout := i % MapLayouts.LAYOUTS.size() if all_layouts else -1
+		var layout := i % MapLayouts.LAYOUTS.size() if all_layouts else maps[i].get_slice(":", 0).to_int() if maps.size() > 0 else -1
 		var grid := MapGenerator.generate(map_seed, MapGenerator.MapType.SUBURB, layout)
 		var took := Time.get_ticks_msec() - started
-		var path := "%s/map_%d.png" % [out, map_seed]
+		var path := "%s/map_%s.png" % [out, maps[i].replace(":", "_") if maps.size() > 0 else str(map_seed)]
 		_render(grid).save_png(path)
 		print("seed %d: %s, %dx%d cells, %d ms, %s -> %s" % [map_seed, MapGenerator.layout_name,
 			MapGenerator.width, MapGenerator.height, took, _stats(grid), path])

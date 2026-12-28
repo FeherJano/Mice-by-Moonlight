@@ -40,6 +40,7 @@ Kész, telepítés nélkül futó Windows változatot a `python tools/release.py
 - [Fejlesztés](docs/fejlesztes.md): első lépések, szokások, tesztek, dev menü, pályaszerkesztő, kiadás. Új fejlesztőnek itt érdemes kezdeni.
 - [Felépítés](docs/felepites.md): melyik fájl mire való, és hogyan működik a hálózat.
 - [Játékmenet](docs/jatekmenet.md): a szabályok és mechanikák részletesen.
+- [Pályakészítés](docs/palyakeszites.md): új pálya vagy stílus menete, szabályai, buktatói.
 - [Pályák](docs/palyak.md), [Grafika és felület](docs/grafika.md), [Botok](docs/botok.md)
 - [TODO](TODO.md): ami még hátravan.
 
