@@ -756,7 +756,10 @@ func _perf() -> void:
 					spots[place] = Vector2i(x, y)
 	for level: Dictionary in MapGenerator.levels:
 		if level["level"] == 1: # (upstairs the ground below is filmed as well, see LevelWindow)
-			spots["upstairs"] = level["area"].get_center()
+			var middle: Vector2i = level["area"].get_center()
+			while world.kind_at(middle) != WallKind.EMPTY: # (not over a yard or a hole)
+				middle.x += 1
+			spots["upstairs"] = middle
 	for as_cat in [false, true]:
 		var me: PlayerCharacter = _cat if as_cat else _mouse
 		_game.control(me.peer_id)
@@ -1263,10 +1266,17 @@ func _falls() -> void:
 				var kind := world.kind_at(cell)
 				if kind == WallKind.AIR or not (WallKind.is_passable(kind) or WallKind.is_vault(kind)):
 					continue
+				if not world.stairs_at(NavGrid.center_of(cell)).is_empty():
+					continue # (off the side of the steps one drops by their height: scenario "stairs")
 				for way in MapCanvas.DIRECTIONS:
 					if world.kind_at(cell + way) == WallKind.AIR:
 						exits.append([cell, way, WallKind.is_vault(kind)])
 	_check("%d ways out of the upper floors" % exits.size(), not exits.is_empty() or MapGenerator.levels.all(func(level: Dictionary) -> bool: return level["level"] < 1))
+	# (--part=2/4: only every fourth of them, for tools/test.py, which runs the parts side by side)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			var part := arg.trim_prefix("--part=").split("/")
+			exits = range(int(part[0]) - 1, exits.size(), int(part[1])).map(func(k: int) -> Array: return exits[k])
 	for character: PlayerCharacter in [_mouse, _cat]:
 		var who := "mouse" if character == _mouse else "cat"
 		_game.control(character.peer_id)
@@ -3102,7 +3112,7 @@ func _indoor() -> void:
 				roofed += 1 if world.is_indoor(cell) else 0
 				grounds[board.ground_at(NavGrid.center_of(cell))] = true
 	_check("nearly everywhere indoors (%d cells of yard, %d not), steps on %s" % [outdoors, roofed, grounds.keys()],
-		outdoors == 0 if MapGenerator.building == "warehouse" else outdoors > (150 if MapGenerator.building == "hospital" else 300) and outdoors < roofed / 4)
+		outdoors == 0 if MapGenerator.building == "warehouse" else outdoors > (150 if MapGenerator.building == "hospital" else 300) and outdoors < roofed / (2 if MapGenerator.building == "school" else 4)) # (the school has its court)
 	await _life_checks(_game.get_node("MapLife"))
 	var nav := NavGrid.of(world)
 	var far: Array = []
@@ -3712,7 +3722,8 @@ func _arrows_to_floors() -> void:
 		var spot := Vector2i(-1, -1)
 		for y in range(area.position.y, area.end.y):
 			for x in range(area.position.x, area.end.x):
-				if spot.x < 0 and (level["level"] != 1 or world.is_indoor(Vector2i(x, y))) and Ambience.is_roomy(world, Vector2i(x, y)) and world.is_open_floor(Vector2i(x, y)):
+				if spot.x < 0 and (level["level"] != 1 or world.is_indoor(Vector2i(x, y))) and Ambience.is_roomy(world, Vector2i(x, y)) and world.is_open_floor(Vector2i(x, y)) \
+						and world.stairs_at(NavGrid.center_of(Vector2i(x, y))).is_empty():
 					spot = Vector2i(x, y)
 		_cat.position = NavGrid.center_of(spot)
 		await _seconds(0.5)

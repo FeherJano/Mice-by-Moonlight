@@ -369,7 +369,27 @@ static func _facing(world: WorldMap, rect: Rect2i) -> Vector2i:
 	return best
 
 
-## The cells of `rect`.
+## `rect` in pieces that leave the `holes` out.
+static func without(rect: Rect2i, holes: Array[Rect2i]) -> Array[Rect2i]:
+	var parts: Array[Rect2i] = [rect]
+	for hole in holes:
+		var left: Array[Rect2i] = []
+		for part in parts:
+			if not part.intersects(hole):
+				left.append(part)
+				continue
+			var gone := part.intersection(hole)
+			for piece: Rect2i in [Rect2i(part.position, Vector2i(part.size.x, gone.position.y - part.position.y)),
+					Rect2i(part.position.x, gone.position.y, gone.position.x - part.position.x, gone.size.y),
+					Rect2i(gone.end.x, gone.position.y, part.end.x - gone.end.x, gone.size.y),
+					Rect2i(part.position.x, gone.end.y, part.size.x, part.end.y - gone.end.y)]:
+				if piece.has_area():
+					left.append(piece)
+		parts = left
+	return parts
+
+
+## The cells of `rect`, row by row.
 static func rect_cells(rect: Rect2i) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for y in range(rect.position.y, rect.end.y):

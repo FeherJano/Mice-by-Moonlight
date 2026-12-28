@@ -128,7 +128,7 @@ func _buildings() -> void:
 
 ## True if `cell` has the ground of a yard.
 func _in_yard(cell: Vector2i) -> bool:
-	return MapGenerator.floor_at(cell) in ["lawn", "gravel", "paving", "mud"]
+	return MapGenerator.floor_at(cell) in ["lawn", "gravel", "paving", "mud", "school_yard"]
 
 
 func _pallets(grid: PackedByteArray) -> int:

@@ -20,7 +20,7 @@ const REACH := 48.0 ## Pixels outside the view where it is still drawn.
 var objects: MatchObjects
 var fog: FogOfWar
 
-var _seen_ones := Node2D.new() ## Above the fog, like the beams in view.
+var _seen_ones := Node2D.new() ## Over the characters and the beams in view (FogOfWar's branches): one walks under them.
 var _time := 0.0
 
 
@@ -28,12 +28,12 @@ func _ready() -> void:
 	_seen_ones.name = "Seen"
 	_seen_ones.z_as_relative = false
 	add_child(_seen_ones)
+	_seen_ones.z_index = 13
 	_seen_ones.draw.connect(func() -> void: _draw_on(_seen_ones, true))
 
 
 func _process(delta: float) -> void:
 	_time += delta
-	_seen_ones.z_index = 11 if fog and fog.enabled else 0
 	queue_redraw()
 	_seen_ones.queue_redraw()
 
@@ -62,7 +62,7 @@ func _draw_on(canvas: Node2D, seen: bool) -> void:
 			continue
 		var way := Vector2(hook["side"]).rotated(hook["turn"])
 		var in_view := fog == null or not fog.enabled or fog.sees(hook["center"] + way * (PIVOT + LONG))
-		if in_view == seen:
+		if (in_view and (fog == null or not fog.busy_hooks.has(hook["cell"]))) == seen:
 			_draw_hook(canvas, hook["center"] + way * PIVOT, way, tilt(index, _time))
 
 

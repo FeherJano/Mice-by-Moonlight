@@ -36,7 +36,7 @@ const STYLES := {
 	"Warehouse": "Two floors of shady business and no yard: a cold store, a butchery, a drug lab, chemicals and packing lines around an open middle. Some of the big doors only roll up once their generator runs.",
 	"Hospital": "Long abandoned: wards with torn screens, a theatre, showers, a morgue and rooms where somebody went too far. Beds and stretchers block the wide corridors. Both gates are in tiny yards behind the main entrances.",
 	"Laboratory": "White rooms with benches, server racks, scanners and a hall of glowing tanks. A garden with pools.",
-	"School": "Classrooms, a library, a canteen, a big gym and a playground.",
+	"School": "Two ruined floors around a court under the open sky: classrooms, a lab, a library. In the hall the ceiling came down and one can walk up on it. Upstairs the floor has holes, and so has the wall to the court: walk out and you drop into it.",
 	"Prison": "Rows of barred cells, showers, a canteen and an exercise yard.",
 }
 const MAPS := {
@@ -45,6 +45,7 @@ const MAPS := {
 	"Harrow Farm": "A big farm. Always the same places: the big white farmhouse in the middle, its door to the south and holes in its upper floor; barns, a stable, pens and silos among the fields of wheat, maize and sunflowers all around. The shack with the basement stands in a corner.",
 	"Black Paw Depot": "A shady warehouse on two floors, all indoors. Always the same places: big halls in the middle of both floors, blocks with their own trade around them, garages at the exit gates. A third of the big doors is shut until the generator that feeds them runs. Holes in the upper floor lead down.",
 	"Saint Tabby's Asylum": "An abandoned hospital on one floor. Always the same places: a big hall with an electric chair in the middle, wards, a theatre and a laboratory around it, and the library with the offices at the bottom. The gates are in tiny yards behind the two waiting rooms, at the top right and the bottom left.",
+	"Mousington Grammar": "An abandoned school on two floors around a court with a clock tower. Always the same places: the hall with its fallen ceiling, which leads up into the library, a staircase in each of the other corners, and the basement below the one by the staff room. The gates are at the top and the bottom, behind the main entrances. Upstairs the wall to the court is broken in places: one can drop down.",
 	"Lumber Camp": "A small chase map in the forest: a shack, a hut, logs and fences to run around.",
 	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",
 	"Random": "A new map every time. Under \"Advanced settings\" you can set how it should be.",

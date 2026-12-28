@@ -282,6 +282,21 @@ func hook_near(point: Vector2, free_only: bool, look := Vector2.ZERO) -> int:
 	return -1
 
 
+## The cells of the hooks a mouse hangs on or is just being hung on by one of `characters` (as a set). They are drawn
+## under them, so that one sees it happen; the others one walks under.
+func hooks_in_use(characters: Node) -> Dictionary:
+	var used := {}
+	for hook: Dictionary in hooks:
+		if hook["occupant"] != 0:
+			used[hook["cell"]] = true
+	for cat: PlayerCharacter in characters.get_children() if characters else []:
+		if cat.action_name == "hook":
+			for hook: Dictionary in hooks:
+				if hook["center"].distance_to(cat.position) < 3.0 * Rules.CELL_SIZE:
+					used[hook["cell"]] = true
+	return used
+
+
 ## Where a mouse hangs on hook side `index`: in front of that side.
 func hook_spot(index: int) -> Vector2:
 	return hooks[index]["center"] + Vector2(hooks[index]["side"]).rotated(hooks[index]["turn"]) * Rules.CELL_SIZE

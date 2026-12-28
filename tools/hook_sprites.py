@@ -2,8 +2,8 @@
 seen from above. The steel hook under the beam's end moves: scripts/game/hook_sway.gd draws it. Below that side, and only there, the ground is bloody (decals/hook_ground.png).
 
     python tools/hook_sprites.py [PREVIEW.png]    draws only these
-make_sprites.py uses the drawings, too. What stops who walks there is only the post and the
-arm: body(), which is where the old, small hook was.
+make_sprites.py uses the drawings, too. What stops who walks there is only the post:
+one walks under the beam, which is drawn over the characters (WorldMap.draw_branches()).
 """
 import math
 import os

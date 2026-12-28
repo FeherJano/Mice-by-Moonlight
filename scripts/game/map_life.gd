@@ -54,14 +54,14 @@ const ON_WALLS := {
 	"indoor/garage": {Kind.TUBE: 2.0, Kind.WIRE: 0.5},
 	"indoor/laboratory": {Kind.TUBE: 1.5, Kind.STEAM: 0.8, Kind.SCREEN: 1.0},
 	"indoor/apartments": {Kind.LANTERN: 1.4, Kind.CANDLE: 0.7, Kind.SCREEN: 0.8},
-	"indoor/school": {Kind.TUBE: 1.0},
+	"indoor/school": {Kind.WIRE: 0.8, Kind.TUBE: 0.6, Kind.CANDLE: 0.5},
 	"indoor/prison": {Kind.TUBE: 2.0, Kind.STEAM: 0.4},
 	"indoor/hospital": {Kind.WIRE: 1.0, Kind.STEAM: 0.5, Kind.CANDLE: 0.4},
 }
 ## Looks whose high things (WallKind.SHED) carry lights, and which.
 const ON_SHEDS := {"outdoor/fair": Kind.BULBS, "indoor/laboratory": Kind.LEDS}
 ## Looks with a fan under the ceiling of their open rooms: its shadow turns on the floor.
-const FANS := ["indoor/warehouse", "indoor/apartments", "indoor/school", "indoor/garage"]
+const FANS := ["indoor/warehouse", "indoor/apartments", "indoor/garage"]
 ## What drifts through the air outdoors: [how many, colours, pixels a second, sway, side in pixels].
 const WEATHER := {
 	"outdoor/snow": [130, [Color(0.92, 0.95, 1.0, 0.85), Color(0.8, 0.86, 0.98, 0.6)], Vector2(9, 26), 9.0, 2.0],

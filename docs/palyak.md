@@ -87,7 +87,7 @@ Aki leesik vagy leugrik valahonnan, a földet érés után megtántorodik, és a
 
 ## Pályák: presetek
 
-A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Öt preset van játékban (`MapLayouts.LAYOUTS`), mindegyik állandó hely: az utcák, házak, táborok, fák, vaultok és raklapok minden meccsen ugyanott vannak, így meg lehet tanulni őket. Csak a generátorok (a házakban és a stégen álló kivételével), a kampók, a ládák, a kapuk és a hatch helye változik (`MapTheme.place_by_match()`).
+A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Hat preset van játékban (`MapLayouts.LAYOUTS`), mindegyik állandó hely: az utcák, házak, táborok, fák, vaultok és raklapok minden meccsen ugyanott vannak, így meg lehet tanulni őket. Csak a generátorok (a házakban és a stégen álló kivételével), a kampók, a ládák, a kapuk és a hatch helye változik (`MapTheme.place_by_match()`).
 
 Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rögzíti, melyik az a hely. Másik helyet a `generate(1, 0, preset, {"plan": n})` hívással lehet nézegetni.
 
@@ -96,6 +96,7 @@ Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rö
 - **Harrow Farm** (`FarmTheme`): középen a nagy, fehér, emeletes farmház (`LOG_HOUSES["homestead"]`), a bejárata dél felé, az út felé néz. Van benne társalgó (egy nagy és két kisebb bőrkanapé a szőnyeg körül, kandalló, zongora), dolgozószoba, ebédlő, konyha, kamra, az emeleten négy nagy, egymástól különböző szoba: hálószoba baldachinos ággyal és káddal, biliárdszoba, festőműterem távcsővel, játszószoba kisvasúttal. Az emeletről sok helyen le lehet jutni: három lyuk (sosem a bejárat fölött), két kidőlt faldarab, ahol egyszerűen ki lehet lépni, és két átugorható ablak. Körben a szántók között áll a többi épület (`_outlying()`): pajták, istálló, karámok, fészer, silók; a nagyobb pajtákban és az istállóban raklap és ablak is van, a karámokon raklap és átugrató. Az egyik sarokban a shack, alatta a pincével. A presetben a `"farmhouse": "middle"` és a `"shack": "corner"` kéri ezt az elrendezést.
 - **Black Paw Depot** (`WarehouseTheme`): kétszintes, gyanús raktár, udvar nélkül. Szintenként 4x4 blokk, a Gideon Meat Plant alaprajza szerint: a `MeatPlant` (`meat_plant.gd`) blokkonként leírja, mi hol áll, ezért a berendezése, az öt lépcsője és a négy lyuka mindig ugyanott van (a rakatok fajtája, a ládák, szekrények, apróságok helye változik). Középen mindkét szinten nagy nyitott csarnok; nyugaton és keleten egy-egy garázs teherautókkal, mögötte egy nagyobb kiugró szobában a kijárat, délkeleten az iroda is kiugrik. Lent vegyszerek, drog labor, polcok, hűtő, gépterem falakkal, hús, a sarokban a zuhanyzó, annak is a pálya közepe felé eső sarkában a pincelejárat (`MeatPlant.BASEMENT`); fent kazánok, elektronika, csomagoló, porta, műhely, irodák.
 - **Saint Tabby's Asylum** (`HospitalTheme`): elhagyott elmegyógyintézet, a Lery's Memorial (Treatment Theatre) alaprajza szerint: egy szint, körben széles folyosó, három oszlopnyi szoba. Középen a nyolcszögű csarnok egy nagy villanyszékkel, körülötte műtő, labor, röntgen, zuhanyzó, konyha (itt a pincelejárat), kezelő, kórtermek; alul középen a kárpitozott rész: a könyvtár, körülötte gyógyszertár, hullakamra, iroda, dolgozószoba. A két kijárat jobbra fent és balra lent van, mindkettő előtt váróterem.
+- **Mousington Grammar** (`SchoolTheme`): elhagyott iskola két szinten, középen nyitott udvarral óratoronnyal, sövényekkel, száraz szökőkúttal; az udvar fölött nincs emelet. Lent északnyugaton a fordulós lépcső, a tövéből indul tovább lefelé a pincelépcső, mellette a tanári és a raktár; északkeleten az aula, a beszakadt mennyezetén fel lehet sétálni a fenti könyvtárba; délnyugaton a mosdó, mellette kiugró lépcsőház; délkeleten a negyedik lépcső; nyugaton tanári és iroda, keleten két tanterem, délen porta és gyengélkedő. A két kijárat északon és délen, a bejárati csarnokok mögött van. Fent négy tanterem, kémialabor, könyvtár, zeneterem, öltöző; a déli bejárat fölött hiányzik a padló.
 
 A pincék padlója mindenhol piszkos kő (`cellar_floor`, rajta por, nedves folt, repedés: `GroundCover`), állat nem él bennük. A lépcsők anyaga a házé: rönkházban sötét fa, téglaházban fa, a csarnokokban és a tűzlépcsőkön fém, középületben és a szabadban kő (`WorldMap._prepare_stairs_materials()`).
 
@@ -151,7 +152,7 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 - **Shack** rönkfallal (lásd a Szinteket), **maze tile-ok** a tisztásokon, **farakodó** egymás mellé halmozott rönkökkel, tüzifatárolóval és favágó tönkkel, **útjelző táblák**, dombok, sziklák, bozótos, kidőlt és feldarabolt fák, és ugyanazok a szabadon álló loopok, mint a kertvárosban.
 - **Nyílt tisztások** (`MapGenerator.meadows`, `MEADOWS_A_TILE`, `MEADOW_SIZES`): 20-24 cella széles, lekerekített terek, ahol semmi nem állja el az utat vagy a kilátást, csak fű, avar és ösvény van; két tisztás között legalább 10 cella takarás marad. A többi hely sem zsúfolt: egy részen egy dolog áll (bozótos, loop, domb, kunyhó, sziklák vagy csak fák), a loop mellé csak néha kerül más. A kertvárosban egy ilyen gyep lehet, ahol marad hely, a pálya sarkain kívül; a csupasz sarkokba viszont fészer, pavilon, játszótér, virágágyás és hasonlók kerülnek (`_fill_corners()`). A shack az erdészházzal átellenben áll (`_far_from()`), a nagy maze tile-ok egymástól távol (`BETWEEN_MAZES`).
 - **Üres foltok** (`_fill_wastes()`, `WASTE`): ahol a legközelebbi tárgy vagy fal 10,5 cellánál messzebb lenne, oda kerül valami (loop, raklap két szikla közt, kidőlt fa, szikla, fa), hogy sehol ne legyen üres a képernyő. A teszt 14 (kertvárosban, az utcák miatt 16,5) cellánál többet nem enged.
-- **Fák:** tölgy, juhar, fűz, fenyő, nyír és kiszáradt fa, több méretben, fajtánként ligetekben. A kiszáradt fa ágai (és az utcai lámpa karja) a karakterek fölé rajzolódnak, alá lehet sétálni, csak a törzse áll útban. **Bokrok:** ötféle, kicsik (2-4 cella), és nagyjából harmaduk áthatolhatatlan tüskés bozótos. A képeik a `tools/nature_sprites.py`-ban.
+- **Fák:** tölgy, juhar, fűz, fenyő, nyír és kiszáradt fa, több méretben, fajtánként ligetekben. A kiszáradt fa ágai (és az utcai lámpa karja) a karakterek fölé rajzolódnak, alá lehet sétálni, csak a törzse áll útban. Ugyanígy a kampók gerendája alá is be lehet állni, minden pályán; amíg egy kampóra akasztanak, vagy lóg rajta valaki, addig ő látszik felül (`MatchObjects.hooks_in_use()`). **Bokrok:** ötféle, kicsik (2-4 cella), és nagyjából harmaduk áthatolhatatlan tüskés bozótos. A képeik a `tools/nature_sprites.py`-ban.
 
 ## Farm
 
@@ -186,14 +187,13 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 
 ## Beltéri pályák
 
-(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). A raktárnak és a kórháznak saját építője van (lásd lent), a többi közös: az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala belülről, enyhén felülről, perspektívában (`MapEdge`): ahogy a kamera mozog, a fal szélesebbnek vagy keskenyebbnek látszik, és az ablakok a képernyő közepétől kifelé dőlnek; a sarkokban a két fal egy élben találkozik, és az ablakok közül egyet sem vág el sarok; fölfelé sötétbe vész. Hétféle épület van, a lobbyban öt (raktár, kórház, labor, iskola, börtön: `MapGenerator.INDOOR_STYLES`) (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -26-ig, `MapLayouts.INDOOR`):
+(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). A raktárnak, a kórháznak és az iskolának saját építője van (lásd lent), a többi közös: az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala belülről, enyhén felülről, perspektívában (`MapEdge`): ahogy a kamera mozog, a fal szélesebbnek vagy keskenyebbnek látszik, és az ablakok a képernyő közepétől kifelé dőlnek; a sarkokban a két fal egy élben találkozik, és az ablakok közül egyet sem vág el sarok; fölfelé sötétbe vész. Hétféle épület van, a lobbyban öt (raktár, kórház, labor, iskola, börtön: `MapGenerator.INDOOR_STYLES`) (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -26-ig, `MapLayouts.INDOOR`):
 
 | Épület | Helyiségek | Nagy terem |
 |---|---|---|
 | Parking garage (mélygarázs) | parkolóhelyek, műhely, raktárszobák, irodák | parkoló |
 | Laboratory (labor) | laborasztalok, szerverterem, szkennerszoba, megfigyelőcellák, irodák | izzó tartályok egy medence körül |
 | Apartment house (társasház) | lakások (nappali, háló, konyha, fürdő), mosókonyha, társalgó | előcsarnok |
-| School (iskola) | tantermek, könyvtár, ebédlő, tanári, zuhanyzó | tornaterem |
 | Prison (börtön) | cellasorok, ebédlő, zuhanyzó, raktár, őrszobák | cellák négy sorban, a középsők egymásnak háttal |
 
 - **Alaprajz:** a pálya alakja véletlen (`MapShape`, lásd "A véletlen pályák alakja"), a nagysága a `MapLayouts.INDOOR_SHAPES` szerint; egy tile egy helyiségtömb (`t`), a négy `M` együtt a nagy terem, az `S` tömbben van a pincelépcső, az `o` egy kiszélesedő tér. A tömbök között folyosók futnak, de egy részük kiér a külső falig, vagy közös fala van a szomszédjával.
@@ -225,6 +225,17 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 - **Folyosók (`_dress_corridors()`, `_barrier()`):** otthagyott ágyak, hordágyak, törmelék, szekrények, műszerek; néhol egy ágy és egy faldarab között raklap. A táblák (`_signs()`), a vér, a karmolások és a törött csempe csak díszek.
 - **Üveg:** pályánként legfeljebb két üvegfal (`PANES`).
 - A véletlen kórház ugyanezekből a szobákból áll, más alakban (`SHAPES`), a csarnok és a könyvtár máshol van. Teszt: `hospital`.
+
+## Iskola
+
+(`SchoolTheme`; "Style: School", és a Mousington Grammar preset.) Két szint egy nyitott udvar körül, alattuk a pince. Az udvar körül mindkét szinten 8 cella széles folyosó fut körbe, azon kívül vannak a termek, 22 cella mélyen.
+
+- **A terv és a térkép:** minden úgy van megtervezve, mint a presetben (az aula északkeleten), és egyetlen `Frame` teszi a pályára. A véletlen iskola ezért bármerre elforgatva vagy tükrözve állhat, más méretű udvarral (`COURTS`), újra kiosztott termekkel; néha hiányzik egy sarka. Egy oldal kb. 18 cellás egységek sora (`_cuts()`), egy terem egy vagy két egység.
+- **Termek (`SchoolRooms`, `school_rooms.gd`):** rajzok, mint a kórházban, de két új jellel: `B` áttört fal, `O` lyuk a padlón (`h` sövény). Szomszédos termek között mindig van átjárás a 9-12. sorban (`_ways_between()`): ajtónyílás, raklap, áttört fal, szintenként egyszer ablak. Itt a termek mindkét végén négy cella szabad.
+- **Lépcsők:** a sarkokban kettő fordulós, egy a mosdó mellett a kiugró lépcsőházban, és az aulában a beszakadt mennyezet (`SLOPE`, "rubble" anyagú lépcső, a törmeléke: `WorldMap._fallen_ceiling()`).
+- **Lyukak:** a könyvtárban a lépcső körül, a második bejárat fölött, és néhány teremben. Csak ott van lyuk, ahol lent egy termen belülre esik, és alatta a föld szabad. Az udvar felé néző fal fent több helyen hiányzik (`_breaches()`, `_court()`), és a két erkélyről is ki lehet lépni: aki kisétál, leesik az udvarra.
+- **Udvar (`SchoolRooms.COURT`):** 17x17 cellás darabokból, mindegyik szélén két szabad sorral.
+- 4 generátor van lent, 3 fent. Teszt: `school`.
 
 ## Lépcsők a rajzokban
 

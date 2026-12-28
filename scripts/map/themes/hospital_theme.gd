@@ -33,6 +33,9 @@ var _hall := Rect2i() ## Its cells.
 var _things := {} ## Cells something stands on.
 var _off := {} ## Cells kept for the stairs down.
 var _panes := 0 ## Of glass, so far.
+var _litter: Array = HospitalRooms.LITTER ## What lies about everywhere,
+var _blocks := ["hospital_bed", "gurney"] ## what blocks a corridor beside a pallet (2 x 4),
+var _outside := ["van_white", "gurney"] ## and what was left in the two yards (3 x 7 and 2 x 4).
 
 
 func build(c: MapCanvas, preset: Dictionary) -> void:
@@ -232,13 +235,13 @@ func _cut_corners(c: MapCanvas) -> void:
 func _cut_doors(c: MapCanvas) -> void:
 	for room: Dictionary in _rooms:
 		for entry: Array in room["plan"]["plan"]:
-			if entry[0] not in ["D", "P", "w"]:
+			if entry[0] not in ["D", "P", "w", "B"]:
 				continue
 			var cells := _place(room, entry)
 			var in_the_wall := MapPieces.rect_cells(cells).all(func(cell: Vector2i) -> bool: return c.get_kind(cell) == WallKind.BRICK)
 			if not in_the_wall:
 				continue
-			c.fill(cells, {"D": WallKind.EMPTY, "P": WallKind.PALLET, "w": WallKind.WINDOW}[entry[0]])
+			c.fill(cells, {"D": WallKind.EMPTY, "P": WallKind.PALLET, "w": WallKind.WINDOW, "B": WallKind.EMPTY}[entry[0]])
 			var across := Vector2i(1, 0) if cells.size.x == 1 else Vector2i(0, 1)
 			_reserve(c, Rect2i(cells.position - across * 4 - (Vector2i.ONE - across), cells.size + across * 8 + (Vector2i.ONE - across) * 2))
 			if entry[0] == "P":
@@ -270,12 +273,27 @@ func _stairs_down(c: MapCanvas) -> void:
 # --- What stands in it ------------------------------------------------------------------------------------
 
 func _furnish_room(c: MapCanvas, room: Dictionary) -> void:
-	const WALLS := {"i": WallKind.INTERIOR, "#": WallKind.BRICK, "P": WallKind.PALLET, "g": WallKind.GLASS}
+	_build_plan(c, room)
+	for part: Rect2i in _floor_parts(room):
+		var area := part.grow(-1)
+		for look: String in room["plan"]["flats"]:
+			if not room.has("bent") or c.chance(0.6):
+				_strew(c, look, area)
+		for k in maxi(1, area.get_area() / 160):
+			_strew(c, c.pick(_litter), area)
+		_hang_lamps(c, area, room["plan"]["light"], room["plan"].get("sort", "tube"))
+		for k in maxi(1, area.get_area() / 420):
+			c.place_against_wall(area, WallKind.LOCKER, 2)
+
+
+## The walls and the things drawn in the plan of `room`.
+func _build_plan(c: MapCanvas, room: Dictionary) -> void:
+	const WALLS := {"i": WallKind.INTERIOR, "#": WallKind.BRICK, "P": WallKind.PALLET, "g": WallKind.GLASS, "h": WallKind.HEDGE}
 	var plan: Dictionary = room["plan"]
 	var things: Array = [] # (after the walls, up against them)
 	for entry: Array in plan["plan"]:
 		var cells := _place(room, entry)
-		if entry[0] in ["D", "w"]:
+		if entry[0] in ["D", "w", "B", "O"]:
 			continue
 		if entry[0] == "g":
 			_panes += 1
@@ -297,16 +315,6 @@ func _furnish_room(c: MapCanvas, room: Dictionary) -> void:
 		_set_down(c, (thing[0][0] as String).get_slice(":", 0), thing[1], (room["frame"] as Frame).turned(_turns(thing[0]) * PI / 2.0))
 	for thing: Array in things:
 		_reserve(c, (thing[1] as Rect2i).grow(1))
-	for part: Rect2i in _floor_parts(room):
-		var area := part.grow(-1)
-		for look: String in plan["flats"]:
-			if not room.has("bent") or c.chance(0.6):
-				_strew(c, look, area)
-		for k in maxi(1, area.get_area() / 160):
-			_strew(c, c.pick(HospitalRooms.LITTER), area)
-		_hang_lamps(c, area, plan["light"], plan.get("sort", "tube"))
-		for k in maxi(1, area.get_area() / 420):
-			c.place_against_wall(area, WallKind.LOCKER, 2)
 
 
 ## Puts `look` onto the cells `rect`, and what lives in it.
@@ -368,11 +376,16 @@ func _hang_lamps(c: MapCanvas, area: Rect2i, color: Color, sort: String) -> void
 ## A main entrance in the outer wall before a waiting room, a yard behind it, the gate at the end.
 func _way_out(c: MapCanvas, exit: Array) -> void:
 	var out: Vector2i = exit[1]
-	var along := Vector2i(absi(out.y), absi(out.x))
 	var box := _box(Rect2i(exit[0], Vector2i.ONE))
 	var middle := box.position + Vector2i.ONE * SIDE / 2 + out * (SIDE / 2 + CORRIDOR) # (in the outer wall)
 	if out.x + out.y < 0:
 		middle += out
+	_entrance(c, middle, out, exit == _exits[0])
+
+
+## A main entrance around the cell `middle` of the outer wall, whose outer side is `out`, and its yard.
+func _entrance(c: MapCanvas, middle: Vector2i, out: Vector2i, first_one: bool) -> void:
+	var along := Vector2i(absi(out.y), absi(out.x))
 	var yard := WarehouseTheme._before(middle + out * YARD.y, out, YARD.x, YARD.y)
 	c.fill(yard.grow(1), WallKind.BRICK)
 	c.fill(yard, WallKind.EMPTY)
@@ -392,11 +405,11 @@ func _way_out(c: MapCanvas, exit: Array) -> void:
 	_reserve(c, WarehouseTheme._before(gate, out, Rules.GATE_WIDTH + 6, 6))
 	# An ambulance that never left, or weeds; a lamp.
 	var corner := middle + out + along * (YARD.x / 2)
-	if exit == _exits[0]:
+	if first_one:
 		var van := corner - along * 2 + out * 6
-		_set_down(c, "van_white", Rect2i(corner.min(van), (corner - van).abs() + Vector2i.ONE), Vector2.DOWN.angle_to(Vector2(out)))
+		_set_down(c, _outside[0], Rect2i(corner.min(van), (corner - van).abs() + Vector2i.ONE), Vector2.DOWN.angle_to(Vector2(out)))
 	else:
-		_set_down(c, "gurney", Rect2i(corner.min(corner - along + out * 3), along + out.abs() * 3 + Vector2i.ONE), Vector2.UP.angle_to(Vector2(out)))
+		_set_down(c, _outside[1], Rect2i(corner.min(corner - along + out * 3), along + out.abs() * 3 + Vector2i.ONE), Vector2.UP.angle_to(Vector2(out)))
 	var other := middle + out * YARD.y - along * (YARD.x / 2)
 	_set_down(c, "rubble", Rect2i(other.min(other + along - out), Vector2i(2, 2)), 0.0)
 	_light(Vector2(middle + out * 5) + Vector2(0.5, 0.5) + Vector2(along) * 5.0, Color(0.72, 0.82, 1.0), "street", c)
@@ -446,7 +459,7 @@ func _dress_corridors(c: MapCanvas) -> void:
 
 ## A bed across the corridor, a pallet beside it. False if there is no room.
 func _barrier(c: MapCanvas, frame: Frame) -> bool:
-	var places := range(1, SIDE - 2)
+	var places := range(1, frame.size.x - 2)
 	c.shuffle(places)
 	var flipped := c.chance(0.5)
 	for x: int in places:
@@ -454,7 +467,7 @@ func _barrier(c: MapCanvas, frame: Frame) -> bool:
 		var bed: Rect2i = at.call(0, 2, 4)
 		if not _is_open(c, at.call(0, 2, CORRIDOR)):
 			continue
-		_set_down(c, c.pick(["hospital_bed", "gurney"]), bed, frame.turned(PI if flipped else 0.0))
+		_set_down(c, c.pick(_blocks), bed, frame.turned(PI if flipped else 0.0))
 		c.fill(at.call(4, 1, 3), WallKind.PALLET)
 		c.fill(at.call(7, 1, 1), WallKind.BRICK)
 		_reserve(c, (at.call(0, 2, CORRIDOR) as Rect2i).grow(1))
@@ -495,7 +508,7 @@ func _leave(c: MapCanvas, frame: Frame, what: Array) -> void:
 	var size := SpriteBank.thing_size(look)
 	if turned:
 		size = Vector2i(size.y, size.x)
-	var places := range(0, SIDE - size.x + 1)
+	var places := range(0, frame.size.x - size.x + 1)
 	c.shuffle(places)
 	var below := c.chance(0.5)
 	for x: int in places:

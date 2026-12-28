@@ -1,6 +1,6 @@
 # Új pálya vagy stílus készítése
 
-Az eddigi pályák (kertváros, erdő, farm, raktár, kórház) közben tanultak egy helyen. Új pálya előtt ezt elég elolvasni; a részletek a `palyak.md`-ben vannak, ott csak keresni érdemes.
+Az eddigi pályák (kertváros, erdő, farm, raktár, kórház, iskola) közben tanultak egy helyen. Új pálya előtt ezt elég elolvasni; a részletek a `palyak.md`-ben vannak, ott csak keresni érdemes.
 
 ## A munka menete
 
@@ -21,7 +21,7 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - Fal és tárgy csak 45 fok többszörösében áll. A szabálytalan terep pixelkockákból épül.
 
 **Játék**
-- Sok raklap, kevés ablak: legalább kétszer annyi raklap. Összehasonlításul: Black Paw 65, Harrow Farm 63, kórház 53, Sycamore 33, Pine Hollow 28.
+- Sok raklap, kevés ablak: legalább kétszer annyi raklap. Összehasonlításul: Black Paw 65, Harrow Farm 63, iskola 61, kórház 53, Sycamore 33, Pine Hollow 28.
 - Egy épületszinten egy, ritkán két ablak. Átlátszó, de tömör falból (üveg, léckerítés) szintenként legfeljebb kettő, röviden.
 - Minden szobának legyen legalább két kijárata, és a közepén vagy mellette valami, amit körbe lehet futni.
 - Szekrény ne álljon közvetlenül a raklapot ledobó mögött. Szekrény, láda és kampó ne szűkítse a lépcső előterét.
@@ -41,6 +41,8 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - Rács: a szoba oldala és a folyosó állandó (kórház 24 + 8 = 32, raktár 30). A pálya alakja modulokból áll (`MapShape.rows()`), nem kell téglalapnak lennie.
 - Sorrend: minden fal, ajtók és ablakok, lépcső, berendezés, folyosók, táblák, végül generátor, láda, kampó. Így semmi nem áll ajtóban.
 - A folyosó is játéktér: ágy, törmelék, széksor akadálynak, néhol raklapos torlasz. Ferde tárgynál az egyik vég a falhoz ér, a másiknál marad legalább 3 cella.
+- Többszintes, forgatható pálya: egy terv szerint gondolkodni, és egy `Frame`-mel a térképre tenni (`SchoolTheme._frame_it()`, `_sub()`); a szobák rajzai így minden oldalon jók.
+- Lyuk a felső padlón: a padló képét ki kell hagyni alatta (`MapPieces.without()`), és lent szabad föld kell alá.
 - Udvar vagy szabad ég: `mark_outdoor()`, saját padló a kapu alatt is.
 - A külső fal BORDER, így a `MapEdge` rajzolja. Az új fal képe (`edge_*` a `tools/hospital_sprites.py`-ban): `edges/<név>.png`, 384x96, 128 pixelenként egy szakasz, ablak nem lóghat át szakaszhatáron.
 - Hosszú falminta (pl. 160 pixel) kell, mert a 16 pixeles ismétlődés szőnyegmintának látszik.

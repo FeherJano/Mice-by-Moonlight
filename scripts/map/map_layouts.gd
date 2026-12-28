@@ -65,6 +65,10 @@ const LAYOUTS := [
 			["waiting", Vector2i(0, 5), 2], ["double", Vector2i(1, 5), 0]],
 		"exits": [[Vector2i(2, 0), Vector2i.UP], [Vector2i(0, 5), Vector2i.DOWN]],
 	},
+	{ # (what is where: SchoolRooms.PRESET)
+		"name": "Mousington Grammar",
+		"theme": MapGenerator.MapType.SCHOOL, "side": 24, "building": "school", "random": true, "plan": 1, "rows": SchoolTheme.ROWS,
+	},
 ]
 
 ## The shapes the random maps are drawn from (MapGenerator.random_layout()): how many tiles they

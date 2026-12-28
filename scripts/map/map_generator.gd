@@ -12,7 +12,7 @@ extends RefCounted
 ## tiles with its own objects, through MapCanvas; then MapCanvas.finish() repairs
 ## vaults and makes sure every walkable area is reachable.
 
-enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND, FARM, WAREHOUSE, HOSPITAL }
+enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND, FARM, WAREHOUSE, HOSPITAL, SCHOOL }
 
 const THEME_SCRIPTS := {
 	MapType.SUBURB: preload("res://scripts/map/themes/suburb_theme.gd"),
@@ -26,6 +26,7 @@ const THEME_SCRIPTS := {
 	MapType.FARM: preload("res://scripts/map/themes/farm_theme.gd"),
 	MapType.WAREHOUSE: preload("res://scripts/map/themes/warehouse_theme.gd"),
 	MapType.HOSPITAL: preload("res://scripts/map/themes/hospital_theme.gd"),
+	MapType.SCHOOL: preload("res://scripts/map/themes/school_theme.gd"),
 }
 const MAX_ATTEMPTS := 200
 
@@ -59,7 +60,8 @@ static var flats: Array = []
 ## picks one of them by the spot, never the same twice running.
 const VARIED := ["cartons", "carton", "barrel", "load", "load_tall", "load_drums", "empty_pallets", "crate", "crate_big", "drum", "drums", "rack", "rack_cold",
 	"rack_tins", "conveyor", "meat_rail", "meat_table", "meat_blocks", "lab_table", "packets", "gas_bottles", "office_desk", "filing", "clothes_lockers", "electronics",
-	"hospital_bed", "gurney", "ward_screen", "instrument_trolley", "medicine_cabinet", "specimen_tank", "mad_bench", "waiting_chairs", "big_plant", "rubble"]
+	"hospital_bed", "gurney", "ward_screen", "instrument_trolley", "medicine_cabinet", "specimen_tank", "mad_bench", "waiting_chairs", "big_plant", "rubble",
+	"school_desk", "school_desk_tipped", "school_lockers", "hall_chairs", "library_case", "rubble_spill", "water_stain", "dead_leaves", "chalk_marks", "wall_crumbs"]
 static var _varied := {} # name -> the number of its last picture on this map
 ## Houses painted in a colour outside: [Rect2i (cells, its walls included), Color].
 static var coats: Array = []
@@ -228,6 +230,8 @@ static func indoor_layout(picker: RandomNumberGenerator, which: int, options := 
 	if kind == "hospital":
 		return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.HOSPITAL, "side": HospitalTheme.PITCH, "random": true, "options": options,
 			"rows": MapShape.rows(picker, HospitalTheme.SHAPES[options.get("size", 1)], 2), "building": kind}
+	if kind == "school": # (it finds its own size: SchoolTheme._frame_it())
+		return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.SCHOOL, "side": 24, "random": true, "options": options, "rows": SchoolTheme.ROWS, "building": kind}
 	return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.INDOOR, "random": true, "options": options,
 		"rows": MapShape.dressed(picker, MapShape.rows(picker, _tiles_in(shapes[picker.randi_range(0, shapes.size() - 1)]), 2), Vector2i(2, 2), false), "building": kind}
 

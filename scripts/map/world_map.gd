@@ -820,12 +820,17 @@ func draw_tops(canvas: CanvasItem, cells: Dictionary, pieces: Dictionary) -> voi
 			_draw_object_on(canvas, _objects[k])
 
 
-## Draws the bare trees and street lamps one can walk under among the pieces `shown` (or `all` of them) on `canvas`,
-## which is over the characters.
-func draw_branches(canvas: CanvasItem, shown: Dictionary, all: bool) -> void:
+## Draws the bare trees, street lamps and hooks one can walk under among the pieces `shown` (or `all` of them) on `canvas`,
+## which is over the characters. Not the hooks at the cells `busy`.
+func draw_branches(canvas: CanvasItem, shown: Dictionary, all: bool, busy := {}) -> void:
 	for k: int in (range(_objects.size()) if all else shown.keys()):
-		if k < _objects.size() and SpriteBank.thing(_objects[k].get("look", "")).has("over"):
-			_draw_object_on(canvas, _objects[k])
+		if k >= _objects.size():
+			continue
+		var piece: Dictionary = _objects[k]
+		var over: bool = not busy.has(piece["cells"].position) if piece["kind"] in [WallKind.HOOK, WallKind.HOOK_QUAD] \
+			else SpriteBank.thing(piece.get("look", "")).has("over")
+		if over:
+			_draw_object_on(canvas, piece)
 
 
 ## True if one sees past piece `k`, but badly.
@@ -1040,7 +1045,7 @@ const FRAME_FROM := 0.36
 const FRAME_POSTS := 26.0
 const FRAME_END := 9.0
 const FRAME_TONES := {"metal": [Color(0.17, 0.19, 0.22), Color(0.33, 0.36, 0.41), Color(0.6, 0.65, 0.71)], "stone": [Color(0.3, 0.3, 0.32), Color(0.6, 0.6, 0.61), Color(0.84, 0.84, 0.83)],
-	"wood": [Color(0.24, 0.15, 0.09), Color(0.43, 0.29, 0.18), Color(0.64, 0.46, 0.29)], "log": [Color(0.18, 0.12, 0.08), Color(0.34, 0.23, 0.15), Color(0.54, 0.39, 0.26)]}
+	"rubble": [Color(0.17, 0.12, 0.1), Color(0.33, 0.25, 0.2), Color(0.5, 0.4, 0.32)], "wood": [Color(0.24, 0.15, 0.09), Color(0.43, 0.29, 0.18), Color(0.64, 0.46, 0.29)], "log": [Color(0.18, 0.12, 0.08), Color(0.34, 0.23, 0.15), Color(0.54, 0.39, 0.26)]}
 
 
 ## The steps of every staircase on both levels: each its own height, lighter the higher it is,
@@ -1063,7 +1068,7 @@ func _prepare_steps() -> void:
 					for i in _sight.squares_under([[Transform2D(0.0, offset) * (step["outline"] as PackedVector2Array)]]):
 						_cell_draw(i, [3, mini(floori(high * 4.0), 3), _step_draws.size() - 1, whole])
 			if framed:
-				_step_draws.append(_stair_frame(stairs, offset))
+				_step_draws.append(_fallen_ceiling(stairs, offset) if shape.get("material", "") == "rubble" else _stair_frame(stairs, offset))
 			if not lower:
 				for side: Array in stairs["edges"]["sides"]:
 					var high: float = (side[2] + side[3]) / 2.0
@@ -1125,6 +1130,29 @@ func _stair_frame(stairs: Dictionary, offset: Vector2) -> Array:
 		tops.append([_square(at, big - 1.0), PackedVector2Array(), null, tones[1]])
 		tops.append([_square(at - Vector2.ONE * 0.5, big - 2.5), PackedVector2Array(), null, tones[2]])
 	return under + tops
+
+
+## What lies on and beside the steps of a ceiling that came down (material "rubble"), seen from below:
+## slabs, bricks and boards, the more the higher.
+func _fallen_ceiling(stairs: Dictionary, offset: Vector2) -> Array:
+	const PIECES := [Color(0.47, 0.42, 0.35), Color(0.42, 0.24, 0.18), Color(0.36, 0.25, 0.17), Color(0.56, 0.51, 0.44)]
+	var draws: Array = []
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash(stairs["shape"]["cells"][0])
+	for side: Array in stairs["edges"]["sides"]:
+		var high: float = (side[2] + side[3]) / 2.0 if stairs["up"] else 1.0 - (side[2] + side[3]) / 2.0
+		for k in 5:
+			var big := luck.randf_range(2.5, 4.5 + 4.0 * high)
+			# (most along the edge, some across the steps)
+			var at: Vector2 = (side[0] as Vector2).lerp(side[1], luck.randf()) + offset + side[4] * (luck.randf_range(-3.0, 5.0) if k < 3 else luck.randf_range(-30.0, -6.0))
+			var turn := luck.randf() * PI
+			var long := big * luck.randf_range(1.0, 2.2)
+			var color: Color = PIECES[luck.randi() % PIECES.size()].lightened(high * 0.12)
+			for part: Array in [[Vector2(1.5, 2.0), 1.0, Color(0.0, 0.0, 0.0, 0.45)], [Vector2.ZERO, 1.0, MapWalls.OUTLINE], [Vector2.ZERO, 0.0, color], [Vector2(-0.6, -0.8), -1.6, color.lightened(0.16)]]:
+				var half := Vector2(long + part[1], big * 0.7 + part[1]).max(Vector2.ONE * 0.6)
+				var corners := PackedVector2Array([Vector2(-half.x, -half.y), Vector2(half.x * 0.8, -half.y), Vector2(half.x, half.y * 0.7), Vector2(-half.x * 0.7, half.y)])
+				draws.append([Transform2D(turn, at + part[0]) * corners, PackedVector2Array(), null, part[2]])
+	return draws
 
 
 ## A bar along the edge from `a` to `b`, `wide` pixels toward the steps (`out` is away from them).

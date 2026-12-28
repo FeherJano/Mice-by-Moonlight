@@ -693,24 +693,11 @@ func _draw_floor(c: MapCanvas, level: int) -> void:
 
 ## `area` in pieces that leave the openings of the upper floor out: through them one sees the ground.
 func _around_holes(area: Rect2i, level: int) -> Array[Rect2i]:
-	var parts: Array[Rect2i] = [area]
-	if level == 0:
-		return parts
-	for under in _holes:
-		var hole := Rect2i(under.position + _upstairs, under.size)
-		var left: Array[Rect2i] = []
-		for part in parts:
-			if not part.intersects(hole):
-				left.append(part)
-				continue
-			for piece: Rect2i in [Rect2i(part.position, Vector2i(part.size.x, hole.position.y - part.position.y)),
-					Rect2i(part.position.x, hole.position.y, hole.position.x - part.position.x, hole.size.y),
-					Rect2i(hole.end.x, hole.position.y, part.end.x - hole.end.x, hole.size.y),
-					Rect2i(part.position.x, hole.end.y, part.size.x, part.end.y - hole.end.y)]:
-				if piece.has_area():
-					left.append(piece)
-		parts = left
-	return parts
+	var holes: Array[Rect2i] = []
+	if level == 1:
+		for under in _holes:
+			holes.append(Rect2i(under.position + _upstairs, under.size))
+	return MapPieces.without(area, holes)
 
 
 static func _middle_of(cells: Array) -> Vector2:
@@ -1044,7 +1031,7 @@ func _life_of(c: MapCanvas, piece: Dictionary) -> void:
 
 ## What is shut in between things on the upper floor is filled up: nobody could get there. (The
 ## lower one goes through MapCanvas.finish().)
-func _fill_pockets(c: MapCanvas, area: Rect2i) -> void:
+static func _fill_pockets(c: MapCanvas, area: Rect2i) -> void:
 	var labelled := c._label_regions()
 	var labels: PackedInt32Array = labelled[0]
 	var counts := {}

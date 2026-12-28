@@ -39,8 +39,7 @@ const BUILDINGS := {
 		"rooms": {"benches": 3.0, "servers": 1.5, "scanner": 1.2, "wards": 1.2, "offices": 0.8}, "hall": {"tanks": 1.0}},
 	"apartments": {"name": "Apartment house", "corridor": "carpet", "wide": 3, "long": 4,
 		"rooms": {"flat": 5.0, "laundry": 0.8, "lobby": 0.8}, "hall": {"lobby": 1.0}},
-	"school": {"name": "School", "corridor": "linoleum", "wide": 3, "long": 5,
-		"rooms": {"classrooms": 4.0, "library": 1.2, "canteen": 1.0, "offices": 0.6, "showers": 0.5}, "hall": {"gym": 1.0}},
+	"school": {"name": "School"}, # (SchoolTheme builds it)
 	"prison": {"name": "Prison", "corridor": "cell_floor", "wide": 2, "long": 4,
 		"rooms": {"cells": 3.5, "canteen": 1.0, "showers": 0.8, "stores": 0.8, "offices": 0.7}, "hall": {"cells": 1.0}},
 	"hospital": {"name": "Hospital"}, # (HospitalTheme builds it)
@@ -51,13 +50,12 @@ const YARDS := {
 	"garage": {"ground": "gravel", "trees": 4, "hedges": 1, "bushes": 3, "loops": [WallKind.LOG_PILE, WallKind.LOW_ROCK], "rows": [WallKind.CAR, Vector2i(3, 6), 5]},
 	"laboratory": {"ground": "lawn", "path": "paving", "trees": 5, "hedges": 5, "bushes": 3, "loops": [WallKind.HEDGE], "rows": [WallKind.WATER, Vector2i(5, 5), 9]},
 	"apartments": {"ground": "lawn", "path": "paving", "trees": 5, "hedges": 4, "bushes": 4, "loops": [WallKind.WOOD_FENCE], "rows": [WallKind.LAUNDRY, Vector2i(6, 1), 5]},
-	"school": {"ground": "paving", "trees": 6, "hedges": 3, "bushes": 1, "loops": [WallKind.WOOD_FENCE, WallKind.LOG_PILE], "rows": [WallKind.LOG_PILE, Vector2i(4, 1), 6]},
 	"prison": {"ground": "mud", "trees": 1, "hedges": 0, "bushes": 3, "loops": [WallKind.WOOD_FENCE, WallKind.SHED], "rows": [WallKind.FURNITURE, Vector2i(4, 2), 5]},
 }
 ## Rooms of a flat: their floors.
 const FLAT_ROOMS := {"living": "parquet", "bedroom": "carpet_blue", "kitchen": "checker", "bathroom": "bathroom"}
 ## Floors one hears as wood (SoundBoard).
-const WOODEN := ["parquet", "carpet", "plush_carpet", "carpet_blue", "wood_floor", "deck"]
+const WOODEN := ["parquet", "carpet", "plush_carpet", "carpet_blue", "wood_floor", "school_boards", "deck"]
 
 var kind := "" ## Of building.
 var _own: Dictionary ## Its row in BUILDINGS.
@@ -121,9 +119,6 @@ func _yard(c: MapCanvas, inner: Rect2i) -> void:
 		var middle := inner.get_center()
 		_floor(Rect2i(Vector2i(inner.position.x, middle.y - 2), Vector2i(inner.size.x, 4)), own["path"])
 		_floor(Rect2i(Vector2i(middle.x - 2, inner.position.y), Vector2i(4, inner.size.y)), own["path"])
-	if kind == "school": # a court to play on
-		_frame(Rect2(inner.grow(-5)), WHITE)
-		_frame(Rect2(Vector2(inner.get_center()) - Vector2(4, 4), Vector2(8, 8)), WHITE)
 	if kind == "prison": # the round they walk
 		_frame(Rect2(inner.grow(-3)), WHITE)
 		_frame(Rect2(inner.grow(-6)), WHITE)
@@ -333,7 +328,7 @@ func _line_corridors(c: MapCanvas, tiles: Dictionary) -> void:
 	for key: String in ["t", "S", "M", "o"]:
 		for tile: Vector2i in tiles.get(key, []):
 			var area := MapLayouts.tile_rect(tile)
-			if kind == "school" or c.chance(0.3):
+			if c.chance(0.3):
 				c.place_against_wall(area, WallKind.LOCKER)
 			for k in c.rng.randi_range(1, 3):
 				_by_wall(c, area, c.pick([WallKind.FURNITURE, WallKind.LOW_ROCK, WallKind.LOG_PILE, WallKind.SHED]), 1, 2, 3)
@@ -487,7 +482,7 @@ func _furnish(c: MapCanvas, room: Rect2i, what: String) -> void:
 			_rows(c, inner.grow(-2), c.pick([Vector2i(2, 4), Vector2i(4, 2), Vector2i(2, 2)]), Vector2i(3, 3), WallKind.FURNITURE, 0.6)
 			_along_walls(c, inner, {WallKind.SHED: 2.0, WallKind.LOW_ROCK: 1.0, WallKind.LOG_PILE: 1.0}, 3)
 		"offices":
-			_floor(inner, {"school": "wood_floor", "laboratory": "carpet_blue"}.get(kind, "linoleum"))
+			_floor(inner, {"laboratory": "carpet_blue"}.get(kind, "linoleum"))
 			_rows(c, inner.grow(-2), Vector2i(3, 1) if lying else Vector2i(1, 3), Vector2i(3, 3), WallKind.FURNITURE, 0.8)
 			_along_walls(c, inner, {WallKind.SHED: 2.0, WallKind.LOW_ROCK: 0.7}, 2)
 		"parking":

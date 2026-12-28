@@ -373,7 +373,7 @@ static func is_roomy(world: WorldMap, cell: Vector2i) -> bool:
 
 
 static func is_paved(cell: Vector2i) -> bool:
-	return MapGenerator.floor_at(cell).begins_with("drive_") or MapGenerator.floor_at(cell) in ["paving", "concrete", "gravel", "oily", "driveway", "terrace", "garden_path"] or MapGenerator.is_paved(cell)
+	return MapGenerator.floor_at(cell).begins_with("drive_") or MapGenerator.floor_at(cell) in ["paving", "school_yard", "concrete", "gravel", "oily", "driveway", "terrace", "garden_path"] or MapGenerator.is_paved(cell)
 
 
 static func _add(places: Dictionary, kind: Critter.Kind, where: Vector2, way: Vector2) -> void:

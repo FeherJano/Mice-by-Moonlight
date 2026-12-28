@@ -96,6 +96,7 @@ func _build_map() -> void:
 	bare.setup()
 	_world_map.build(_grid)
 	_objects.setup(_world_map)
+	NavGrid.of(_world_map) # (made here, not in the frame somebody first falls down a floor)
 	SpriteBank.warm_up(Network.players.values().map(func(entry: Dictionary) -> Dictionary: return entry["looks"]))
 	_fog.visibility_layer = LevelWindow.FOG_LAYER # the live view of the ground below leaves it out
 	for level: Dictionary in MapGenerator.levels:

@@ -78,7 +78,8 @@ var _scraps := PackedFloat32Array() # and how far scraps show beyond that
 var _tops_layer: Node2D
 var _doors_layer: Node2D
 var _tufts_layer: Node2D
-var _branches_layer: Node2D # bare trees and street lamps, over the characters: one walks under them
+var busy_hooks := {} ## MatchObjects.hooks_in_use(): these stay under the characters.
+var _branches_layer: Node2D # bare trees, street lamps and hooks, over the characters: one walks under them
 var _doors := {} # cell -> true: of the roller doors in sight
 var _shown_doors := {}
 var _shown_tops := {}
@@ -110,7 +111,7 @@ func _ready() -> void:
 	_branches_layer.draw.connect(func() -> void:
 		var world := get_tree().get_first_node_in_group(WorldMap.GROUP) as WorldMap
 		if world:
-			world.draw_branches(_branches_layer, _shown_pieces, _view_points.is_empty()))
+			world.draw_branches(_branches_layer, _shown_pieces, _view_points.is_empty(), busy_hooks))
 	add_child(_branches_layer)
 	for i in RAY_COUNT:
 		_directions.append(Vector2.from_angle(TAU * i / RAY_COUNT))
@@ -125,6 +126,10 @@ func _process(_delta: float) -> void:
 	if Engine.get_physics_frames() == _last_step:
 		return # (nothing has moved since)
 	_last_step = Engine.get_physics_frames()
+	var busy := objects.hooks_in_use(characters) if objects else {}
+	if busy != busy_hooks:
+		busy_hooks = busy
+		_branches_layer.queue_redraw()
 	if objects and not _shown_doors.is_empty() and objects.is_rolling(_shown_doors):
 		_doors_layer.queue_redraw()
 	_viewer = characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null

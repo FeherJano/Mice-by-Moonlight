@@ -23,7 +23,7 @@ const LOOKS := {
 	"outdoor/junkyard": [0.3, Color(0.56, 0.56, 0.52), {Kind.DRY: 4.0, Kind.TUFT: 1.0, Kind.PEBBLES: 2.4, Kind.STICKS: 0.8}],
 }
 
-## What lies about in the warehouse and the hospital: the floor's kind -> {kind: how often}. "": any other floor.
+## What lies about in the warehouse, the hospital and the school: the floor's kind -> {kind: how often}. "": any other floor.
 const RUBBISH := {
 	"": {Kind.PAPER: 1.4, Kind.SCRAP: 2.4, Kind.SPLINTERS: 2.6, Kind.CARD: 1.2, Kind.WRAP: 1.4, Kind.CANS: 0.7, Kind.BUTTS: 1.6, Kind.RAG: 0.4, Kind.SHARDS: 0.6, Kind.CRACK: 0.6},
 	"carpet_blue": {Kind.PAPER: 5.0, Kind.BUTTS: 1.4, Kind.CANS: 1.2, Kind.CARD: 0.6, Kind.WRAP: 0.5},
@@ -40,6 +40,10 @@ const RUBBISH := {
 	"ward_lino": {Kind.PAPER: 2.6, Kind.RAG: 2.4, Kind.SHARDS: 1.8, Kind.WRAP: 2.0, Kind.CRACK: 1.4, Kind.RUBBLE: 1.4},
 	"surgery_tiles": {Kind.SHARDS: 3.0, Kind.RAG: 2.0, Kind.WRAP: 2.4, Kind.CRACK: 2.4, Kind.SCRAP: 1.0, Kind.RUBBLE: 0.8},
 	"plush_carpet": {Kind.PAPER: 5.0, Kind.SPLINTERS: 1.6, Kind.RAG: 0.6, Kind.SHARDS: 0.8, Kind.RUBBLE: 0.8},
+	"school_boards": {Kind.PAPER: 4.0, Kind.SPLINTERS: 2.6, Kind.RUBBLE: 1.6, Kind.LEAVES: 0.8, Kind.SHARDS: 0.8},
+	"school_tiles": {Kind.PAPER: 3.0, Kind.RUBBLE: 2.2, Kind.CRACK: 2.4, Kind.LEAVES: 1.4, Kind.SPLINTERS: 1.0, Kind.SHARDS: 1.0},
+	"school_wash": {Kind.PAPER: 2.0, Kind.SHARDS: 1.8, Kind.CRACK: 2.4, Kind.RUBBLE: 1.6, Kind.RAG: 1.4},
+	"school_yard": {Kind.DRY: 4.0, Kind.LEAVES: 4.0, Kind.TUFT: 1.6, Kind.PEBBLES: 1.6, Kind.STICKS: 1.6, Kind.PAPER: 0.6},
 	"checker": {Kind.CANS: 1.6, Kind.SHARDS: 2.4, Kind.PAPER: 1.8, Kind.CRACK: 1.8, Kind.RAG: 1.0, Kind.SPLINTERS: 1.0},
 	"gravel": {Kind.DRY: 4.0, Kind.PEBBLES: 2.4, Kind.LEAVES: 2.4, Kind.STICKS: 1.4, Kind.CANS: 0.6, Kind.PAPER: 0.6},
 	"bathroom": {Kind.PAPER: 2.2, Kind.SHARDS: 1.0, Kind.BUTTS: 1.6, Kind.RAG: 1.2, Kind.CRACK: 1.6, Kind.CANS: 0.5},
@@ -50,7 +54,7 @@ const RUBBISH := {
 static func find(world: WorldMap) -> Array:
 	var found: Array = []
 	_find_below(world, found)
-	if MapGenerator.building in ["warehouse", "hospital"]:
+	if MapGenerator.building in ["warehouse", "hospital", "school"]:
 		_find_rubbish(world, found)
 	if MapGenerator.building != "":
 		return found
