@@ -43,6 +43,7 @@ const BUILDINGS := {
 		"rooms": {"classrooms": 4.0, "library": 1.2, "canteen": 1.0, "offices": 0.6, "showers": 0.5}, "hall": {"gym": 1.0}},
 	"prison": {"name": "Prison", "corridor": "cell_floor", "wide": 2, "long": 4,
 		"rooms": {"cells": 3.5, "canteen": 1.0, "showers": 0.8, "stores": 0.8, "offices": 0.7}, "hall": {"cells": 1.0}},
+	"hospital": {"name": "Hospital"}, # (HospitalTheme builds it)
 }
 ## The yards: "ground", "trees" (how many), "hedges", "bushes", "path": a way across it, "loops":
 ## what the walls with a pallet in them are made of, "rows": things in even rows [kind, size, gap].
@@ -56,7 +57,7 @@ const YARDS := {
 ## Rooms of a flat: their floors.
 const FLAT_ROOMS := {"living": "parquet", "bedroom": "carpet_blue", "kitchen": "checker", "bathroom": "bathroom"}
 ## Floors one hears as wood (SoundBoard).
-const WOODEN := ["parquet", "carpet", "carpet_blue", "wood_floor", "deck"]
+const WOODEN := ["parquet", "carpet", "plush_carpet", "carpet_blue", "wood_floor", "deck"]
 
 var kind := "" ## Of building.
 var _own: Dictionary ## Its row in BUILDINGS.

@@ -56,6 +56,7 @@ const ON_WALLS := {
 	"indoor/apartments": {Kind.LANTERN: 1.4, Kind.CANDLE: 0.7, Kind.SCREEN: 0.8},
 	"indoor/school": {Kind.TUBE: 1.0},
 	"indoor/prison": {Kind.TUBE: 2.0, Kind.STEAM: 0.4},
+	"indoor/hospital": {Kind.WIRE: 1.0, Kind.STEAM: 0.5, Kind.CANDLE: 0.4},
 }
 ## Looks whose high things (WallKind.SHED) carry lights, and which.
 const ON_SHEDS := {"outdoor/fair": Kind.BULBS, "indoor/laboratory": Kind.LEDS}

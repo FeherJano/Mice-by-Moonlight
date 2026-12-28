@@ -158,6 +158,8 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `farm_theme.gd` | farm (és Harrow Farm): parcellák, termés, tanya, pajta, istálló |
 | `warehouse_theme.gd` | raktár (és Black Paw Depot): két szint, blokkok, görgős kapuk, garázsok |
 | `meat_plant.gd` | a Black Paw Depot rajza blokkonként: berendezés, lépcsők, lyukak, a kiugró iroda |
+| `hospital_theme.gd` | kórház (és Saint Tabby's Asylum): szobák, folyosók, csarnok, bejáratok udvarral |
+| `hospital_rooms.gd` | a kórház szobáinak rajza: berendezés, ajtók, raklapok, padló, fény |
 | `style_theme.gd` | kültéri stílusok: havas falu, tábor, vásár, roncstelep |
 | `indoor_theme.gd` | beltéri pályák: garázs, labor, társasház, iskola, börtön, mind udvarral |
 | `test_theme.gd` | a Test map |
@@ -217,6 +219,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `hill_test.gd` | dombok: feljárók, lelépés, megtántorodás, látás, tárgyak a tetején, botok útja, mentés (mind a 4 irányban) |
 | `infection_test.gd` | az Infection Tag mód: lobby, átváltozás, idő, cincogás, mindkét befejezés |
 | `ledge_test.gd` | a kiálló párkányok nem akasztják meg a futót |
+| `hospital_test.gd` | a kórház: kapuk az udvarokban, minden elérhető, nincs túl szűk rés |
 | `loadout_test.gd` | perkek és tárgy a lobbyból a meccsbe, statisztika |
 | `online_test.gd` | csatlakozás kóddal egy saját kis noray szerveren át (`-- --real`: az igazin) |
 | `lobby_test.gd` | a menüből meccsbe és vissza |
@@ -251,6 +254,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `nature_sprites.py` | fák, bokrok, tábori tárgyak, víz, talaj, aljnövényzet (a make_sprites.py is futtatja) |
 | `farm_sprites.py` | a farm gépei, bálái, bútorai, falmintái, növényei, földjei |
 | `warehouse_sprites.py` | a raktár árui, gépei, bútorai, padlói, falai (a make_sprites.py is futtatja) |
+| `hospital_sprites.py` | a kórház ágyai, műszerei, táblái, padlói, falai, és a beltéri pályák széle (`edges/`; a make_sprites.py is futtatja) |
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |

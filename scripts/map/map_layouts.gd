@@ -56,6 +56,15 @@ const LAYOUTS := [
 		"rows": ["tttt", "tttt", "tttt", "tttt"],
 		"floors": [["cdrf", "eoom", "soof", "hgsw"], ["elkp", "rooE", "Woob", "tsva"]], "drawn": true, # (what is in them: MeatPlant)
 	},
+	{ # (see HospitalTheme: a tile is a room or a part of one; what is in them: HospitalRooms)
+		"name": "Saint Tabby's Asylum",
+		"theme": MapGenerator.MapType.HOSPITAL, "side": 32, "building": "hospital", "random": true, "plan": 1,
+		"rows": ["ttt", "ttt", "ttt", "ttt", "ttt", "ttt"],
+		"rooms": [["wash", Vector2i(0, 0), 0], ["surgery", Vector2i(1, 0), 0], ["waiting", Vector2i(2, 0), 0], ["lab", Vector2i(0, 1), 0], ["hall", Vector2i(1, 1), 0], ["xray", Vector2i(2, 1), 0],
+			["kitchen", Vector2i(0, 2), 0], ["therapy", Vector2i(1, 2), 0], ["ward", Vector2i(2, 2), 0], ["long", Vector2i(0, 3), 0], ["block", Vector2i(1, 3), 0],
+			["waiting", Vector2i(0, 5), 2], ["double", Vector2i(1, 5), 0]],
+		"exits": [[Vector2i(2, 0), Vector2i.UP], [Vector2i(0, 5), Vector2i.DOWN]],
+	},
 ]
 
 ## The shapes the random maps are drawn from (MapGenerator.random_layout()): how many tiles they

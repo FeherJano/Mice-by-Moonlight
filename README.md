@@ -15,7 +15,7 @@ Felülnézetes, aszimmetrikus többjátékos bújócska a Dead by Daylight nyom�
 - **Infection Tag:** akit elkapnak, az is macskává változik; az nyer, aki utoljára marad egér.
 - Játék helyi hálózaton négyjegyű kóddal, interneten egy elküldött kóddal, vagy egyedül botok ellen.
 - Mindenki egy képességet (perket) hoz a meccsre, az egerek egy tárgyat is.
-- Négy kész pálya, véletlen pályák kint (kertváros, erdő, havas falu, farm) és négyféle épületben (raktár, labor, iskola, börtön), pályaszerkesztő, tutorial mindkét oldalhoz, átállítható gombok.
+- Öt kész pálya, véletlen pályák kint (kertváros, erdő, havas falu, farm) és ötféle épületben (raktár, kórház, labor, iskola, börtön), pályaszerkesztő, tutorial mindkét oldalhoz, átállítható gombok.
 
 ## Futtatás
 

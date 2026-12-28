@@ -1355,6 +1355,8 @@ def main():
     farm_sprites.main(preview)
     import warehouse_sprites # (goods, machines and floors of the warehouse)
     warehouse_sprites.main(preview)
+    import hospital_sprites # (beds, instruments and floors of the hospital, the walls round the indoor maps)
+    hospital_sprites.main(preview)
     print("sprites written to", os.path.abspath(OUT))
 
 

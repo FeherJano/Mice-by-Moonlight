@@ -1,7 +1,7 @@
 class_name GroundCover
 extends RefCounted
 ## The little things that cover the bare ground outdoors: tufts, fallen leaves, twigs, flowers,
-## pebbles, mushrooms, ferns, the dirt on the floor of a cellar and the rubbish in a warehouse (ground/cover.png: a row for each Kind, 8 of it, tools/nature_sprites.py).
+## pebbles, mushrooms, ferns, the dirt on the floor of a cellar and the rubbish in a warehouse or a hospital (ground/cover.png: a row for each Kind, 8 of it, tools/nature_sprites.py).
 ## Only drawn; where each lies follows from the map, the same for everyone. They grow in drifts: a kind is
 ## thick in one place and rare in another. Those in SWAY bend when someone goes through (SoftWalls.material()).
 
@@ -23,7 +23,7 @@ const LOOKS := {
 	"outdoor/junkyard": [0.3, Color(0.56, 0.56, 0.52), {Kind.DRY: 4.0, Kind.TUFT: 1.0, Kind.PEBBLES: 2.4, Kind.STICKS: 0.8}],
 }
 
-## What lies about in the warehouse: the floor's kind -> {kind: how often}. "": any other floor.
+## What lies about in the warehouse and the hospital: the floor's kind -> {kind: how often}. "": any other floor.
 const RUBBISH := {
 	"": {Kind.PAPER: 1.4, Kind.SCRAP: 2.4, Kind.SPLINTERS: 2.6, Kind.CARD: 1.2, Kind.WRAP: 1.4, Kind.CANS: 0.7, Kind.BUTTS: 1.6, Kind.RAG: 0.4, Kind.SHARDS: 0.6, Kind.CRACK: 0.6},
 	"carpet_blue": {Kind.PAPER: 5.0, Kind.BUTTS: 1.4, Kind.CANS: 1.2, Kind.CARD: 0.6, Kind.WRAP: 0.5},
@@ -36,6 +36,12 @@ const RUBBISH := {
 	"meat_tiles": {Kind.WRAP: 2.6, Kind.RAG: 1.6, Kind.SCRAP: 1.0, Kind.CARD: 0.8, Kind.PAPER: 0.8, Kind.BUTTS: 0.6},
 	"cold_floor": {Kind.WRAP: 3.0, Kind.CARD: 1.4, Kind.SHARDS: 1.4, Kind.PAPER: 0.8},
 	"tread_plate": {Kind.SCRAP: 5.0, Kind.RAG: 1.8, Kind.CANS: 1.0, Kind.BUTTS: 1.8, Kind.SPLINTERS: 0.8},
+	"ward_tiles": {Kind.PAPER: 3.0, Kind.RUBBLE: 2.2, Kind.CRACK: 2.6, Kind.SHARDS: 2.0, Kind.RAG: 1.6, Kind.WRAP: 1.4, Kind.SPLINTERS: 1.0, Kind.CANS: 0.4},
+	"ward_lino": {Kind.PAPER: 2.6, Kind.RAG: 2.4, Kind.SHARDS: 1.8, Kind.WRAP: 2.0, Kind.CRACK: 1.4, Kind.RUBBLE: 1.4},
+	"surgery_tiles": {Kind.SHARDS: 3.0, Kind.RAG: 2.0, Kind.WRAP: 2.4, Kind.CRACK: 2.4, Kind.SCRAP: 1.0, Kind.RUBBLE: 0.8},
+	"plush_carpet": {Kind.PAPER: 5.0, Kind.SPLINTERS: 1.6, Kind.RAG: 0.6, Kind.SHARDS: 0.8, Kind.RUBBLE: 0.8},
+	"checker": {Kind.CANS: 1.6, Kind.SHARDS: 2.4, Kind.PAPER: 1.8, Kind.CRACK: 1.8, Kind.RAG: 1.0, Kind.SPLINTERS: 1.0},
+	"gravel": {Kind.DRY: 4.0, Kind.PEBBLES: 2.4, Kind.LEAVES: 2.4, Kind.STICKS: 1.4, Kind.CANS: 0.6, Kind.PAPER: 0.6},
 	"bathroom": {Kind.PAPER: 2.2, Kind.SHARDS: 1.0, Kind.BUTTS: 1.6, Kind.RAG: 1.2, Kind.CRACK: 1.6, Kind.CANS: 0.5},
 }
 
@@ -44,7 +50,7 @@ const RUBBISH := {
 static func find(world: WorldMap) -> Array:
 	var found: Array = []
 	_find_below(world, found)
-	if MapGenerator.building == "warehouse":
+	if MapGenerator.building in ["warehouse", "hospital"]:
 		_find_rubbish(world, found)
 	if MapGenerator.building != "":
 		return found

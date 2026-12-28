@@ -377,7 +377,7 @@ static func clip(points: PackedVector2Array, at: Vector2, normal: Vector2) -> Pa
 
 
 ## Texture coordinates for `points` on a segment's strip: its pattern runs along
-## it (one repeat per cell).
+## it (one repeat per cell, or as many cells as the picture is long).
 static func uvs(segment: Dictionary, points: PackedVector2Array) -> PackedVector2Array:
 	if segment.has("outline"): # terrain: the pattern lies still on the map
 		var still := PackedVector2Array()
@@ -392,10 +392,14 @@ static func uvs(segment: Dictionary, points: PackedVector2Array) -> PackedVector
 	var dir: Vector2 = segment["dir"]
 	var normal := Vector2(-dir.y, dir.x)
 	var half: float = segment["thickness"] / 2.0
+	var fill: Texture2D = segment.get("fill")
+	var cells := fill.get_width() / Rules.CELL_SIZE if fill and fill.get_height() == Rules.CELL_SIZE else 1
+	# (a long pattern begins elsewhere on every wall)
+	var start := posmod(floori(segment["a"].x / Rules.CELL_SIZE) * 3 + floori(segment["a"].y / Rules.CELL_SIZE) * 5, cells) * Rules.CELL_SIZE
 	var result := PackedVector2Array()
 	for point in points:
 		var offset: Vector2 = point - segment["a"]
-		result.append(Vector2(offset.dot(dir) + half, offset.dot(normal) + half) / Rules.CELL_SIZE)
+		result.append(Vector2((offset.dot(dir) + half + start) / cells, offset.dot(normal) + half) / Rules.CELL_SIZE)
 	return result
 
 

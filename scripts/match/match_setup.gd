@@ -20,7 +20,7 @@ const OPTIONS := {
 	# (Each only with its setting. "": any of them.)
 	"outdoor_style": {"label": "Style", "names": ["Any", "Suburb", "Forest", "Snowy village", "Farm"],
 		"values": [""] + MapGenerator.OUTDOOR_STYLES, "default": 0},
-	"indoor_style": {"label": "Style", "names": ["Any", "Warehouse", "Laboratory", "School", "Prison"],
+	"indoor_style": {"label": "Style", "names": ["Any", "Warehouse", "Hospital", "Laboratory", "School", "Prison"],
 		"values": [""] + MapGenerator.INDOOR_STYLES, "default": 0},
 	"generators": {"label": "Generators to repair", "names": ["Auto", "1", "2", "3", "4", "5", "6", "7"],
 		"values": [0, 1, 2, 3, 4, 5, 6, 7], "default": 0, "preset": true},

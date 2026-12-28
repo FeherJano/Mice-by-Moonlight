@@ -3102,7 +3102,7 @@ func _indoor() -> void:
 				roofed += 1 if world.is_indoor(cell) else 0
 				grounds[board.ground_at(NavGrid.center_of(cell))] = true
 	_check("nearly everywhere indoors (%d cells of yard, %d not), steps on %s" % [outdoors, roofed, grounds.keys()],
-		outdoors == 0 if MapGenerator.building == "warehouse" else outdoors > 300 and outdoors < roofed / 4)
+		outdoors == 0 if MapGenerator.building == "warehouse" else outdoors > (150 if MapGenerator.building == "hospital" else 300) and outdoors < roofed / 4)
 	await _life_checks(_game.get_node("MapLife"))
 	var nav := NavGrid.of(world)
 	var far: Array = []
@@ -3646,7 +3646,7 @@ func _reveal() -> void:
 			_cat.get_node("Input").aim = _cat.position.direction_to(generator["center"]).rotated(look)
 			await _seconds(0.4)
 			var glows := auras.things_for(_cat).any(func(thing: Dictionary) -> bool: return thing["at"] == generator["center"])
-			var arrow: bool = _game._edges._arrows.any(func(one: Array) -> bool: return one[4] == "G" and one[6] == 0 and absf(one[0] - aside) < 1.0)
+			var arrow: bool = _game._edges._arrows.any(func(one: Array) -> bool: return one[4] == "G" and one[6] == 0 and absf(one[0] - _cat.position.distance_to(generator["center"]) / Rules.CELL_SIZE) < 1.0)
 			if aside == 4:
 				_check("right there: it glows exactly if unseen, no arrow (%s)" % glows, glows != fog.sees(generator["center"]) and not arrow)
 			else:
@@ -5438,7 +5438,7 @@ func _edge() -> void:
 	for spot: Array in [["corner", Vector2i(3, 3)], ["north", Vector2i(size.x / 2, 3)], ["east", Vector2i(size.x - 4, size.y / 2)],
 			["south", Vector2i(size.x / 2, size.y - 4)]]:
 		var stand := Vector2i(-1, -1)
-		for inward in 35: # (a building or a pond may fill the place, or the map lack that corner)
+		for inward in 90: # (a building or a pond may fill the place, or the map lack that corner)
 			if stand.x < 0:
 				stand = nav.nearest_open(Vector2i(Vector2(spot[1]).move_toward(size / 2.0, inward * 2.0)), nav.grid_for(false))
 				if stand.x >= 0 and world.kind_at(stand) == WallKind.STAIRS: # (they would take it to another floor)
@@ -5450,21 +5450,26 @@ func _edge() -> void:
 		var outline := fog.view_outline()
 		for point in outline:
 			var cell := Vector2i((point / Rules.CELL_SIZE).floor())
-			var beyond := Vector2(maxf(-point.x, point.x - size.x * Rules.CELL_SIZE), maxf(-point.y, point.y - size.y * Rules.CELL_SIZE))
-			deepest = maxf(deepest, maxf(beyond.x, beyond.y) / Rules.CELL_SIZE)
 			# Past the rock there is no ground to see again.
-			var steps := 40
+			var far := _mouse.position.distance_to(point) / Rules.CELL_SIZE
+			var steps := maxi(ceili(far * 4.0), 1)
 			var rock := false
+			var into := 0
+			var ground := 0
 			for k in steps:
 				var on := _mouse.position.lerp(point, k / float(steps))
 				var at := Vector2i((on / Rules.CELL_SIZE).floor())
 				var solid := not MapGenerator.is_inside(at) or world.kind_at(at) == WallKind.BORDER
-				if rock and not solid and cell != at:
+				into += int(solid)
+				# (at the very tip of a corner one sees a little past it, as past any wall)
+				ground = 0 if solid else ground + 1
+				if rock and ground >= 2 and cell != at and on.distance_to(point) > 1.5 * Rules.CELL_SIZE:
 					leaks += 1
 					break
 				rock = rock or solid and MapGenerator.is_inside(at)
+			deepest = maxf(deepest, into * far / steps)
 		_check("%s: sees %.1f cells into the cliff, and nothing behind it (%d)" % [spot[0], deepest, leaks],
-			deepest <= MapEdge.DEPTH + 0.5 and (deepest > 3.0 or spot[0] != "north" or MapGenerator.building == "warehouse") and leaks == 0) # (its outer wall hides what is behind)
+			deepest <= MapEdge.DEPTH + 0.5 and (deepest > 3.0 or spot[0] != "north") and leaks == 0)
 		await _hud_shot(spot[0], 0.0)
 	var camera: Camera2D = _mouse.get_node("Camera2D")
 	_check("the camera shows the cliff", camera.limit_left == -MapEdge.DEPTH * Rules.CELL_SIZE and camera.limit_bottom == (size.y + MapEdge.DEPTH) * Rules.CELL_SIZE)

@@ -385,6 +385,13 @@ def steel_locker(x, y, u, v):
     return "steel_blue", 0.8
 
 
+def flaking(x, y, u, v):
+    """Enamel paint coming off the bricks."""
+    if ms._noise(x // 3, y // 3, 86, 5) > 0.78:
+        return "brick", -0.6
+    return ("wall_green" if v >= 9 else "stucco"), (-0.5 if v in (8, 9) else 0.0) + ms._noise(x, y, 87) * 0.2
+
+
 def steel_table(x, y, u, v):
     if 3 <= x <= 12 and 4 <= y <= 11:
         if x in (3, 12) or y in (4, 11) or x == 8:
@@ -408,6 +415,7 @@ BUILDINGS = {
     "prison": {"brick wall": prison_blocks, "interior wall": prison_paint, "window": hatch, "shed": steel_locker,
                "furniture": steel_table, "low rock": sacks, "log pile": plank_bench, "rock": pillar_plain, "glass": bars,
                "curtain": strips},
+    "hospital": {"brick wall": flaking, "interior wall": flaking, "window": hatch, "curtain": curtain},
 }
 
 
@@ -517,6 +525,7 @@ BIG = {
     "apartments": [(3, 4, bed("quilt", "wood_dark", 2))],
     "school": [(3, 5, ping_pong)],
     "prison": [(2, 4, bed("quilt_grey", "metal_dark", 1))],
+    "hospital": [(2, 4, bed("quilt_grey", "metal_dark", 1))],
 }
 
 

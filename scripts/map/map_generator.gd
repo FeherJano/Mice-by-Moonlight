@@ -12,7 +12,7 @@ extends RefCounted
 ## tiles with its own objects, through MapCanvas; then MapCanvas.finish() repairs
 ## vaults and makes sure every walkable area is reachable.
 
-enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND, FARM, WAREHOUSE }
+enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND, FARM, WAREHOUSE, HOSPITAL }
 
 const THEME_SCRIPTS := {
 	MapType.SUBURB: preload("res://scripts/map/themes/suburb_theme.gd"),
@@ -25,6 +25,7 @@ const THEME_SCRIPTS := {
 	MapType.WOODLAND: preload("res://scripts/map/themes/woodland_theme.gd"),
 	MapType.FARM: preload("res://scripts/map/themes/farm_theme.gd"),
 	MapType.WAREHOUSE: preload("res://scripts/map/themes/warehouse_theme.gd"),
+	MapType.HOSPITAL: preload("res://scripts/map/themes/hospital_theme.gd"),
 }
 const MAX_ATTEMPTS := 200
 
@@ -55,7 +56,8 @@ static var flats: Array = []
 ## Things with several pictures of the same size ("barrel", "barrel_2" and so on): add_thing()
 ## picks one of them by the spot, never the same twice running.
 const VARIED := ["cartons", "carton", "barrel", "load", "load_tall", "load_drums", "empty_pallets", "crate", "crate_big", "drum", "drums", "rack", "rack_cold",
-	"rack_tins", "conveyor", "meat_rail", "meat_table", "meat_blocks", "lab_table", "packets", "gas_bottles", "office_desk", "filing", "clothes_lockers", "electronics"]
+	"rack_tins", "conveyor", "meat_rail", "meat_table", "meat_blocks", "lab_table", "packets", "gas_bottles", "office_desk", "filing", "clothes_lockers", "electronics",
+	"hospital_bed", "gurney", "ward_screen", "instrument_trolley", "medicine_cabinet", "specimen_tank", "mad_bench", "waiting_chairs", "big_plant", "rubble"]
 static var _varied := {} # name -> the number of its last picture on this map
 ## Houses painted in a colour outside: [Rect2i (cells, its walls included), Color].
 static var coats: Array = []
@@ -177,7 +179,7 @@ const SUBURB_STYLE := "suburb"
 ## The styles a host may choose, and "Any" chooses from. The others of StyleTheme.STYLES and
 ## IndoorTheme.BUILDINGS wait on the shelf: only the dev menu has them.
 const OUTDOOR_STYLES := [SUBURB_STYLE, "forest", "snow", "farm"]
-const INDOOR_STYLES := ["warehouse", "laboratory", "school", "prison"]
+const INDOOR_STYLES := ["warehouse", "hospital", "laboratory", "school", "prison"]
 
 
 ## A random outdoor map in the style `which` (a key of StyleTheme.STYLES).
@@ -220,6 +222,9 @@ static func indoor_layout(picker: RandomNumberGenerator, which: int, options := 
 		var tiles: Vector2i = sizes[picker.randi_range(0, sizes.size() - 1)]
 		var rows := MapShape.rows(picker, tiles.x * tiles.y, 2)
 		return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.WAREHOUSE, "side": WarehouseTheme.SIDE, "random": true, "options": options, "rows": rows, "building": kind}
+	if kind == "hospital":
+		return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.HOSPITAL, "side": HospitalTheme.PITCH, "random": true, "options": options,
+			"rows": MapShape.rows(picker, HospitalTheme.SHAPES[options.get("size", 1)], 2), "building": kind}
 	return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.INDOOR, "random": true, "options": options,
 		"rows": MapShape.dressed(picker, MapShape.rows(picker, _tiles_in(shapes[picker.randi_range(0, shapes.size() - 1)]), 2), Vector2i(2, 2), false), "building": kind}
 
@@ -379,6 +384,8 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	for node in canvas.scene_nodes:
 		node.free()
 	_turn_corner_hooks(canvas)
+	if building != "":
+		_open_outer_walls(canvas)
 	var grid := _drop_lone_pallets(finish_grid(canvas.grid))
 	if options.has("infection"): # (nobody would ever power them)
 		for door: Dictionary in rollers:
@@ -411,6 +418,21 @@ static func _turn_corner_hooks(canvas: MapCanvas) -> void:
 				canvas.set_kind(cell, WallKind.EMPTY)
 				add_free_piece(canvas, WallKind.HOOK, at, Vector2.DOWN.angle_to(Vector2(way)))
 				break
+
+
+## The outer walls of a building are its edge (MapEdge draws them, seen from inside), not a wall with
+## nothing behind it.
+static func _open_outer_walls(canvas: MapCanvas) -> void:
+	var outer: Array[Vector2i] = []
+	for level: Dictionary in levels:
+		if level["level"] < 0:
+			continue
+		for cell: Vector2i in MapPieces.rect_cells(level["area"]):
+			if canvas.get_kind(cell) == WallKind.BRICK and not free_wall_cells.has(cell) and MapCanvas.DIRECTIONS.any(func(way: Vector2i) -> bool: return canvas.get_kind(cell + way) == WallKind.BORDER) \
+					and not MapCanvas.DIRECTIONS.any(func(way: Vector2i) -> bool: return canvas.get_kind(cell + way) == WallKind.GATE_SWITCH): # (a post for it)
+				outer.append(cell)
+	for cell in outer:
+		canvas.set_kind(cell, WallKind.BORDER)
 
 
 static func _is_wall(cell: Vector2i, canvas: MapCanvas) -> bool:

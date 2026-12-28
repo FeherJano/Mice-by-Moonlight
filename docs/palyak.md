@@ -87,7 +87,7 @@ Aki leesik vagy leugrik valahonnan, a földet érés után megtántorodik, és a
 
 ## Pályák: presetek
 
-A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Három preset van játékban (`MapLayouts.LAYOUTS`), mindegyik állandó hely: az utcák, házak, táborok, fák, vaultok és raklapok minden meccsen ugyanott vannak, így meg lehet tanulni őket. Csak a generátorok (a házakban és a stégen álló kivételével), a kampók, a ládák, a kapuk és a hatch helye változik (`MapTheme.place_by_match()`).
+A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Öt preset van játékban (`MapLayouts.LAYOUTS`), mindegyik állandó hely: az utcák, házak, táborok, fák, vaultok és raklapok minden meccsen ugyanott vannak, így meg lehet tanulni őket. Csak a generátorok (a házakban és a stégen álló kivételével), a kampók, a ládák, a kapuk és a hatch helye változik (`MapTheme.place_by_match()`).
 
 Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rögzíti, melyik az a hely. Másik helyet a `generate(1, 0, preset, {"plan": n})` hívással lehet nézegetni.
 
@@ -95,6 +95,7 @@ Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rö
 - **Sycamore Street** (`NeighborhoodTheme`): kereszteződés, az utcák mentén kilenc családi ház kertekkel, több emelettel, egy pincével, egy alagsorral, és a sarkon egy park játszótérrel.
 - **Harrow Farm** (`FarmTheme`): középen a nagy, fehér, emeletes farmház (`LOG_HOUSES["homestead"]`), a bejárata dél felé, az út felé néz. Van benne társalgó (egy nagy és két kisebb bőrkanapé a szőnyeg körül, kandalló, zongora), dolgozószoba, ebédlő, konyha, kamra, az emeleten négy nagy, egymástól különböző szoba: hálószoba baldachinos ággyal és káddal, biliárdszoba, festőműterem távcsővel, játszószoba kisvasúttal. Az emeletről sok helyen le lehet jutni: három lyuk (sosem a bejárat fölött), két kidőlt faldarab, ahol egyszerűen ki lehet lépni, és két átugorható ablak. Körben a szántók között áll a többi épület (`_outlying()`): pajták, istálló, karámok, fészer, silók; a nagyobb pajtákban és az istállóban raklap és ablak is van, a karámokon raklap és átugrató. Az egyik sarokban a shack, alatta a pincével. A presetben a `"farmhouse": "middle"` és a `"shack": "corner"` kéri ezt az elrendezést.
 - **Black Paw Depot** (`WarehouseTheme`): kétszintes, gyanús raktár, udvar nélkül. Szintenként 4x4 blokk, a Gideon Meat Plant alaprajza szerint: a `MeatPlant` (`meat_plant.gd`) blokkonként leírja, mi hol áll, ezért a berendezése, az öt lépcsője és a négy lyuka mindig ugyanott van (a rakatok fajtája, a ládák, szekrények, apróságok helye változik). Középen mindkét szinten nagy nyitott csarnok; nyugaton és keleten egy-egy garázs teherautókkal, mögötte egy nagyobb kiugró szobában a kijárat, délkeleten az iroda is kiugrik. Lent vegyszerek, drog labor, polcok, hűtő, gépterem falakkal, hús, a sarokban a zuhanyzó, annak is a pálya közepe felé eső sarkában a pincelejárat (`MeatPlant.BASEMENT`); fent kazánok, elektronika, csomagoló, porta, műhely, irodák.
+- **Saint Tabby's Asylum** (`HospitalTheme`): elhagyott elmegyógyintézet, a Lery's Memorial (Treatment Theatre) alaprajza szerint: egy szint, körben széles folyosó, három oszlopnyi szoba. Középen a nyolcszögű csarnok kemencével, körülötte műtő, labor, röntgen, zuhanyzó, konyha (itt a pincelejárat), kezelő, kórtermek; alul középen a kárpitozott rész: a könyvtár, körülötte gyógyszertár, hullakamra, iroda, dolgozószoba. A két kijárat jobbra fent és balra lent van, mindkettő előtt váróterem.
 
 A pincék padlója mindenhol piszkos kő (`cellar_floor`, rajta por, nedves folt, repedés: `GroundCover`), állat nem él bennük. A lépcsők anyaga a házé: rönkházban sötét fa, téglaházban fa, a csarnokokban és a tűzlépcsőkön fém, középületben és a szabadban kő (`WorldMap._prepare_stairs_materials()`).
 
@@ -185,7 +186,7 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 
 ## Beltéri pályák
 
-(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). A raktárnak saját építője van (lásd lent), a többi közös: az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van, a lobbyban négy (raktár, labor, iskola, börtön: `MapGenerator.INDOOR_STYLES`) (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
+(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). A raktárnak és a kórháznak saját építője van (lásd lent), a többi közös: az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala belülről, enyhén felülről, perspektívában (`MapEdge`): ahogy a kamera mozog, a fal szélesebbnek vagy keskenyebbnek látszik, és az ablakok a képernyő közepétől kifelé dőlnek; a teteje mögött sötétség. Hétféle épület van, a lobbyban öt (raktár, kórház, labor, iskola, börtön: `MapGenerator.INDOOR_STYLES`) (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -26-ig, `MapLayouts.INDOOR`):
 
 | Épület | Helyiségek | Nagy terem |
 |---|---|---|
@@ -214,6 +215,16 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 - **A padló:** tompa víz- és vegyszertócsák, amiken átlátszik a padló, rég felszáradt tócsák nyoma, régi kosz, többféle kábel, és a blokkhoz illő szemét (`GroundCover.RUBBISH`: papír, csavar, szilánk, karton, fólia, csikk, rongy), a falak és az áruk tövében több.
 - **Szintek:** több lépcső, és lyukak a felső padlón, amiken le lehet nézni és ugrani. 4 generátor van lent, 3 fent.
 - A véletlen raktár ugyanezt keveri: más alak (`MapShape`) és méret (`SHAPES`), más blokkok, ajtók, lépcsők, lyukak. Teszt: `warehouse`, scenario: `rollers`.
+
+## Kórház
+
+(`HospitalTheme`; "Style: Hospital", és a Saint Tabby's Asylum preset.) Egy szint, alatta a pince. Egy szoba 24x24 cella (`SIDE`), köztük mindenhol 8 cella széles folyosó (`CORRIDOR`).
+
+- **Szobák (`HospitalRooms`, `hospital_rooms.gd`):** váró, zuhanyzó vécével és öltözővel, műtő, labor, röntgen, konyha, kezelő, kórterem (egyes, hosszú és dupla), könyvtár a négy sarokszobával, és a csarnok. Mindegyik egy rajz: mi hol áll, hol van ajtó (`D`), raklap (`P`), ablak (`w`), fal (`i`, `#`, `g`). A szoba elforgatva is állhat. Új szoba: egy új sor itt.
+- **Kijáratok (`_way_out()`):** kétszárnyú főbejárat, mögötte egy nagyon kicsi udvar a szabad ég alatt, annak a végén az exit gate. A bejárat előtti szoba mindig váró betegfelvétellel.
+- **Folyosók (`_dress_corridors()`, `_barrier()`):** otthagyott ágyak, hordágyak, törmelék, szekrények, műszerek; néhol egy ágy és egy faldarab között raklap. A táblák (`_signs()`), a vér, a karmolások és a törött csempe csak díszek.
+- **Üveg:** pályánként legfeljebb két üvegfal (`PANES`).
+- A véletlen kórház ugyanezekből a szobákból áll, más alakban (`SHAPES`), a csarnok és a könyvtár máshol van. Teszt: `hospital`.
 
 ## Lépcsők a rajzokban
 
