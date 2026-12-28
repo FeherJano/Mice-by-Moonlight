@@ -46,7 +46,7 @@ static func capture(grid: PackedByteArray) -> Dictionary:
 	var wholes := {}
 	for wall: Dictionary in MapGenerator.free_walls:
 		if wall.has("stairs"):
-			continue # (a free staircase's railing comes with it)
+			continue # (a staircase's railing comes with it)
 		if wall.has("outline"):
 			walls.append({"kind": wall["kind"], "outline": wall.get("given", wall["outline"])})
 			continue
@@ -84,8 +84,11 @@ static func build(data: Dictionary) -> PackedByteArray:
 	canvas.grid = (data["grid"] as PackedByteArray).duplicate()
 	for stairs: Dictionary in data["stairs"]:
 		var shape := stairs_shape(stairs)
-		if shape.has("at"):
-			var level: Dictionary = data["levels"][stairs["level"]]
+		var level: Dictionary = data["levels"][stairs["level"]]
+		if not shape.has("at"): # (its cells are in the grid)
+			canvas.draw_stair_rails(shape, Vector2i.ZERO, false)
+			canvas.draw_stair_rails(shape, level["area"].position - level["anchor"], true)
+		else:
 			canvas.draw_stairs(shape, Vector2i.ZERO, false)
 			canvas.draw_stairs(shape, level["area"].position - level["anchor"], true)
 		MapGenerator.staircases.append(MapGenerator.staircase(shape, data["levels"][stairs["level"]]))

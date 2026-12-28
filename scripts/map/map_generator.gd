@@ -437,6 +437,16 @@ static func staircase(shape: Dictionary, level: Dictionary) -> Dictionary:
 	var size := float(Rules.CELL_SIZE)
 	var result := {"shape": shape, "offset": level["area"].position - level["anchor"], "a_area": levels[0]["area"],
 		"b_area": level["area"], "up": level["level"] > 0}
+	result["steps"] = StairShapes.steps(shape)
+	result["edges"] = StairShapes.edges(shape, result["steps"])
+	result["bands"] = StairShapes.bands(result["steps"], result["up"])
+	var bounds_all := Rect2(result["steps"][0]["outline"][0], Vector2.ZERO)
+	for step: Dictionary in result["steps"]:
+		for point: Vector2 in step["outline"]:
+			bounds_all = bounds_all.expand(point)
+	result["bounds"] = bounds_all.grow(0.1)
+	for half: String in ["a", "b"]:
+		result["areas_" + half] = StairShapes.areas(shape, half)
 	for half: String in ["a", "b"]:
 		var way := Vector2(shape["dir_" + half])
 		if shape.has("at"): # placed freely
@@ -456,7 +466,10 @@ static func staircase(shape: Dictionary, level: Dictionary) -> Dictionary:
 
 
 ## True if `point` is in `box` ([centre, way, half size]), not just on its rim.
+## A box may be a convex polygon instead: [polygon].
 static func in_box(point: Vector2, box: Array, rim := 0.01) -> bool:
+	if box.size() == 1:
+		return Geometry2D.is_point_in_polygon(point, box[0])
 	var from: Vector2 = point - box[0]
 	return absf(from.dot(box[1])) < box[2].x - rim and absf(from.cross(box[1])) < box[2].y - rim
 
@@ -608,14 +621,19 @@ static func _cell_of(position: Vector2) -> Vector2i:
 	return Vector2i((position / Rules.CELL_SIZE).floor())
 
 
+## True if `point` is on `half` ("a" or "b") of `stairs`, as on level A.
+static func in_half(point: Vector2, stairs: Dictionary, half: String, rim := 0.01) -> bool:
+	return stairs["areas_" + half].any(func(box: Array) -> bool: return in_box(point, box, rim))
+
+
 ## How far (pixels) a character at `point` moves when it has crossed the middle of a
 ## staircase (into the other half, on the level that half does not belong to), or ZERO.
 static func stairs_jump(point: Vector2) -> Vector2:
 	for stairs: Dictionary in staircases:
 		var offset := Vector2(stairs["offset"]) * Rules.CELL_SIZE
-		if in_box(point - offset, stairs["box_a"]):
+		if in_half(point - offset, stairs, "a"):
 			return -offset
-		if in_box(point, stairs["box_b"]):
+		if in_half(point, stairs, "b"):
 			return offset
 	return Vector2.ZERO
 
@@ -625,9 +643,9 @@ static func stairs_jump(point: Vector2) -> Vector2:
 static func stairs_step(from: Vector2, to: Vector2) -> Vector2:
 	for stairs: Dictionary in staircases:
 		var offset := Vector2(stairs["offset"]) * Rules.CELL_SIZE
-		if in_box(to - offset, stairs["box_a"]) and in_box(from - offset, stairs["box_b"], -0.1):
+		if in_half(to - offset, stairs, "a") and in_half(from - offset, stairs, "b", -0.1):
 			return -offset
-		if in_box(to, stairs["box_b"]) and in_box(from, stairs["box_a"], -0.1):
+		if in_half(to, stairs, "b") and in_half(from, stairs, "a", -0.1):
 			return offset
 	return Vector2.ZERO
 

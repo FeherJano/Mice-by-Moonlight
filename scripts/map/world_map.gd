@@ -24,6 +24,11 @@ const MOVEMENT_LAYER := 1
 const FIRST_SIGHT_LAYER := 3
 ## The edges of the hills: they stop whoever is not up there.
 const CLIFF_LAYER := 6
+## The sides of a staircase without railings, where its steps are too high to step onto from the
+## floor beside it: they stop those who are not on it ...
+const STAIR_FOOT_LAYER := 7
+## ... and, on the upper floor, where it goes too deep: they stop those who are on it.
+const STAIR_RIM_LAYER := 8
 ## Half the length of a cell's diagonal, in pixels: from its centre to a corner.
 const HALF_DIAGONAL := Rules.CELL_SIZE * 0.70710678
 
@@ -63,19 +68,19 @@ var _decal_draws: Array = []
 var _cell_draws := {}
 ## Stairs cells: their tint (the building's colour, lighter toward the end that
 ## goes up, darker toward the end that goes down). Cell index -> Color.
-var _stairs_tints := {}
 var _stairs_made_of := {} ## Cell index of a step or a railing -> "wood", "stone" or "metal".
 ## The flower beds: cell -> the flat thing (MapGenerator.flats) it is part of; those trampled down.
 var _beds := {}
 var _trampled := {}
 var _trampled_layer: Node2D
-var _free_stairs_draws: Array = [] ## The steps of each free staircase on each level, drawn whole.
+var _step_draws: Array = [] ## Each step of each staircase on each level: what to draw of it ([polygon, uvs, texture, colour] ...).
 ## The pieces on the map (MapPieces: generators, hooks, lockers, chests, windows,
 ## cars, trees ...), each placed freely; the drawn sprite changes with its state
 ## (an opened chest, a running generator; see set_object_sprite()). Their boxes
 ## (hitbox, line of sight, shadows): piece index -> boxes. The cells each stands
 ## on: cell index -> piece index. Made at the start of build().
 var _objects: Array = []
+var _screens: Array[int] = [] ## The pieces one sees past, but badly (SoftWalls.SCREENS).
 var _object_boxes := {}
 var _object_first := {} # cell index -> index of the piece standing there
 ## The walls as lines (MapWalls segments), and the segments over each cell:
@@ -170,15 +175,13 @@ func build(new_grid: PackedByteArray) -> void:
 				_add_box(_rect_box(Rect2(Vector2(cell) * Rules.CELL_SIZE, Vector2.ONE * Rules.CELL_SIZE)), kind,
 					movement, sight, turned_movement, turned_sight)
 				continue
-			if MapGenerator.free_stairs_cells.has(cell):
-				continue # (hides as it is drawn, see _prepare_free_stairs())
+			if kind == WallKind.STAIRS or MapGenerator.free_stairs_cells.has(cell):
+				continue # (hides as its steps do, see _add_stairs_bodies())
 			_refresh_cell_shape(cell)
 			if WallKind.is_soft(kind):
 				soft.add_cell(cell, kind)
 			if WallKind.is_dynamic(kind):
 				continue
-			if kind == WallKind.STAIRS:
-				continue # its own body, see _add_stairs_bodies()
 			for box: Array in cell_boxes(cell):
 				_add_box(box, kind, movement, sight, turned_movement, turned_sight)
 
@@ -190,6 +193,10 @@ func build(new_grid: PackedByteArray) -> void:
 			continue # (its own bodies, see _add_hills())
 		var hides := [sight, turned_sight]
 		if _objects[k]["kind"] == WallKind.LOCKER: # (a sight body of its own: a mouse in it sees out)
+			hides = [[[], [], [], []], [[], [], [], []]]
+		if _is_screen(k):
+			var axis := Vector2.RIGHT.rotated(_objects[k]["rotation"])
+			soft.add_screen([_objects[k]["position"], axis, _objects[k]["half"]], _object_height(k))
 			hides = [[[], [], [], []], [[], [], [], []]]
 		for box: Array in _object_boxes[k]:
 			_add_box(box, _objects[k]["kind"], movement, hides[0], turned_movement, hides[1], _object_height(k))
@@ -275,33 +282,85 @@ func _rail_offset(cell: Vector2i, kind: int) -> Vector2:
 	return Vector2(toward.sign()) * shift
 
 
-## One sight body per staircase and level (its two halves), on the highest sight layer.
+## What hides behind the staircases, on the lower of their floors: the steps as high as a low, a
+## medium and a high wall (StairShapes.bands()), a body for each height. On the upper floor they
+## are a hole, nothing hides behind that. And the sides of those without railings.
 func _add_stairs_bodies() -> void:
 	_stairs_bodies.clear()
+	var foot: Array = []
+	var rim: Array = []
+	var size := float(Rules.CELL_SIZE)
 	for stairs: Dictionary in MapGenerator.staircases:
-		for on_b in [false, true]:
-			var offset := Vector2(stairs["offset"]) * Rules.CELL_SIZE if on_b else Vector2.ZERO
-			var body := StaticBody2D.new()
-			body.collision_mask = 0
-			body.collision_layer = 1 << (FIRST_SIGHT_LAYER + WallKind.height(WallKind.STAIRS) - 2)
-			var boxes: Array = []
-			for box: Array in [stairs["box_a"], stairs["box_b"]]:
-				boxes.append([box[0] + offset, box[1], box[2]])
-				_add_shape(body, box[0] + offset, box[1].angle(), box[2] * 2.0)
-			add_child(body)
-			_bodies.append(body)
-			_stairs_bodies.append([boxes, body.get_rid()])
+		var by_height := {}
+		var low_offset := Vector2.ZERO if stairs["up"] else Vector2(stairs["offset"]) * size
+		for band: Array in stairs["bands"]:
+			by_height.get_or_add(band[1], []).append([Transform2D(0.0, low_offset) * (band[0] as PackedVector2Array)])
+		var bodies: Array[RID] = []
+		var shapes: Array[int] = []
+		for tall: int in by_height:
+			_add_body([], by_height[tall], 1 << (FIRST_SIGHT_LAYER + tall - 2))
+			bodies.append(_bodies[-1].get_rid())
+			shapes.append(_sight.add(by_height[tall], tall))
+		_stairs_bodies.append([stairs, low_offset, bodies, shapes])
+		var high_offset := Vector2(stairs["offset"]) * size - low_offset
+		if stairs["shape"].has("spiral"): # (its post)
+			var post := Vector2(stairs["shape"]["spiral"][0]) * size
+			for offset: Vector2 in [low_offset, high_offset]:
+				var round := PackedVector2Array()
+				for k in 8:
+					round.append(post + offset + Vector2.from_angle(TAU * (k + 0.5) / 8.0) * StairShapes.POST)
+				_add_body([], [[round]], 1 << (MOVEMENT_LAYER - 1))
+				nav_obstacles.append(round)
+		if not stairs["shape"].get("open", false):
+			continue
+		var edges: Dictionary = stairs["edges"]
+		var top: Array = edges["end_b" if stairs["up"] else "end_a"]
+		var bottom: Array = edges["end_a" if stairs["up"] else "end_b"]
+		foot.append(_edge_box(top[0], top[1], low_offset))
+		nav_obstacles.append(box_polygon(_edge_box(bottom[0], bottom[1], high_offset))) # (nobody plans a fall)
+		for side: Array in edges["sides"]:
+			var high: float = (side[2] + side[3]) / 2.0
+			if not stairs["up"]:
+				high = 1.0 - high
+			if high > StairShapes.LOW:
+				foot.append(_edge_box(side[0], side[1], low_offset))
+			if 1.0 - high > StairShapes.LOW:
+				rim.append(_edge_box(side[0], side[1], high_offset))
+	for box: Array in foot + rim:
+		nav_obstacles.append(box_polygon(box))
+	if not foot.is_empty():
+		_add_body([], foot, 1 << (STAIR_FOOT_LAYER - 1))
+		_add_body([], rim, 1 << (STAIR_RIM_LAYER - 1))
 
 
-## The sight body of the staircase at `point` (pixels), if one stands on one: a
-## character on the stairs sees out of them and is seen on them; only what is
+static func _edge_box(a: Vector2, b: Vector2, offset: Vector2) -> Array:
+	return [(a + b) / 2.0 + offset, a.direction_to(b), Vector2(a.distance_to(b) / 2.0, 1.0)]
+
+
+## Where on a staircase `point` (pixels) is: {"high" (over the lower floor, 0 to 1), "lower" (as
+## it stands on its lower floor), "open" (without railings)}; empty if on none.
+func stairs_at(point: Vector2) -> Dictionary:
+	for stairs: Dictionary in MapGenerator.staircases:
+		for on_b: bool in [false, true]:
+			var at := point - (Vector2(stairs["offset"]) * Rules.CELL_SIZE if on_b else Vector2.ZERO)
+			if not stairs["bounds"].has_point(at):
+				continue
+			for step: Dictionary in stairs["steps"]:
+				if Geometry2D.is_point_in_polygon(at, step["outline"]):
+					return {"high": StairShapes.height_of(step, stairs["up"]), "lower": stairs["up"] != on_b,
+						"open": stairs["shape"].get("open", false)}
+	return {}
+
+
+## The staircase at `point` (pixels) as it hides things there, if one stands on one (its entry in
+## _stairs_bodies): a character on the stairs sees out of them and is seen on them; only what is
 ## behind them is hidden.
-func stairs_body(point: Vector2) -> RID:
+func _stairs_under(point: Vector2) -> Array:
 	for entry: Array in _stairs_bodies:
-		for box: Array in entry[0]:
-			if MapGenerator.in_box(point, box):
-				return entry[1]
-	return RID()
+		if entry[0]["bounds"].has_point(point - entry[1]) and (MapGenerator.in_half(point - entry[1], entry[0], "a") \
+				or MapGenerator.in_half(point - entry[1], entry[0], "b")):
+			return entry
+	return []
 
 
 ## The hills' bodies: the ramp's stones stop everyone, the edge those who are not up
@@ -364,9 +423,9 @@ func hill_at(point: Vector2, or_ramp := false) -> int:
 func bodies_under(points: Array) -> Array[RID]:
 	var found: Array[RID] = []
 	for point: Vector2 in points:
-		var stairs := stairs_body(point)
-		if stairs.is_valid():
-			found.append(stairs)
+		var stairs := _stairs_under(point)
+		if not stairs.is_empty():
+			found.append_array(stairs[2])
 		var hill := hill_at(point)
 		if hill >= 0:
 			found.append(hills[hill][1])
@@ -385,13 +444,16 @@ static func _in_boxes(point: Vector2, boxes: Array) -> bool:
 	return false
 
 
-## The same for low_walls_between() and low_walls_around(): the ids of the hills' shapes.
+## The same for low_walls_between() and low_walls_around(): the ids of the hills' and staircases' shapes.
 func shapes_under(points: Array) -> Array[int]:
 	var found: Array[int] = []
 	for point: Vector2 in points:
 		var hill := hill_at(point)
 		if hill >= 0:
 			found.append(hills[hill][2])
+		var stairs := _stairs_under(point)
+		if not stairs.is_empty():
+			found.append_array(stairs[3])
 	return found
 
 
@@ -412,14 +474,14 @@ func is_vault_now(opening: Dictionary) -> bool:
 
 
 ## True if a character has room at `point` (pixels): no wall touches it; with `cliffs`
-## no hill's edge either (someone on the ground).
+## no edge of a hill or of a staircase's high steps either (someone on the ground).
 func has_room(point: Vector2, cliffs := false) -> bool:
 	var query := PhysicsShapeQueryParameters2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = Rules.PLAYER_RADIUS * Rules.CELL_SIZE - 0.5
 	query.shape = circle
 	query.transform = Transform2D(0.0, point)
-	query.collision_mask = 1 << (MOVEMENT_LAYER - 1) | (1 << (CLIFF_LAYER - 1) if cliffs else 0)
+	query.collision_mask = 1 << (MOVEMENT_LAYER - 1) | (1 << (CLIFF_LAYER - 1) | 1 << (STAIR_FOOT_LAYER - 1) if cliffs else 0)
 	return kind_at(Vector2i((point / Rules.CELL_SIZE).floor())) != WallKind.AIR \
 		and get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
@@ -624,6 +686,7 @@ static func _shows(piece: Dictionary, seen: Callable) -> bool:
 		func(point: Vector2) -> bool: return seen.call(piece["position"] + point.rotated(piece["rotation"])))
 
 
+const SCREEN_REACH := 700.0 ## Pixels: how far away one looks for hanging meat.
 const VEILED := 2 ## See pieces_to_show().
 const VEILED_BY := 3 ## The same, from its ramp: the ramp itself is seen as it is.
 
@@ -649,6 +712,9 @@ func pieces_to_show(cells: Dictionary, seen: Callable, from := Vector2.INF, heig
 	for k: int in near:
 		if not shown.has(k) and _shows(_objects[k], seen):
 			shown[k] = true
+	for k in _screens:
+		if not shown.has(k) and _faces(k, from, height, seen):
+			shown[k] = true
 	if under >= 0:
 		shown.erase(hills[under][3])
 	if height > WallKind.height(WallKind.HILL):
@@ -660,6 +726,23 @@ func pieces_to_show(cells: Dictionary, seen: Callable, from := Vector2.INF, heig
 		for other: int in _things_on(k):
 			shown[other] = true
 	return shown
+
+
+## True if the near side of screen `k` is in clear view from `from`: then it shows whole.
+func _faces(k: int, from: Vector2, height: int, seen: Callable) -> bool:
+	var at: Vector2 = _objects[k]["position"]
+	if from == Vector2.INF or from.distance_squared_to(at) > SCREEN_REACH * SCREEN_REACH:
+		return false
+	var along := Vector2.RIGHT.rotated(_objects[k]["rotation"])
+	var half: Vector2 = _objects[k]["half"]
+	var out := along.orthogonal() * (half.y + 1.0)
+	if (from - at).dot(out) < 0.0:
+		out = -out
+	for share: float in [0.0, -0.45, 0.45, -0.9, 0.9]:
+		var point := at + out + along * half.x * share
+		if seen.call(point) and soft.is_clear(from, point, height):
+			return true
+	return false
 
 
 ## True if `point` is on top of a hill that shows veiled among `shown` (pieces_to_show()).
@@ -693,7 +776,20 @@ func _find_pieces_near(i: int) -> PackedInt32Array:
 ## `pieces` (pieces_to_show()) on `canvas`, in its _draw(): the seen tops above the
 ## fog. Walls first, so a wall never covers a thing standing against it.
 func draw_tops(canvas: CanvasItem, cells: Dictionary, pieces: Dictionary) -> void:
-	var staircases := {}
+	var steps := {} # (first of all: railings stand on them)
+	for i: int in cells:
+		for entry: Array in _cell_draws.get(i, []):
+			if entry[0] == 3 and entry[1] >= cells[i] and not steps.has(entry[2]):
+				for k in range(entry[3].x, entry[3].y): # (all of the staircase: one looks up along it)
+					steps[k] = true
+	if not steps.is_empty():
+		var stairs := DrawBatch.new()
+		var order := steps.keys()
+		order.sort()
+		for k: int in order:
+			for item: Array in _step_draws[k]:
+				stairs.add(item[0], item[1], item[2], item[3])
+		stairs.draw(canvas)
 	var batch := DrawBatch.new()
 	for k: int in pieces: # hills under everything: other things stand on them
 		if _objects[k]["kind"] != WallKind.HILL:
@@ -718,11 +814,6 @@ func draw_tops(canvas: CanvasItem, cells: Dictionary, pieces: Dictionary) -> voi
 							entry.append(Color.WHITE)
 						entry.append(DrawBatch.part(entry[2], entry[3], entry[4], entry[5]))
 					batch.add_part(entry[6])
-				3:
-					staircases[entry[2]] = true
-	for k: int in staircases:
-		for step: Array in _free_stairs_draws[k]:
-			batch.add(step[0], step[1], step[2], step[3])
 	batch.draw(canvas)
 	for k: int in pieces:
 		if _objects[k]["kind"] != WallKind.HILL:
@@ -735,6 +826,11 @@ func draw_branches(canvas: CanvasItem, shown: Dictionary, all: bool) -> void:
 	for k: int in (range(_objects.size()) if all else shown.keys()):
 		if k < _objects.size() and SpriteBank.thing(_objects[k].get("look", "")).has("over"):
 			_draw_object_on(canvas, _objects[k])
+
+
+## True if one sees past piece `k`, but badly.
+func _is_screen(k: int) -> bool:
+	return SoftWalls.is_screen(_objects[k].get("look", ""))
 
 
 ## How high piece `k` stands.
@@ -830,8 +926,7 @@ func _prepare_sprites() -> void:
 	_diagonal_draws.clear()
 	_cell_draws.clear()
 	_pieces_near.clear()
-	_prepare_stairs_tints()
-	_prepare_free_stairs()
+	_prepare_steps()
 	for segment: Dictionary in _walls: # each wall's part in each square it reaches into, for the seen tops
 		if segment.has("blocks"):
 			var hides := _tall(segment) if WallKind.blocks_sight(segment["kind"]) else 0
@@ -875,7 +970,7 @@ func _prepare_sprites() -> void:
 			for i in _sight.squares_under(boxes): # (it hides things already, see _add_hills())
 				_cell_draw(i, [2, WallKind.height(WallKind.HILL), k])
 			continue
-		var tall := _object_height(k) if WallKind.blocks_sight(_objects[k]["kind"]) else 0
+		var tall := _object_height(k) if WallKind.blocks_sight(_objects[k]["kind"]) and not _is_screen(k) else 0
 		var squares := _sight.squares_under(boxes)
 		if tall > 0 and not boxes.is_empty():
 			_sight.add(boxes, tall, squares)
@@ -893,8 +988,8 @@ func _prepare_sprites() -> void:
 				continue
 			if _object_first.has(MapGenerator.index(x, y)) or _wall_of.has(MapGenerator.index(x, y)):
 				continue # a piece's or a wall's cell (see _prepare_objects(), _prepare_walls())
-			if MapGenerator.free_stairs_cells.has(cell):
-				continue
+			if kind == WallKind.STAIRS or MapGenerator.free_stairs_cells.has(cell):
+				continue # (see _prepare_steps())
 			if is_diagonal(cell):
 				var texture := SpriteBank.fill(kind)
 				var tall := WallKind.height(kind) if WallKind.blocks_sight(kind) else 0
@@ -908,15 +1003,14 @@ func _prepare_sprites() -> void:
 						_cell_draw(MapGenerator.index(x, y), [1, tall, polygon, uvs, texture])
 				continue
 			var atlas := SpriteBank.tiles(kind)
-			if kind == WallKind.STAIRS or kind == WallKind.RAILING:
+			if kind == WallKind.RAILING:
 				atlas = _made_of(cell, atlas, "tiles/%s_%%s.png" % SpriteBank.kind_file(kind))
 			if atlas:
 				var rect := Rect2(Vector2(cell) * size + _rail_offset(cell, kind), Vector2.ONE * size)
 				var region := SpriteBank.tile_region(_join_mask(cell, kind))
-				var tint: Color = _stairs_tints.get(MapGenerator.index(x, y), Color.WHITE)
-				_tile_draws.append([rect, atlas, region, tint])
+				_tile_draws.append([rect, atlas, region, Color.WHITE])
 				_cell_draw(MapGenerator.index(x, y), [0, WallKind.height(kind) if WallKind.blocks_sight(kind) else 0,
-					rect, atlas, region, tint])
+					rect, atlas, region, Color.WHITE])
 
 
 ## Bushes are of several kinds (tiles/bush_<kind>.png), each whole one of the same.
@@ -935,69 +1029,63 @@ func _cell_draw(index: int, entry: Array) -> void:
 	_cell_draws[index].append(entry)
 
 
-## How much lighter the top end of a staircase is (and darker its bottom end).
-const STAIRS_UP_LIGHT := 1.25
-const STAIRS_DOWN_DARK := 0.5
+## Light on the steps: at the foot of the stairs, how much more at their top; and how dark their
+## foot is seen from the upper floor.
+const STEP_LIGHT := 0.8
+const STEP_CLIMB := 0.42
+const STEP_DEEP := 0.3
 
 
-## Staircases placed freely: drawn as turned steps, one cell deep each, tinted
-## like the others (see _prepare_stairs_tints()).
-func _prepare_free_stairs() -> void:
-	_free_stairs_draws.clear()
-	var texture := SpriteBank.fill(WallKind.STAIRS)
-	var size := float(Rules.CELL_SIZE)
-	var tall := WallKind.height(WallKind.STAIRS)
+## The steps of every staircase on both levels: each its own height, lighter the higher it is,
+## with a bright front edge and the shadow of the next one behind; on the upper floor a hole
+## going down into the dark, with the floor's shadow along its sides.
+func _prepare_steps() -> void:
+	_step_draws.clear()
 	for stairs: Dictionary in MapGenerator.staircases:
 		var shape: Dictionary = stairs["shape"]
-		if not shape.has("at"):
-			continue
-		var way: Vector2 = shape["dir_a"]
-		for on_b in [false, true]:
-			var base := Color.WHITE
-			texture = _made_of(shape["cells"][0], texture, "fills/stairs_%s.png")
-			var far := STAIRS_UP_LIGHT if stairs["up"] != on_b else STAIRS_DOWN_DARK
-			var steps: Array = []
-			_free_stairs_draws.append(steps)
-			for k in int(shape["length"]):
-				var t := k / maxf(shape["length"] - 1.0, 1.0)
-				var shade := lerpf(1.0, far, 1.0 - t if on_b else t)
-				var middle: Vector2 = shape["at"] + way * (k + 0.5) * size + (Vector2(stairs["offset"]) * size if on_b else Vector2.ZERO)
-				var box := [middle, way, Vector2(size / 2.0, MapCanvas.STAIRS_WIDTH * size / 2.0)]
-				var polygon := box_polygon(box)
-				var uv := Transform2D(way.angle() + PI / 2.0, middle).affine_inverse()
-				var tint := Color(base.r * shade, base.g * shade, base.b * shade)
-				var squares := _sight.squares_under([box])
-				_sight.add([box], tall, squares)
-				if texture == null:
-					continue
-				_diagonal_draws.append([polygon, uv.scaled(Vector2.ONE / size) * polygon, texture, tint])
-				steps.append(_diagonal_draws[-1])
-				for i in squares:
-					_cell_draw(i, [3, tall, _free_stairs_draws.size() - 1])
+		var texture := _made_of(shape["cells"][0], SpriteBank.fill(WallKind.STAIRS), "fills/stairs_%s.png")
+		for on_b: bool in [false, true]:
+			var offset := Vector2(stairs["offset"]) * Rules.CELL_SIZE if on_b else Vector2.ZERO
+			var lower: bool = stairs["up"] != on_b
+			var whole := Vector2i(_step_draws.size(), _step_draws.size() + stairs["steps"].size())
+			for step: Dictionary in stairs["steps"]:
+				var high := StairShapes.height_of(step, stairs["up"])
+				_draw_step(step, offset, lower, high, stairs["up"], texture)
+				if lower and high * 4.0 >= 1.0:
+					for i in _sight.squares_under([[Transform2D(0.0, offset) * (step["outline"] as PackedVector2Array)]]):
+						_cell_draw(i, [3, mini(floori(high * 4.0), 3), _step_draws.size() - 1, whole])
+			if not lower:
+				for side: Array in stairs["edges"]["sides"]:
+					var high: float = (side[2] + side[3]) / 2.0
+					var deep: float = 1.0 - high if stairs["up"] else high
+					var into: Vector2 = -side[4] * minf(2.0 + deep * 9.0, 7.0)
+					_step_draws.append([[PackedVector2Array([side[0] + offset, side[1] + offset, side[1] + into + offset, side[0] + into + offset]),
+						PackedVector2Array(), null, Color(0.0, 0.0, 0.0, 0.4)]])
 
 
-## Each staircase is drawn in what it is made of (_prepare_stairs_materials()), on each level shaded along its length: from this level's own colour at
-## the end one steps on, lighter toward an end that goes up, darker toward one that
-## goes down.
-func _prepare_stairs_tints() -> void:
-	_stairs_tints.clear()
-	for stairs: Dictionary in MapGenerator.staircases:
-		var shape: Dictionary = stairs["shape"]
-		var path: Array = shape["half_a"].duplicate()
-		path.reverse()
-		path.append_array(shape["half_b"]) # from level A's end to level B's end
-		for on_b in [false, true]:
-			var offset: Vector2i = stairs["offset"] if on_b else Vector2i.ZERO
-			var up: bool = stairs["up"] != on_b # from this level's end, the stairs go up
-			var base := Color(0.92, 0.92, 0.92)
-			var far := STAIRS_UP_LIGHT if up else STAIRS_DOWN_DARK
-			for k in path.size():
-				var t := float(k / 2 * 2) / maxf(path.size() - 2, 1.0) # rows of two cells shade alike
-				if on_b:
-					t = 1.0 - t
-				var cell: Vector2i = path[k] + offset
-				var shade := lerpf(1.0, far, clampf(t, 0.0, 1.0))
-				_stairs_tints[MapGenerator.index(cell.x, cell.y)] = Color(base.r * shade, base.g * shade, base.b * shade)
+func _draw_step(step: Dictionary, offset: Vector2, lower: bool, high: float, up: bool, texture: Texture2D) -> void:
+	var outline: PackedVector2Array = Transform2D(0.0, offset) * (step["outline"] as PackedVector2Array)
+	var light := STEP_LIGHT + STEP_CLIMB * high if lower else lerpf(STEP_DEEP, 1.0, high * high)
+	var way: Vector2 = step["way"]
+	var turned := Transform2D(way.angle() + PI / 2.0, Vector2.ZERO).affine_inverse().scaled(Vector2.ONE / Rules.CELL_SIZE)
+	var draws: Array = [[outline, turned * outline, texture, Color(light, light, light)]]
+	var last := outline.size() - 1
+	# The edge on the lower side of the step is its front, the next step rises behind the other.
+	var front := [outline[0], outline[1]] if up else [outline[last], outline[last - 1]]
+	var back := [outline[last], outline[last - 1]] if up else [outline[0], outline[1]]
+	draws.append([_strip(front, back, 0.0, 2.0), PackedVector2Array(), null, Color(1.0, 1.0, 1.0, 0.34 * minf(light, 1.0))])
+	draws.append([_strip(back, front, 0.0, 2.0), PackedVector2Array(), null, Color(0.0, 0.0, 0.0, 0.36)])
+	_step_draws.append(draws)
+
+
+## The strip along edge `edge` of a step, from `from` to `to` pixels toward its `other` edge.
+static func _strip(edge: Array, other: Array, from: float, to: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for pair: Array in [[0, from], [1, from], [1, to], [0, to]]:
+		var start: Vector2 = edge[pair[0]]
+		var long: float = start.distance_to(other[pair[0]])
+		points.append(start.lerp(other[pair[0]], minf(pair[1] / maxf(long, 0.01), 0.45)))
+	return points
 
 
 ## What each staircase is made of: as its map type said (shape "material"), else as suits the
@@ -1062,6 +1150,7 @@ func _prepare_walls() -> void:
 	_wall_of.clear()
 	_wall_draws.clear()
 	soft = SoftWalls.new()
+	_screens.assign(range(_objects.size()).filter(_is_screen))
 	SoftWalls.scraps_texture(0) # (made while the map loads, not at the first hedge one meets)
 	for k in _walls.size():
 		var segment: Dictionary = _walls[k]
@@ -1371,6 +1460,12 @@ func _make_layers() -> void:
 		_add_layer(func(node: Node2D) -> void:
 			for hill: Array in hills:
 				_draw_object_on(node, _objects[hill[3]]))
+	if not _step_draws.is_empty():
+		var steps := DrawBatch.new()
+		for draws: Array in _step_draws:
+			for item: Array in draws:
+				steps.add(item[0], item[1], item[2], item[3])
+		_add_layer(func(node: Node2D) -> void: steps.draw(node))
 	var water := SpriteBank.tiles(WallKind.WATER)
 	var tiles := _in_chunks(_tile_draws.filter(func(item: Array) -> bool: return item[1] != water), func(item: Array) -> Vector2: return item[0].position)
 	for chunk: Vector2i in tiles:
@@ -1455,6 +1550,10 @@ func _shadows() -> Texture2D:
 		if WallKind.blocks_sight(_objects[k]["kind"]) and _objects[k]["kind"] != WallKind.HILL: # (see MapHill.draw_shadow())
 			for box: Array in _object_boxes[k]:
 				heights.add(box_polygon(box), _object_height(k))
+	for stairs: Dictionary in MapGenerator.staircases:
+		var offset := Vector2.ZERO if stairs["up"] else Vector2(stairs["offset"]) * Rules.CELL_SIZE
+		for band: Array in stairs["bands"]:
+			heights.add(Transform2D(0.0, offset) * (band[0] as PackedVector2Array), band[1])
 	var holes: Array[Rect2] = [] # (over open air there is nothing for a shadow to fall on)
 	for i in grid.size():
 		if WallKind.kind_of(grid[i]) == WallKind.AIR:

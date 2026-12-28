@@ -35,7 +35,7 @@ func _free_way(from: Vector2, way: Vector2, most: float) -> float:
 	query.shape = circle
 	query.transform = Transform2D(0.0, from)
 	query.motion = way * most
-	query.collision_mask = 1 << (WorldMap.MOVEMENT_LAYER - 1) | 1 << (WorldMap.CLIFF_LAYER - 1)
+	query.collision_mask = 1 << (WorldMap.MOVEMENT_LAYER - 1) | 1 << (WorldMap.CLIFF_LAYER - 1) | 1 << (WorldMap.STAIR_FOOT_LAYER - 1)
 	var reach := most * get_world_2d().direct_space_state.cast_motion(query)[0]
 	for k in ceili(reach / 8.0) + 1: # (not off an upper floor)
 		var spot := from + way * minf(k * 8.0, reach)

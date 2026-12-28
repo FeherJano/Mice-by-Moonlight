@@ -339,6 +339,12 @@ static func _before(middle: Vector2i, out: Vector2i, wide: int, deep: int) -> Re
 	return Rect2i(one.min(other), (one - other).abs() + Vector2i.ONE)
 
 
+## The staircases of the hall, wide and heavy ones: [kind (MapCanvas.STAIRS_KINDS), without
+## railings, what of].
+const FLIGHTS := [["broad", true, "stone"], ["broad corner", true, "stone"], ["wide double", false, "metal"],
+	["broad", true, "metal"], ["wide corner", true, "metal"]]
+
+
 ## The tiles with stairs: those the preset says, else one or two in the middle and some round it.
 func _plan_stairs(c: MapCanvas) -> void:
 	var tiles: Array = layout.get("stairs", [])
@@ -355,16 +361,30 @@ func _plan_stairs(c: MapCanvas) -> void:
 		tiles = inner.slice(0, 1 if inner.size() < 3 else 2)
 		outer = _spread_points(c, outer, maxi(2, _size.x * _size.y / 5))
 		tiles.append_array(outer)
+	var all_kinds := "--scenario=flights" in OS.get_cmdline_user_args() # (a test: one of each kind there is)
+	if all_kinds:
+		tiles = MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)).filter(func(tile: Vector2i) -> bool:
+			return _block_at(tile, 0).kind not in ["washroom", "garage"] and _block_at(tile, 1).kind not in ["washroom", "garage"])
+	var kinds: Array = []
 	for tile: Vector2i in tiles:
+		if kinds.is_empty():
+			kinds = FLIGHTS.duplicate()
+			if not layout.has("stairs"):
+				kinds.append(["spiral", true, "metal"])
+			c.shuffle(kinds)
+			if all_kinds:
+				kinds = MapCanvas.STAIRS_KINDS.keys().map(func(name: String) -> Array:
+					return [name, c.chance(0.6), c.pick(["stone", "metal", "wood"])])
+		var kind: Array = kinds.pop_back()
 		var area := MapLayouts.tile_rect(tile).grow(-4)
 		for attempt in 80:
 			var along: Vector2i = c.pick(MapCanvas.DIRECTIONS)
-			var shape := MapCanvas.straight_stairs(Vector2i(c.rng.randi_range(area.position.x, area.end.x - 1), c.rng.randi_range(area.position.y, area.end.y - 1)),
-				along, Vector2i(-along.y, along.x))
+			var shape := MapCanvas.stairs_of(kind[0], Vector2i(c.rng.randi_range(area.position.x, area.end.x - 1), c.rng.randi_range(area.position.y, area.end.y - 1)),
+				along, Vector2i(-along.y, along.x) * (1 if c.chance(0.5) else -1), kind[1])
 			var room := MapCanvas._stairs_room(shape, true)
 			if not area.encloses(room) or not _unclaimed(0, room) or not _unclaimed(1, room):
 				continue
-			shape["material"] = "metal"
+			shape["material"] = kind[2]
 			_flights.append(shape)
 			_claim(0, room)
 			_claim(1, room)

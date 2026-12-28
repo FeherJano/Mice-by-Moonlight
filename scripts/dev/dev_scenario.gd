@@ -132,6 +132,10 @@ func _play_scenario() -> void:
 			await _free_map()
 		"hud":
 			await _hud()
+		"screens":
+			await _screens()
+		"flights":
+			await _flights()
 		"rollers":
 			await _roller_doors()
 		"generator":
@@ -1111,7 +1115,7 @@ func _free_map() -> void:
 		while not nav.mesh_ready():
 			await get_tree().process_frame
 		var path := nav.path(_mouse.position, Vector2(stairs["b_area"].get_center()) * size, false)
-		_check("%s: a bot's way leads over the middle" % name, not path.is_empty() and MapGenerator.in_box(path[-1], stairs["box_b"]))
+		_check("%s: a bot's way leads over the middle" % name, not path.is_empty() and MapGenerator.in_half(path[-1], stairs, "b"))
 	# Over the window in the slanted wall.
 	var opening: Dictionary = _game._world_map.openings[0]
 	_mouse.position = opening["center"] - opening["across"] * 18.0
@@ -1421,24 +1425,23 @@ func _stairs_route(shape: Dictionary) -> Array:
 	if shape.has("at"): # placed freely
 		return range(-2, int(shape["length"]) + 2).map(func(k: int) -> Vector2:
 			return shape["at"] + shape["dir_a"] * (k + 0.5) * Rules.CELL_SIZE)
-	var rows_a: Array = []
-	var half_a: Array = shape["half_a"]
-	for k in range(0, half_a.size(), 2):
-		rows_a.append((NavGrid.center_of(half_a[k]) + NavGrid.center_of(half_a[k + 1])) / 2.0)
-	rows_a.reverse()
-	var rows_b: Array = []
-	var half_b: Array = shape["half_b"]
-	for k in range(0, half_b.size(), 2):
-		rows_b.append((NavGrid.center_of(half_b[k]) + NavGrid.center_of(half_b[k + 1])) / 2.0)
-	var start := (NavGrid.center_of(shape["open_a"][0]) + NavGrid.center_of(shape["open_a"][1])) / 2.0
-	var end := (NavGrid.center_of(shape["open_b"][0]) + NavGrid.center_of(shape["open_b"][1])) / 2.0
+	var rows: Array = [] # (the middle of every other step)
+	var steps := StairShapes.steps(shape)
+	for k in range(0, steps.size(), 2):
+		var middle := Vector2.ZERO
+		for point: Vector2 in steps[k]["outline"]:
+			middle += point / steps[k]["outline"].size()
+		rows.append(middle)
+	var mouth := func(cells: Array) -> Vector2: return (NavGrid.center_of(cells[0]) + NavGrid.center_of(cells[-1])) / 2.0
+	var start: Vector2 = mouth.call(shape["open_a"])
+	var end: Vector2 = mouth.call(shape["open_b"])
 	# Off the top: straight on, or through the door beside it (a fire escape).
 	var beyond := end + Vector2(shape["dir_b"]) * Rules.CELL_SIZE
 	if not shape["door_b"].is_empty():
 		beyond = NavGrid.center_of(shape["door_b"][0])
 		end = NavGrid.center_of(shape["open_b"][0]) if NavGrid.center_of(shape["open_b"][0]).distance_to(beyond) \
 			< NavGrid.center_of(shape["open_b"][1]).distance_to(beyond) else NavGrid.center_of(shape["open_b"][1])
-	return [start - Vector2(shape["dir_a"]) * Rules.CELL_SIZE, start] + rows_a + rows_b + [end, beyond]
+	return [start - Vector2(shape["dir_a"]) * Rules.CELL_SIZE, start] + rows + [end, beyond]
 
 
 ## Walks the mouse along `route` (points as on level A; on level B it aims at the
@@ -4304,9 +4307,12 @@ func _ghost_off_the_floor() -> void:
 	for level: Dictionary in MapGenerator.levels:
 		if level["level"] != 1:
 			continue
-		var stairs: Dictionary = MapGenerator.staircases.filter(func(one: Dictionary) -> bool: return one["b_area"] == level["area"])[0]
+		var world: WorldMap = _game._world_map
 		var input: PlayerInput = _mouse.get_node("Input")
-		_mouse.position = _stairs_route(stairs["shape"])[-1] + Vector2(stairs["offset"]) * Rules.CELL_SIZE
+		for cell in MapPieces.rect_cells(level["area"].grow(-4)): # (above open air: beside the house, or a hole in a hall)
+			if world.kind_at(cell) == WallKind.AIR and range(1, 4).all(func(k: int) -> bool: return world.kind_at(cell - Vector2i(0, k)) != WallKind.AIR):
+				_mouse.position = NavGrid.center_of(cell - Vector2i(0, 3))
+				break
 		_game.cheats.ask("ghost", 0, true)
 		input.direction = Vector2.DOWN
 		var waited := 0.0
@@ -4559,6 +4565,22 @@ func _hooked() -> void:
 			_cat.position = _mouse.position + Vector2(0, 30 * Rules.CELL_SIZE)
 			await _seconds(0.6)
 			await _hud_shot("kind_" + sprite, 0.0)
+	var most := 0.0 # nobody on them: a breath of air tips them now and then, else they hang still
+	var still := 0
+	for k in 400:
+		var tipped := absf(HookSway.tilt(0, k * 0.1))
+		most = maxf(most, tipped)
+		still += int(tipped == 0.0)
+	_check("the hook swings now and then (as far as %.2f, still %d %% of the time)" % [most, still / 4], most > 0.4 and most <= 1.0 and still > 200)
+	var sway: HookSway = _game.find_child("HookSway", true, false)
+	for index in _objects.hooks.size():
+		if _objects.hooks[index]["piece"]["sprite"] == "hook":
+			_mouse.position = _objects.hook_spot(index) + (_objects.hook_spot(index) - _objects.hooks[index]["center"]) * 1.5
+			for k in 4:
+				sway._time = 200.0 * (HookSway.EVERY + 6.0 * sin(index * 2.4)) - index * 7.3 + 0.3 + k * 0.58 - 0.3 * int(k == 0)
+				await _frames(2)
+				await _hud_shot("sway_%d" % k, 0.0)
+			break
 
 
 ## The second stage: skill checks come more and more often, then get harder; what is failed counts.
@@ -4781,7 +4803,8 @@ func _ledges() -> void:
 					continue
 				var clear := true # (nothing big on this wall there: a locker, a corner ...)
 				for step in range(0, int(2.0 * place[2] + 4.0 * Rules.CELL_SIZE), 4):
-					clear = clear and world.has_room(start + along * step + side * Rules.LEDGE)
+					clear = clear and world.has_room(start + along * step + side * Rules.LEDGE) \
+						and world.stairs_at(start + along * step).is_empty() # (nor stairs one falls onto)
 				if not clear:
 					continue
 				for into: float in [0.0, 45.0]:
@@ -5479,3 +5502,120 @@ func _medkits() -> void:
 	_mouse.health = Rules.Health.HEALTHY
 	_mouse.heal_progress = 0.0
 	_mouse.heal_paid = 0.0
+
+
+## Hanging meat: nobody walks through, but one sees past it in scraps, fewer the further back.
+func _screens() -> void:
+	var world: WorldMap = _game._world_map
+	var rows := world._objects.filter(func(piece: Dictionary) -> bool: return SoftWalls.is_screen(piece.get("look", "")))
+	_check("rows of meat: %d" % rows.size(), not rows.is_empty())
+	var shot := false
+	for piece: Dictionary in rows:
+		var across := Vector2.DOWN.rotated(piece["rotation"])
+		var at: Vector2 = piece["position"]
+		var spots := [at - across * 2.2 * Rules.CELL_SIZE, at + across * 2.2 * Rules.CELL_SIZE, at + across * 9.5 * Rules.CELL_SIZE]
+		if not spots.slice(0, 2).all(func(spot: Vector2) -> bool: return world.has_room(spot)) or not MapGenerator.same_level(at, spots[2]) \
+				or not world.has_room(spots[2]) or world.kind_at(NavGrid.cell_of(spots[2])) != WallKind.EMPTY:
+			continue
+		var shares: Array = []
+		for spot: Vector2 in spots.slice(1):
+			_mouse.position = spots[0]
+			_cat.position = spot
+			await _frames(3)
+			shares.append(Sight.open_share(_mouse, _cat, world))
+		_mouse.facing = across
+		_cat.position = spots[1]
+		await _frames(3)
+		_check("close behind %s it shows partly: %.2f, far behind less: %.2f" % [piece["look"], shares[0], shares[1]],
+			shares[0] > 0.02 and shares[0] < 0.9 and shares[1] < 0.05)
+		var query := PhysicsRayQueryParameters2D.create(spots[0], spots[1], 1 << (WorldMap.MOVEMENT_LAYER - 1))
+		_check("nobody walks through", not _mouse.get_world_2d().direct_space_state.intersect_ray(query).is_empty())
+		if not shot:
+			shot = true
+			_cat.position = spots[0] - Vector2(0, 40 * Rules.CELL_SIZE)
+			await _seconds(0.5)
+			await _hud_shot("screen", 0.0)
+
+
+## Every kind of staircase (WarehouseTheme draws one of each for this): one walks up and down,
+## the sides hold or let one step off as they should, and only the high steps hide anything.
+func _flights() -> void:
+	var world: WorldMap = _game._world_map
+	var nav := NavGrid.of(world)
+	while not nav.mesh_ready():
+		await get_tree().process_frame
+	_game.control(_mouse.peer_id)
+	var size := float(Rules.CELL_SIZE)
+	var count := 0
+	for stairs: Dictionary in MapGenerator.staircases:
+		if not stairs["up"]:
+			continue
+		count += 1
+		if count % 2 != Network.match_seed % 2: # (half of them with each seed: it takes long)
+			continue
+		var shape: Dictionary = stairs["shape"]
+		var open: bool = shape.get("open", false)
+		var form := "spiral" if shape.has("spiral") else "double" if shape.has("divider") else "corner" if shape.has("legs") else "straight"
+		var name := "%d %s, %d wide%s" % [count, form, shape["width"], "" if open else ", railings"]
+		var offset := Vector2(stairs["offset"]) * size
+		_cat.position = Vector2.ONE * size * 3.0
+		var route := _stairs_route(shape)
+		_mouse.position = route[0]
+		await _walk_route(route, stairs)
+		_check("%s: up" % name, stairs["b_area"].has_point(NavGrid.cell_of(_mouse.position)) and world.stairs_at(_mouse.position).is_empty())
+		await _hud_shot("%d_above" % count, 0.0)
+		route.reverse()
+		await _walk_route(route, stairs)
+		_check("%s: and down" % name, stairs["a_area"].has_point(NavGrid.cell_of(_mouse.position)) and world.stairs_at(_mouse.position).is_empty())
+		await _hud_shot("%d_below" % count, 0.0)
+		var path := nav.path(route[-1], route[0] + offset, false)
+		_check("%s: a bot's way leads over the middle" % name, not path.is_empty() and MapGenerator.in_half(path[-1], stairs, "b"))
+		path = nav.path(route[0] + offset, route[-1], false)
+		_check("%s: and back" % name, not path.is_empty() and MapGenerator.in_half(path[-1] - offset, stairs, "a"))
+		for want: Array in [[0.4, Vector2.ZERO, "below"], [0.65, offset, "above"]]:
+			var side: Array = []
+			for one: Array in stairs["edges"]["sides"]:
+				var beside: Vector2 = (one[0] + one[1]) / 2.0 + one[4] * 14.0 + want[1]
+				if one[3] - one[2] < 0.2 and absf((one[2] + one[3]) / 2.0 - want[0]) < 0.12 and world.has_room(beside) and world.stairs_at(beside).is_empty() \
+						and (side.is_empty() or absf((one[2] + one[3]) / 2.0 - want[0]) < absf((side[2] + side[3]) / 2.0 - want[0])):
+					side = one
+			if side.is_empty():
+				continue
+			var out: Vector2 = side[4]
+			var edge: Vector2 = (side[0] + side[1]) / 2.0 + want[1]
+			var from_above: bool = want[2] == "above"
+			await _push(edge + out * 14.0, -out)
+			_check("%s: %s, from the side %s" % [name, want[2], "one gets in" if open and from_above else "no way in"],
+				world.stairs_at(_mouse.position).is_empty() != (open and from_above))
+			await _push(edge - out * 9.0, out)
+			_check("%s: %s, over the side %s" % [name, want[2], "one gets down" if open and not from_above else "no way out"],
+				world.stairs_at(_mouse.position).is_empty() == (open and not from_above))
+		# What they hide: across them, the top steps, the lowest ones, the hole above.
+		for want: Array in [[0.92, Vector2.ZERO, false], [0.06, Vector2.ZERO, true], [0.5, offset, true]]:
+			var step: Dictionary = stairs["steps"][0]
+			for one: Dictionary in stairs["steps"]:
+				if absf((one["from"] + one["to"]) / 2.0 - want[0]) < absf((step["from"] + step["to"]) / 2.0 - want[0]):
+					step = one
+			var middle := Vector2.ZERO
+			for point: Vector2 in step["outline"]:
+				middle += point / step["outline"].size()
+			var across: Vector2 = step["way"].orthogonal() * (shape["width"] * size / 2.0 + 20.0)
+			if form != "straight":
+				continue
+			_mouse.position = middle + across + want[1]
+			_cat.position = middle - across + want[1]
+			_mouse.facing = -across.normalized()
+			await _frames(3)
+			_check("%s: across the steps at %.2f one %s" % [name, want[0], "sees" if want[2] else "does not see"], Sight.can_see(_mouse, _cat, world) == want[2])
+	_check("%d staircases" % count, count >= 5)
+
+
+## Puts the mouse at `from` and has it walk `way` for a moment.
+func _push(from: Vector2, way: Vector2) -> void:
+	var input: PlayerInput = _mouse.get_node("Input")
+	_mouse.position = from
+	await _frames(3)
+	input.direction = way
+	await _seconds(0.5)
+	input.direction = Vector2.ZERO
+	await _seconds(1.2)

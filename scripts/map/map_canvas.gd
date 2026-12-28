@@ -145,25 +145,29 @@ static func straight_stairs(origin: Vector2i, along: Vector2i, side: Vector2i, l
 	for i in range(length / 2, length):
 		for j in width:
 			half_b.append(origin + along * i + side * j)
-	return _stairs_shape(half_a, half_b, along, along)
+	var shape := _stairs_shape(half_a, half_b, along, along)
+	shape["width"] = width
+	return shape
 
 
 ## An L-shaped staircase in a building's inner corner `corner`, with `along` and
 ## `side` pointing away from the walls: it is entered at the end of the leg along
 ## `along`, turns in the corner and leaves along `side`. The turn is the middle.
-static func corner_stairs(corner: Vector2i, along: Vector2i, side: Vector2i, leg := CORNER_LEG) -> Dictionary:
+static func corner_stairs(corner: Vector2i, along: Vector2i, side: Vector2i, leg := CORNER_LEG, width := STAIRS_WIDTH) -> Dictionary:
 	var half_a: Array = []
 	var half_b: Array = []
-	for i in 2:
-		for j in 2:
+	for i in width + leg:
+		for j in width:
 			half_a.append(corner + along * i + side * j)
-	for i in range(2, 2 + leg):
-		for j in 2:
-			half_a.append(corner + along * i + side * j)
-	for j in range(2, 2 + leg):
-		for i in 2:
+	for j in range(width, width + leg):
+		for i in width:
 			half_b.append(corner + along * i + side * j)
-	return _stairs_shape(half_a, half_b, -along, side)
+	var shape := _stairs_shape(half_a, half_b, -along, side)
+	shape["width"] = width
+	shape["legs"] = [[StairShapes._rect(corner + along * width, along, side, leg, width), -along, "a"],
+		[StairShapes._rect(corner, along, side, width, width), side, "a", true],
+		[StairShapes._rect(corner + side * width, side, along, leg, width), side, "b"]]
+	return shape
 
 
 static func _stairs_shape(half_a: Array, half_b: Array, dir_a: Vector2i, dir_b: Vector2i) -> Dictionary:
@@ -251,8 +255,9 @@ func draw_stairs(shape: Dictionary, offset: Vector2i, on_b: bool) -> void:
 			set_kind(cell + offset, WallKind.BRICK)
 		elif shape["outline"].has(cell):
 			pass # the building's wall stays as it is
-		elif open.has(cell):
-			set_kind(cell + offset, WallKind.EMPTY)
+		elif open.has(cell) or shape.get("open", false) or shape.has("spiral"):
+			if not _solid_wall(get_kind(cell + offset)) or open.has(cell):
+				set_kind(cell + offset, WallKind.EMPTY)
 		elif not _solid_wall(get_kind(cell + offset)): # a wall it runs along is its railing
 			set_kind(cell + offset, WallKind.RAILING)
 	for cell: Vector2i in open:
@@ -267,11 +272,30 @@ func draw_stairs(shape: Dictionary, offset: Vector2i, on_b: bool) -> void:
 			set_kind(cell + offset, WallKind.EMPTY)
 	for cell: Vector2i in shape["cells"]:
 		set_kind(cell + offset, WallKind.STAIRS)
+	draw_stair_rails(shape, offset, on_b)
 	for cell in landing(shape, on_b):
 		kept_clear[cell + offset] = true
 	for cell: Vector2i in shape["rails"]: # (nor is there a slit beside the railings)
 		for step in DIRECTIONS + DIAGONALS:
 			kept_clear[cell + step + offset] = true
+
+
+## The railings that don't follow the cells: between the two flights of a double staircase, and
+## round a spiral one that is not open.
+func draw_stair_rails(shape: Dictionary, offset: Vector2i, on_b: bool) -> void:
+	var lines: Array = []
+	if shape.has("divider"):
+		lines.append(shape["divider"].map(func(at: Vector2) -> Vector2: return at * Rules.CELL_SIZE))
+	if shape.has("spiral") and not shape.get("open", false):
+		var edges := StairShapes.edges(shape, StairShapes.steps(shape))
+		lines.append(edges["end_a" if on_b else "end_b"])
+		for side: Array in edges["sides"]:
+			if side[0].distance_to(Vector2(shape["spiral"][0]) * Rules.CELL_SIZE) > StairShapes.POST * 2.0:
+				lines.append([side[0] + side[4], side[1] + side[4]])
+	for line: Array in lines:
+		var moved := Vector2(offset) * Rules.CELL_SIZE
+		MapGenerator.add_free_wall(self, WallKind.RAILING, line[0] + moved, line[1] + moved)
+		MapGenerator.free_walls[-1]["stairs"] = true
 
 
 ## A plain wall (not a railing, a vault, a pallet gap or an object).
@@ -305,6 +329,7 @@ static func _moved_shape(shape: Dictionary, by: Vector2i) -> Dictionary:
 	var moved := shape.duplicate()
 	for key in ["cells", "half_a", "half_b", "rails", "open_a", "open_b", "outline", "door_b"]:
 		moved[key] = shape[key].map(func(cell: Vector2i) -> Vector2i: return cell + by)
+	StairShapes.move(moved, by)
 	return moved
 
 
@@ -350,7 +375,8 @@ static func _stairs_room(shape: Dictionary, both: bool) -> Rect2i:
 ## clear of its outer walls if there is room, else along one, drawn on level A;
 ## whatever stood there (inner walls, furniture) gives way. A small building gets a
 ## shorter one rather than less floor before it. Empty if there is no room.
-func place_straight_stairs(building: Rect2i) -> Dictionary:
+## Between two floors (not `plain`) it may turn out another kind (_other_stairs()).
+func place_straight_stairs(building: Rect2i, plain := false) -> Dictionary:
 	var interior := building.grow(-1)
 	for length: int in STAIRS_LENGTHS:
 		for attempt in 30:
@@ -362,6 +388,9 @@ func place_straight_stairs(building: Rect2i) -> Dictionary:
 			var room := _stairs_room(shape, true)
 			if not interior.encloses(room) or not _no_stairs_in(room) or _has_pallet(room.grow(1)):
 				continue
+			if not plain:
+				shape = _other_stairs(interior, shape)
+				room = _stairs_room(shape, true)
 			fill(room, WallKind.EMPTY)
 			draw_stairs(shape, Vector2i.ZERO, false)
 			return shape
@@ -369,6 +398,49 @@ func place_straight_stairs(building: Rect2i) -> Dictionary:
 		if not by_wall.is_empty():
 			return by_wall
 	return {}
+
+
+## The kinds of staircases: [form, width, length (of a leg)].
+const STAIRS_KINDS := {
+	"narrow": ["straight", 2, 6], "long": ["straight", 2, 9], "wide": ["straight", 3, 6], "broad": ["straight", 4, 8],
+	"corner": ["corner", 2, 4], "wide corner": ["corner", 3, 4], "broad corner": ["corner", 4, 4],
+	"double": ["double", 2, 5], "wide double": ["double", 3, 5], "spiral": ["spiral", 3, 0]}
+
+
+## A staircase of `kind` (STAIRS_KINDS) with its first cell (or its corner, or its post) at
+## `origin`, going up along `along`, with its other side toward `side`.
+static func stairs_of(kind: String, origin: Vector2i, along: Vector2i, side: Vector2i, open := false) -> Dictionary:
+	var plan: Array = STAIRS_KINDS[kind]
+	var shape: Dictionary
+	match plan[0]:
+		"corner":
+			shape = corner_stairs(origin, along, side, plan[2], plan[1])
+		"double":
+			shape = StairShapes.double_stairs(origin, along, side, plan[2], plan[1])
+		"spiral":
+			shape = StairShapes.spiral_stairs(origin, along, side)
+		_:
+			shape = straight_stairs(origin, along, side, plan[2], plan[1])
+	shape["open"] = open
+	return shape
+
+
+## In place of `plain`, a staircase of some other kind that has room in `interior`, as near it as
+## may be; half of them without railings. (With luck of its own: the map's stays the same.)
+func _other_stairs(interior: Rect2i, plain: Dictionary) -> Dictionary:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash([interior, plain["cells"][0]])
+	var kinds: Array = ["long", "wide", "wide", "corner", "wide corner", "double", "spiral", "narrow"]
+	for attempt in 40:
+		var along: Vector2i = DIRECTIONS[luck.randi_range(0, 3)]
+		var side := Vector2i(-along.y, along.x) * (1 if luck.randf() < 0.5 else -1)
+		var reach := 2 + attempt / 5
+		var origin: Vector2i = plain["cells"][0] + Vector2i(luck.randi_range(-reach, reach), luck.randi_range(-reach, reach))
+		var shape := stairs_of(kinds[luck.randi_range(0, kinds.size() - 1)], origin, along, side, luck.randf() < 0.5)
+		var room := _stairs_room(shape, true)
+		if interior.encloses(room) and _no_stairs_in(room) and not _has_pallet(room.grow(1)):
+			return shape
+	return plain
 
 
 ## Stairs down along an inside wall of `building`, as near a corner as they fit:

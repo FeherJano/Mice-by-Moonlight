@@ -397,9 +397,9 @@ func thing_at(point: Vector2) -> Dictionary:
 func stairs_boxes(stairs: Dictionary) -> Array:
 	var built := MapGenerator.staircase(MapFile.stairs_shape(stairs), game.map_data()["levels"][stairs["level"]])
 	var offset := Vector2(built["offset"]) * Rules.CELL_SIZE
-	var boxes: Array = [built["box_a"], built["box_b"]]
-	for box: Array in [built["box_a"], built["box_b"]]:
-		boxes.append([box[0] + offset, box[1], box[2]])
+	var boxes: Array = built["areas_a"] + built["areas_b"]
+	for box: Array in boxes.duplicate():
+		boxes.append([Transform2D(0.0, offset) * (box[0] as PackedVector2Array)] if box.size() == 1 else [box[0] + offset, box[1], box[2]])
 	return boxes
 
 

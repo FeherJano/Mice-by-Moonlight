@@ -1,5 +1,5 @@
-"""The hooks: a timber post bound in iron, and on every side a mouse can be hung from an arm with
-a big steel hook on it. Below that side, and only there, the ground is bloody (decals/hook_ground.png).
+"""The hooks: a timber post bound in iron, and on every side a mouse can be hung from a beam, all
+seen from above. The steel hook under the beam's end moves: scripts/game/hook_sway.gd draws it. Below that side, and only there, the ground is bloody (decals/hook_ground.png).
 
     python tools/hook_sprites.py [PREVIEW.png]    draws only these
 make_sprites.py uses the drawings, too. What stops who walks there is only the post and the
@@ -14,7 +14,7 @@ from PIL import Image
 
 import make_sprites as ms
 
-SIZE = 56
+SIZE = 48
 FRONT, BACK, RIGHT, LEFT = (0, 1), (0, -1), (1, 0), (-1, 0)
 
 
@@ -47,16 +47,13 @@ def _post(c, broken=False):
 
 
 def _arm(c, side):
+    """The beam the hook hangs from (seen from above it is only a thin line under its end, and it
+    swings: scripts/game/hook_sway.gd draws it)."""
     at = _along(side)
-    c.capsule([at(6, 0), at(12.4, 0)], 2.7, "timber", 14.0)
-    c.capsule([at(11.6, -2.6), at(11.6, 2.6)], 1.2, "band", 15.2)
-    # The hook: a straight shank, a wide bend, and the bloody point coming back with its barb.
-    c.capsule([at(12.6, 0), at(19.6, 0)], 1.9, "hook_steel", 16.4)
-    bend = [at(19.6 + 5.0 * math.sin(a), -5.0 + 5.0 * math.cos(a)) for a in (k * math.pi / 8 for k in range(9))]
-    c.capsule(bend, 1.9, "hook_steel", 16.4)
-    c.capsule([bend[-1], at(16.4, -10.0)], 1.7, "hook_steel", 16.4)
-    c.capsule([at(16.8, -10.0), at(12.6, -9.4)], 1.4, "hook_blood", 16.8)
-    c.capsule([at(13.0, -9.4), at(15.8, -6.8)], 0.9, "hook_blood", 16.6)
+    c.capsule([at(5, 0), at(16.0, 0)], 2.9, "timber", 14.0)
+    c.capsule([at(4, -4.4), at(9.4, -1.6)], 1.0, "band", 12.0)              # its braces
+    c.capsule([at(4, 4.4), at(9.4, 1.6)], 1.0, "band", 12.0)
+    c.capsule([at(15.2, -2.4), at(15.2, 2.4)], 1.4, "band", 15.4)           # the iron at its end
 
 
 def _stump(c, side):

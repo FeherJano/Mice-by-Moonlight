@@ -159,15 +159,10 @@ func _draw_stairs(stairs: Dictionary, on_b: bool, view: Rect2, cell: float) -> v
 	if not view.intersects(area):
 		return
 	var color := Color(STAIRS_COLOR, 1.0 if _seen(area.get_center()) else UNSEEN_ALPHA)
-	for half in ["box_a", "box_b"]:
-		var here: bool = (half == "box_b") == on_b # this half is on this level
-		var box: Array = stairs[half]
-		var along: Vector2 = box[1]
-		var across: Vector2 = along.orthogonal() * box[2].y
-		var shade := Color(color, color.a * (0.28 if here else 0.12))
-		for k in roundi(box[2].x * 2.0 / cell):
-			var edge: Vector2 = box[0] + offset + along * ((k + 0.75) * cell - box[2].x)
-			draw_line(edge - across, edge + across, shade, 1.0)
+	for k in range(1, stairs["steps"].size(), 2):
+		var step: Dictionary = stairs["steps"][k]
+		var here: bool = (step["half"] == "b") == on_b # this half is on this level
+		draw_line(step["outline"][0] + offset, step["outline"][1] + offset, Color(color, color.a * (0.22 if here else 0.1)), 1.0)
 	# The way in on this level, and where it goes.
 	var mouth: Vector2 = stairs["mouth_b" if on_b else "mouth_a"] + offset
 	var inward := Vector2(-shape["dir_b"] if on_b else shape["dir_a"])

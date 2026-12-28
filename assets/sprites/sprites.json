@@ -148,45 +148,45 @@
    ]
   },
   "hook": {
-   "frame": 56,
+   "frame": 48,
    "size": [
-    56,
-    56
+    48,
+    48
    ]
   },
   "hook_used": {
-   "frame": 56,
+   "frame": 48,
    "size": [
-    56,
-    56
+    48,
+    48
    ]
   },
   "hook_double": {
-   "frame": 56,
+   "frame": 48,
    "size": [
-    56,
-    56
+    48,
+    48
    ]
   },
   "hook_double_used": {
-   "frame": 56,
+   "frame": 48,
    "size": [
-    56,
-    56
+    48,
+    48
    ]
   },
   "hook_quad": {
-   "frame": 56,
+   "frame": 48,
    "size": [
-    56,
-    56
+    48,
+    48
    ]
   },
   "hook_quad_used": {
-   "frame": 56,
+   "frame": 48,
    "size": [
-    56,
-    56
+    48,
+    48
    ]
   }
  },

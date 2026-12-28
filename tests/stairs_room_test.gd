@@ -31,8 +31,9 @@ func _room(grid: PackedByteArray, stairs: Dictionary, on_b: bool) -> int:
 	var cells := MapCanvas.landing(shape, on_b)
 	var offset: Vector2i = stairs["offset"] if on_b else Vector2i.ZERO
 	var rows := 0
-	for k in range(0, cells.size(), MapCanvas.STAIRS_WIDTH):
-		for cell: Vector2i in cells.slice(k, k + MapCanvas.STAIRS_WIDTH):
+	var wide: int = shape.get("width", MapCanvas.STAIRS_WIDTH)
+	for k in range(0, cells.size(), wide):
+		for cell: Vector2i in cells.slice(k, k + wide):
 			var kind := MapGenerator.kind_in(grid, cell + offset)
 			if not WallKind.is_passable(kind) or kind in [WallKind.AIR, WallKind.STAIRS]:
 				return rows

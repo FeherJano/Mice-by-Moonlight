@@ -50,7 +50,7 @@ func ensure_basement(canvas: MapCanvas, tiles: Dictionary) -> void:
 		for kind: String in ["S", "t", "o", "L", "j", "l", "r", "f"]:
 			var stairs := {}
 			for tile: Vector2i in tiles.get(kind, []):
-				stairs = canvas.place_straight_stairs(MapLayouts.tile_rect(tile).grow(-5))
+				stairs = canvas.place_straight_stairs(MapLayouts.tile_rect(tile).grow(-5), true)
 				if not stairs.is_empty():
 					var footprint := MapCanvas.basement_footprint(stairs)
 					canvas.request_level("basement", footprint, stairs, footprint)

@@ -113,7 +113,7 @@ const _DATA := {
 	CHEST: ["chest", false, false, 1, false, Color(0.68, 0.5, 0.22)],
 	HOOK_QUAD: ["four-sided hook", false, true, 3, false, Color(0.75, 0.2, 0.2)],
 	# One can't see through a staircase (it rises above everyone's eyes); see
-	# WorldMap.stairs_body() for who stands on it.
+	# WorldMap.bodies_under() for who stands on it.
 	STAIRS: ["stairs", true, false, 3, false, Color(0.6, 0.6, 0.65)],
 	RAILING: ["railing", false, true, 1, false, Color(0.7, 0.66, 0.6)],
 	POLE: ["pole", false, true, 1, false, Color(0.42, 0.33, 0.24)],

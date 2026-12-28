@@ -133,6 +133,10 @@ func _add_things_on_the_map() -> void:
 	var lights := GeneratorLights.new()
 	lights.objects = _objects
 	_add_under(_characters, lights, "GeneratorLights")
+	var sway := HookSway.new()
+	sway.objects = _objects
+	sway.fog = _fog
+	_add_under(_characters, sway, "HookSway")
 	var stain := RedStain.new()
 	stain.characters = _characters
 	stain.world = _world_map
@@ -158,11 +162,11 @@ func _add_things_on_the_map() -> void:
 	_lights.world = _world_map
 	_lights.fog = _fog
 	_add_under(_characters, _lights, "Flashlights")
-	var sway := SoftSway.new()
-	sway.name = "SoftSway"
-	sway.characters = _characters
-	sway.world = _world_map
-	add_child(sway)
+	var soft_sway := SoftSway.new()
+	soft_sway.name = "SoftSway"
+	soft_sway.characters = _characters
+	soft_sway.world = _world_map
+	add_child(soft_sway)
 	var ambience := Ambience.new()
 	ambience.characters = _characters
 	ambience.world = _world_map

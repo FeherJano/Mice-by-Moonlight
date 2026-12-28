@@ -8,7 +8,7 @@ extends RefCounted
 ##
 ## - From the ground its edge is a cliff (WorldMap.CLIFF_LAYER): one gets up by the
 ##   ramp only. From above one can step off anywhere, a drop that costs a moment
-##   (PlayerCharacter._leave_hill()).
+##   (PlayerCharacter._step_down()).
 ## - Things may stand on top (added after it): they are that much higher (LIFT), so a
 ##   rock or a bush up there hides what is behind it from everyone.
 ## - From the ground one does not see onto its top: it shows under a grey veil

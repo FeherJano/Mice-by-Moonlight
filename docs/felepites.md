@@ -65,6 +65,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `match_stats.gd` | ki mit csinált a meccsben, pontszámok |
 | `object_highlights.gd` | jól látható ikonok a tárgyakon |
 | `object_motion.gd` | a tárgyak mozgó részei: ajtók, fedelek, dőlő és repedő raklap, kapukar, kapuszárnyak |
+| `hook_sway.gd` | az üres kampók acélhorga, amit néha meglenget a szellő |
 | `red_stain.gd` | a macska piros fénye a földön |
 | `scratch_marks.gd` | karmolásnyomok (csak a macskának) és vérfoltok (mindenkinek) |
 | `sight.gd` | közös látásszámítás (köd és szerveroldali üldözés) |
@@ -119,6 +120,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `map_walls.gd` | a falak vonalként: alak, sarkok, ütközés |
 | `sight_shapes.gd` | mi takar a pályán, a valódi formájával |
 | `soft_sway.gd` | az áthatolható falak mozgása, ahol valaki átmegy |
+| `stair_shapes.gd` | a lépcsők alakjai (egyenes, sarkos, dupla, csiga), a fokok magassága és szélei |
 | `soft_walls.gd` | az áthatolható falak: sövény, búza, ruha, függöny |
 | `start_spots.gd` | hol kezdenek a karakterek |
 | `thresholds.gd` | küszöbök és ajtófélfák az ajtónyílásokban |

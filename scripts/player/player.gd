@@ -681,6 +681,7 @@ func _move() -> void:
 	var world := _world_map()
 	var before := position
 	var hill := world.hill_at(position) if world else -1
+	var stairs := world.stairs_at(position) if world and not ghost else {}
 	_moved_from = position
 	move_and_slide()
 	if ghost: # (nothing stops it but the edge of the level it is on)
@@ -688,31 +689,45 @@ func _move() -> void:
 		var room := Rect2(Vector2(level.position) * Rules.CELL_SIZE, Vector2(level.size) * Rules.CELL_SIZE).grow(-0.5 * Rules.CELL_SIZE)
 		position = position.clamp(room.position, room.end)
 		return
-	if world == null or world.hills.is_empty():
+	if world == null or world.hills.is_empty() and MapGenerator.staircases.is_empty():
 		return
 	if hill >= 0 and world.hill_at(position, true) < 0:
-		_leave_hill(world, before)
+		_step_down(before, Rules.HILL_DROP, func(spot: Vector2) -> bool:
+			return world.hill_at(spot, true) < 0 and world.has_room(spot, true))
+	var now := world.stairs_at(position)
+	if stairs.is_empty() != now.is_empty():
+		_cross_stairs_side(world, before, stairs, now)
 	_watch_hills()
 
 
-## Stepped off the edge of a hill: down beside it, on the nearest free spot, with a
-## stagger (Rules.fall_time()); back up if there is none. (The same on the server and in the
-## client's prediction.)
-func _leave_hill(world: WorldMap, before: Vector2) -> void:
+## Off the side of a staircase without railings (`from`: where on it one was, see
+## WorldMap.stairs_at()), or into it from the floor its steps go down from (`to`).
+func _cross_stairs_side(world: WorldMap, before: Vector2, from: Dictionary, to: Dictionary) -> void:
+	if to.is_empty() and from["open"] and from["lower"] and from["high"] > StairShapes.LOW:
+		_step_down(before, maxi(roundi(from["high"] * Rules.FLOOR_DROP), 1), func(spot: Vector2) -> bool:
+			return world.stairs_at(spot).is_empty() and world.has_room(spot, true))
+	elif from.is_empty() and to["open"] and not to["lower"] and 1.0 - to["high"] > StairShapes.LOW:
+		_step_down(before, maxi(roundi((1.0 - to["high"]) * Rules.FLOOR_DROP), 1), func(spot: Vector2) -> bool:
+			return not world.stairs_at(spot).is_empty() and world.has_room(spot))
+
+
+## Stepped off an edge `drop` high (a hill's, or the side of a staircase): down beside it, on
+## the nearest spot that is `free`, with a stagger (Rules.fall_time()); back up if there is none.
+## (The same on the server and in the client's prediction.)
+func _step_down(before: Vector2, drop: int, free: Callable) -> void:
 	var way := (position - before).normalized()
 	var reach := Rules.PLAYER_RADIUS * Rules.CELL_SIZE
 	for distance: float in [reach + 1.0, reach + 4.0, reach + 8.0, reach + 12.0]:
 		for turn: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]:
 			var spot := position + way.rotated(turn) * distance
-			if world.hill_at(spot, true) < 0 and world.has_room(spot, true):
+			if free.call(spot):
 				position = spot
 				if multiplayer.is_server():
 					SoundBoard.event_from(self, "attack_blocked", position) # a thud
 					if can_move() and _attack_time < 0.0:
-						start_action("land", Rules.fall_time(role, Rules.HILL_DROP), Callable())
+						start_action("land", Rules.fall_time(role, drop), Callable())
 				return
 	position = before
-
 
 
 ## Crossing the middle of a staircase takes the character to the other level, to
@@ -1153,12 +1168,16 @@ func _is_in_somebody() -> bool:
 		return c != self and c.collision_layer != 0 and c.position.distance_to(position) < Rules.PLAYER_RADIUS * Rules.CELL_SIZE * 2.0)
 
 
-## The edge of a hill stops one on the ground, not on the hill (or its ramp).
+## The edge of a hill stops one on the ground, not on the hill (or its ramp); so do the sides of
+## stairs without railings, and those of the hole they make in the floor above stop one in it.
 func _watch_hills() -> void:
 	if ghost:
 		return
 	var world := _world_map()
 	set_collision_mask_value(WorldMap.CLIFF_LAYER, world != null and not world.hills.is_empty() and world.hill_at(position, true) < 0)
+	var on_stairs := world != null and not world.stairs_at(position).is_empty()
+	set_collision_mask_value(WorldMap.STAIR_FOOT_LAYER, world != null and not on_stairs)
+	set_collision_mask_value(WorldMap.STAIR_RIM_LAYER, on_stairs)
 
 
 func _world_map() -> WorldMap:

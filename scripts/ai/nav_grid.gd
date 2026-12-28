@@ -370,7 +370,7 @@ func _find(from: Vector2, to: Vector2, as_cat: bool, to_follow: bool) -> PackedV
 	var here: Rect2i = MapGenerator.level_at(start)["area"]
 	var there: Rect2i = MapGenerator.level_at(goal)["area"]
 	if here != there:
-		var stairs := _stairs_toward(here, there)
+		var stairs := _stairs_toward(here, there, from, to)
 		if stairs.x < 0:
 			return PackedVector2Array()
 		goal = stairs
@@ -453,17 +453,25 @@ static func length_of(points: PackedVector2Array) -> float:
 
 ## The first cell past the middle of a staircase on level `here` toward level
 ## `there` (through the ground floor if both are upper or lower levels): reaching
-## it takes the character over. (-1, -1) if none.
-func _stairs_toward(here: Rect2i, there: Rect2i) -> Vector2i:
-	var fallback := Vector2i(-1, -1)
+## it takes the character over. Of several the one that is least of a detour between `from` and
+## `to`, as the crow flies. (-1, -1) if none.
+func _stairs_toward(here: Rect2i, there: Rect2i, from: Vector2, to: Vector2) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var least := INF
+	var target := MapGenerator.logical_position(to)
+	var start := MapGenerator.logical_position(from)
 	for stairs: Dictionary in MapGenerator.staircases:
 		var shape: Dictionary = stairs["shape"]
-		if stairs["a_area"] == here:
-			if stairs["b_area"] == there:
-				return shape["half_b"][0]
-		elif stairs["b_area"] == here:
-			return shape["half_a"][0] + stairs["offset"] # back down (or up) to the ground floor
-	return fallback
+		var up: bool = stairs["a_area"] == here and stairs["b_area"] == there
+		if not up and stairs["b_area"] != here: # (else back down, or up, to the ground floor)
+			continue
+		var on: Vector2 = stairs["mouth_a" if up else "mouth_b"]
+		var off: Vector2 = stairs["mouth_b" if up else "mouth_a"]
+		var way := start.distance_to(on) + off.distance_to(target)
+		if way < least:
+			least = way
+			best = shape["half_b" if up else "half_a"][int(shape.get("width", 2)) / 2] + (Vector2i.ZERO if up else stairs["offset"])
+	return best
 
 
 ## The nearest cell to `cell` that is not solid on `grid` (searching outward a

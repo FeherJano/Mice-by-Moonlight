@@ -1862,6 +1862,7 @@ func _stairs(cells: Array, along: Vector2i, building: Rect2i, c: MapCanvas) -> D
 			continue
 		if not building.grow(-1).has_point(cell) and c.get_kind(cell) in [WallKind.BRICK, WallKind.LOG_WALL]:
 			shape["outline"].append(cell)
+	shape["open"] = building.has_area() and posmod(hash(first), 2) == 0 # (every other one has no railing)
 	shape["material"] = "log" if building.has_area() and c.get_kind(building.position) == WallKind.LOG_WALL else "wood"
 	return shape
 

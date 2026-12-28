@@ -43,6 +43,10 @@ void vertex() {
 }
 "
 
+## Things one can't walk through but sees past badly, like through a curtain: sides of meat
+## hanging side by side (the first part of their looks' names).
+const SCREENS := ["meat_rail"]
+const SCREEN_DEPTH := 20.0 ## Pixels: how thick such a row counts.
 ## The colours of the washing.
 const CLOTHS := [Color(0.96, 0.95, 0.9), Color(0.62, 0.76, 0.92), Color(0.93, 0.62, 0.58), Color(0.95, 0.86, 0.55), Color(0.72, 0.86, 0.68)]
 ## How far behind such a wall anything shows (pixels), and where the scraps get fewer.
@@ -102,6 +106,20 @@ func add(segment: Dictionary, draws: Array, tall: int) -> void:
 		return
 	for rect in MapBlocks.rects(segment["blocks"]):
 		_add_shape(rect, tall, walls.size() - 1)
+
+
+static func is_screen(look: String) -> bool:
+	return SCREENS.any(func(start: String) -> bool: return look.begins_with(start))
+
+
+## Adds a row of such things: a box ([centre, axis, half size], along the map's axes).
+func add_screen(box: Array, tall: int) -> void:
+	walls.append([])
+	var half: Vector2 = box[2]
+	half.y = minf(half.y, SCREEN_DEPTH / 2.0)
+	if absf((box[1] as Vector2).y) > 0.5:
+		half = Vector2(half.y, half.x)
+	_add_shape(Rect2(box[0] - half, half * 2.0), tall, walls.size() - 1)
 
 
 ## Adds the bush cell `cell` of a map painted in cells; those side by side are one bush.
@@ -415,6 +433,14 @@ func open_share(origin: Vector2, target: Vector2, half_wide: float, height: int)
 			if far <= zone.x or far < zone.y and _openness(origin + direction * far) < OPEN[_band(far - zone.x)]:
 				shown += 1
 	return shown / 25.0
+
+
+## True if no soft wall at least `height` high stands between the two points.
+func is_clear(origin: Vector2, target: Vector2, height: int) -> bool:
+	var way := origin.direction_to(target)
+	var distance := origin.distance_to(target)
+	return not _shapes_in(Rect2(origin, Vector2.ZERO).expand(target).grow(1.0), origin, height).any(func(k: int) -> bool:
+		return _crossing(k, origin, way).x < distance)
 
 
 static func _band(behind: float) -> int:
