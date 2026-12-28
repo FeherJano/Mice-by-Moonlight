@@ -34,7 +34,7 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - Kerüljük a csápos, entitásszerű díszeket. A vér, a tócsa és a kábel tompa és ritka legyen.
 - Semmi ne legyen véletlen zaj: a foltok nagyok és kevesek, a repedés 16 csempéből 1-2.
 - Ránézésre látszódjon, mi micsoda. A használható tárgy ne olvadjon a háttérbe, a csak dísz ne nézzen ki használhatónak (a dísz szekrény másmilyen, mint a bebújós).
-- A pálya széle soha nem puszta fekete: minden kidolgozott stílusnak saját fala van perspektívában, ami fölfelé sötétbe vész (kertváros: tégla, farm: deszka). Ahol nem egyenes fal illik oda, ott külön álló dolgok legyenek több távolságban, hogy mélysége legyen (erdő: `EdgeWoods`). A minta ne hasonlítson olyasmire, amin a játékban át lehet menni.
+- A pálya széle soha nem puszta fekete: minden kidolgozott stílusnak saját fala van perspektívában, ami fölfelé sötétbe vész (kertváros: tégla, farm: deszka). Ahol nem egyenes fal illik oda, ott külön álló dolgok legyenek több távolságban, hogy mélysége legyen (erdő: `EdgeWoods`). Dőlő álló lap csak hengeres dologhoz jó (fatörzs); aminek talpa és teste van (bokor, szikla, fenyőlomb), azt felülnézeti szeletekből kell rakni (`EdgeWoods.PILES`), különben kifordul a helyéről. A minta ne hasonlítson olyasmire, amin a játékban át lehet menni.
 
 ## Beltér
 

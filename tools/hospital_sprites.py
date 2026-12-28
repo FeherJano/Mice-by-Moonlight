@@ -1016,14 +1016,16 @@ def edge_suburb(x, y):
 WOOD = (48, 96)
 
 
-def _trunk(seed, thick, tone, bend=0.0, moss=0.62, needles=0, white=False, forks=0):
-    """A tree, its foot in row 0: roots, bark, moss on one side, broken branches, needles higher up."""
+def _trunk(seed, thick, tone, bend=0.0, moss=0.62, white=False, forks=0):
+    """A tree, its foot in row 0: roots, bark, moss on one side, broken branches."""
     def at(x, y):
         mid = 24 + bend * (y / 96.0) ** 1.5 * 14 + (_n(seed * 50, y, 340, 26) - 0.5) * 5
         half = thick * (1.0 - y / 300.0) / 2 + max(0.0, 12 - y) ** 1.5 * 0.13
         if y < 9:                                                              # roots
             half += 2.2 * (_n(x, 0, 341 + seed, 3) - 0.4)
         a = (x + 0.5 - mid) / max(half, 0.5)
+        if y < 5 * a * a and abs(a) < 1:                                       # (it is round, and so is its foot)
+            return None
         if -1 <= a < 1:
             v = 1.14 - 0.52 * abs(a + 0.3) - (0.25 if a > 0.7 else 0)
             v *= 0.74 if _n(x * 3 + seed * 31, y * 0.45, 342, 4) > 0.58 else 1.0
@@ -1040,51 +1042,45 @@ def _trunk(seed, thick, tone, bend=0.0, moss=0.62, needles=0, white=False, forks
             out = abs(x + 0.5 - mid) - half
             if side == (1 if (k + seed) % 2 else -1) and 0 <= out < long and abs(y - root - out * 0.75) < 1.7 - out / long:
                 return tuple(t * 0.8 for t in tone)
-        if needles:
-            tier = (y - 40) % 15
-            if y > 40 and abs(x + 0.5 - mid) < needles * (1.05 - tier / 17.0) * (0.7 + 0.5 * _n(x, y, 348 + seed, 4)):
-                v = 0.6 + 0.5 * _hash(x // 2, y // 2, 349) + (0.25 if tier < 3 else 0)
-                return (26 * v, 52 * v, 38 * v)
         return None
     return at
 
 
-def _fir(x, y):
-    """A young fir among them, down to the ground."""
-    tier, wide = y % 13, 19 * (1 - y / 74.0)
-    if y >= 74 or abs(x + 0.5 - 24) > (wide + 3) * (1.1 - tier / 18.0) * (0.72 + 0.4 * _n(x, y, 350, 3)):
-        return None
-    v = 0.62 + 0.45 * _hash(x // 2, y // 2, 351) + (0.3 if tier < 3 else 0) - (0.2 if x > 27 else 0)
-    return (34 * v, 74 * v, 50 * v)
+# Things that are no pillars are piles of flat slices, each seen straight from above (EdgeWoods.PILES): so they
+# have a body, and never turn. A slice lies in the first 48 rows of its column.
 
-
-def _thorns(seed, wide, high):
+def _slice(seed, tone, rough, spikes=0, fleck=None, grain=0.4):
+    """One slice: a round patch with a rough or a spiky rim, light from the top left, dark at the rim."""
     def at(x, y):
-        a = (x + 0.5 - 24) / wide
-        if abs(a) >= 1 or y > high * (1 - a * a) ** 0.5 * (0.7 + 0.5 * _n(x, 3, 352 + seed, 6)):
+        if y >= 48:
             return None
-        v = 0.55 + 0.4 * _hash(x // 2, y // 2, 353 + seed) + y / high * 0.4 - (0.15 if a > 0.4 else 0)
-        if _hash(x // 2, y // 2, 354 + seed) > 0.985:
-            return (128, 40, 44)                                               # berries
-        return (38 * v, 70 * v, 40 * v)
+        u, v = x + 0.5 - 24, y + 0.5 - 24
+        far, turn = math.hypot(u, v), math.atan2(v, u) / math.tau + 0.5
+        if spikes:
+            tip = abs((turn * spikes + _hash(int(turn * spikes), seed, 350) * 0.3) % 1.0 - 0.5) * 2
+            rim = 22 * (0.98 - 0.42 * tip)
+        else:
+            k = turn * 12
+            i, w = int(k), k - int(k)
+            w = w * w * (3 - 2 * w)
+            rim = 21 * (1 - rough * (_hash(i % 12, seed, 351) * (1 - w) + _hash((i + 1) % 12, seed, 351) * w))
+        if far > rim:
+            return None
+        if fleck and _hash(x // 2, y // 2, 352 + seed) > 0.988 and far < rim - 3:
+            return fleck
+        light = 0.86 + grain * (_hash(x // 2, y // 2, 353 + seed) - 0.5) - (u + v) * 0.008 - (0.32 if far > rim - 1.6 else 0)
+        if spikes:
+            light += 0.14 * (1 if int(turn * spikes * 2) % 2 else -1)
+        return tuple(c * light for c in tone)
     return at
-
-
-def _boulder(x, y):
-    a = (x + 0.5 - 24) / 19
-    top = 19 * (1 - abs(a) ** 2.6) ** 0.6 * (0.85 + 0.25 * _n(x, 5, 355, 9)) if abs(a) < 1 else -1
-    if y > top:
-        return None
-    if y > top - 4 + 5 * (_n(x, y, 356, 6) - 0.5):
-        return (60, 84, 48)
-    v = 66 + y * 2.2 - a * 14 + (_n(x, y, 357, 5) - 0.5) * 24
-    return (v, v + 1, v + 6)
 
 
 _BARK = (104, 76, 54)
-WOODS = [_trunk(1, 13, _BARK, 0.0, needles=17), _trunk(2, 12, (96, 74, 58), 0.4, needles=15), _trunk(3, 8, (92, 66, 50), -0.2, needles=13, moss=0.7),
-         _trunk(4, 8, (196, 190, 176), 0.3, white=True, forks=2), _trunk(5, 17, (92, 80, 66), -0.25, moss=0.5, forks=3), _fir, _thorns(0, 15, 17), _thorns(4, 21, 14), _boulder,
-         _trunk(6, 9, (92, 88, 86), 0.5, moss=0.8, forks=4)]
+WOODS = [_trunk(1, 13, _BARK), _trunk(2, 12, (96, 74, 58), 0.4), _trunk(3, 8, (92, 66, 50), -0.2, moss=0.7),
+         _trunk(4, 8, (196, 190, 176), 0.3, white=True, forks=2), _trunk(5, 17, (92, 80, 66), -0.25, moss=0.5, forks=3),
+         _trunk(6, 9, (92, 88, 86), 0.5, moss=0.8, forks=4),
+         _slice(1, (38, 82, 56), 0, spikes=13), _slice(2, (34, 74, 52), 0, spikes=11), _slice(3, (44, 78, 44), 0.3, fleck=(136, 44, 46)), _slice(4, (50, 76, 40), 0.38),
+         _slice(5, (84, 86, 92), 0.3, grain=0.16), _slice(6, (60, 82, 50), 0.34, grain=0.3)]
 
 
 def woods():
@@ -1096,8 +1092,10 @@ def woods():
             for x in range(1, w - 1):
                 c = make(x, y)
                 if c is not None:
-                    dim = 0.6 if y < 3 else 1.0
+                    dim = 0.6 if y < 3 and k < 6 else 1.0
                     out[y, k * w + x] = [int(max(0, min(255, v * dim))) for v in c] + [255]
+        if k >= 6:
+            continue
         block = out[:, k * w:(k + 1) * w]                                      # a dark outline, so that one stands out from the next
         solid = block[..., 3] > 0
         near = np.zeros_like(solid)
