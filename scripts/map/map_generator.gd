@@ -43,6 +43,8 @@ static var building := ""
 ## The style of an outdoor map (a key of StyleTheme.STYLES), "" for the suburb and the presets: it
 ## decides how everything looks likewise.
 static var style := ""
+## The theme that built the map (a MapType), -1 for one from the editor: it decides what surrounds it (MapEdge).
+static var theme_type := -1
 ## The floors of an indoor map and what is painted on the ground of a styled one, the later over
 ## the earlier: {rect: Rect2i (cells), kind: a picture in sprites/ground/, inside: true if it
 ## lies in a house of an outdoor map}, and lines painted on them: [Rect2 (pixels), Color].
@@ -75,6 +77,7 @@ static var _floors_known := -1
 static func _clear_building() -> void:
 	building = ""
 	style = ""
+	theme_type = -1
 	floors = []
 	floor_marks = []
 	decor = []
@@ -351,6 +354,7 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	_clear_building()
 	building = preset.get("building", "")
 	style = preset.get("style", "")
+	theme_type = map_type
 	var size := MapLayouts.size_in_tiles(preset) * int(preset.get("side", MapLayouts.TILE_SIZE))
 	width = size.x
 	height = size.y

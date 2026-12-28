@@ -42,7 +42,7 @@ A véletlen pályák többsége nem téglalap (`MapShape`, `map_shape.gd`): a be
 
 - **Kertváros, erdő, farm:** fél tile-os (20 cellás) rácson vágja ki a pályatípus (`MapTheme.cut_out()`), miután tudja, mi hol lesz: az utcák teljes szélességükben maradnak, a farm udvara és a tó sosem vágódik el, az ösvények megkerülik a sarkokat (`MapShape.way()`). A maradékot `MapShape.parts()` osztja téglalapokra, ezeket tölti fel a típus.
 - **Havas falu, roncstelep és a többi stílus, beltér, raktár:** tile-okból épül (`MapShape.rows()`), a hiányzó tile a sorokban `.`.
-- Ami kimarad, az `MapGenerator.outside`: tömör, oda semmi nem kerül, a szélén kint sziklafal, bent az épület fala áll. Kapu a belső éleken is lehet.
+- Ami kimarad, az `MapGenerator.outside`: tömör, oda semmi nem kerül, a szélén a pálya fala áll (`MapEdge`). Kapu a belső éleken is lehet.
 - Teszt: `map_shape`.
 
 ## Támasz

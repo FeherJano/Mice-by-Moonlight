@@ -34,7 +34,7 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - Kerüljük a csápos, entitásszerű díszeket. A vér, a tócsa és a kábel tompa és ritka legyen.
 - Semmi ne legyen véletlen zaj: a foltok nagyok és kevesek, a repedés 16 csempéből 1-2.
 - Ránézésre látszódjon, mi micsoda. A használható tárgy ne olvadjon a háttérbe, a csak dísz ne nézzen ki használhatónak (a dísz szekrény másmilyen, mint a bebújós).
-- A pálya széle soha nem puszta fekete: kint sziklafal, bent az épület fala perspektívában, ami fölfelé sötétbe vész.
+- A pálya széle soha nem puszta fekete: minden kidolgozott stílusnak saját fala van perspektívában, ami fölfelé sötétbe vész (kertváros: tégla, farm: deszka). Ahol nem egyenes fal illik oda, ott külön álló dolgok legyenek több távolságban, hogy mélysége legyen (erdő: `EdgeWoods`). A minta ne hasonlítson olyasmire, amin a játékban át lehet menni.
 
 ## Beltér
 
@@ -42,11 +42,12 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - Sorrend: minden fal, ajtók és ablakok, lépcső, berendezés, folyosók, táblák, végül generátor, láda, kampó. Így semmi nem áll ajtóban.
 - A folyosó is játéktér: ágy, törmelék, széksor akadálynak, néhol raklapos torlasz. Ferde tárgynál az egyik vég a falhoz ér, a másiknál marad legalább 3 cella.
 - Udvar vagy szabad ég: `mark_outdoor()`, saját padló a kapu alatt is.
-- A külső fal BORDER, így a `MapEdge` rajzolja. Az új épület képe: `edges/<épület>.png`, 384x96, 128 pixelenként egy szakasz, ablak nem lóghat át szakaszhatáron.
+- A külső fal BORDER, így a `MapEdge` rajzolja. Az új fal képe (`edge_*` a `tools/hospital_sprites.py`-ban): `edges/<név>.png`, 384x96, 128 pixelenként egy szakasz, ablak nem lóghat át szakaszhatáron.
 - Hosszú falminta (pl. 160 pixel) kell, mert a 16 pixeles ismétlődés szőnyegmintának látszik.
 
 ## Kültér
 
+- A pálya széle: `MapEdge.OUTDOORS`-ba egy sor (téma -> falkép).
 - Az utak és ösvények adják a szerkezetet, a telkek ezek mellé kerülnek. Az úton is legyen akadály (autó, kocsi, rönk).
 - Mindig maradjon fedett rész is, és egy nagy épület, amiben több kijárat van.
 - A domb 2 magas, tetején legyen értelme felmenni (generátor, kampó vagy láda).

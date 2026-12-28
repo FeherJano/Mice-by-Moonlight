@@ -109,7 +109,8 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `load_tick.gd` | életjel a töltőképernyőnek hosszú munka közben |
 | `map_blocks.gd` | sziklák, tavak, bokrok kis négyzetes blokkokból |
 | `map_canvas.gd` | rajzoló segédfüggvények, ASCII stampek, vault javítás, összefüggőség |
-| `map_edge.gd` | a sziklafal a pálya szélén, beltéren az épület külső fala (shader) |
+| `edge_woods.gd` | az erdő széle: külön álló fák több távolságban (shader) |
+| `map_edge.gd` | a pálya széle: perspektivikus fal stílusonként, a ki nem dolgozottaknál sziklafal (shader) |
 | `map_file.gd` | egy teljes pálya adatként: mentés, betöltés, felépítés |
 | `map_generator.gd` | belépési pont: seed + pályatípus -> grid, a pálya mérete, spawn pontok |
 | `map_ground.gd` | a csupasz talaj kint: fű, avar, föld keverve (shader) |

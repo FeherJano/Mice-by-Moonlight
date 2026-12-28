@@ -71,7 +71,7 @@ static func capture(grid: PackedByteArray) -> Dictionary:
 		"stairs": stairs, "levels": MapGenerator.levels.duplicate(true), "tile_shades": MapGenerator.tile_shades.duplicate(),
 		"ground_colors": MapGenerator.ground_colors.duplicate(), "surfaces": MapGenerator.surfaces.duplicate(true),
 		"building": MapGenerator.building, "floors": MapGenerator.floors.duplicate(true), "floor_marks": MapGenerator.floor_marks.duplicate(true),
-		"style": MapGenerator.style, "decor": MapGenerator.decor.duplicate(true),
+		"style": MapGenerator.style, "theme_type": MapGenerator.theme_type, "decor": MapGenerator.decor.duplicate(true),
 		"flats": MapGenerator.flats.duplicate(true), "coats": MapGenerator.coats.duplicate(true),
 		"wall_looks": MapGenerator.wall_looks.duplicate(true)}
 
@@ -119,6 +119,7 @@ static func use(data: Dictionary) -> void:
 		MapGenerator.floors = data["floors"].duplicate(true)
 		MapGenerator.floor_marks = data["floor_marks"].duplicate(true)
 	MapGenerator.style = data.get("style", "")
+	MapGenerator.theme_type = data.get("theme_type", -1)
 	MapGenerator.decor = data.get("decor", []).duplicate(true)
 	MapGenerator.flats = data.get("flats", []).duplicate(true)
 	MapGenerator.coats = data.get("coats", []).duplicate(true)

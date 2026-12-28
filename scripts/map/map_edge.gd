@@ -1,16 +1,23 @@
 class_name MapEdge
 extends Node2D
-## (Of an indoor map: the building's outer wall as one sees it from inside and a little from above, in
-## perspective: foreshortened, its uprights leaning away from the middle of the screen. What is on it:
-## assets/sprites/edges/; round its yards the wall from outside. Higher up it is lost in the dark.)
-## The edge of the playable area: a sheer cliff all around it, rising in ledges that get
-## darker and darker until they are lost in the black. Nothing gets over it.
+## The edge of the playable area. Nothing gets over it.
+##
+## A wall as one sees it from inside and a little from above, in perspective: foreshortened, its uprights
+## leaning away from the middle of the screen, higher up lost in the dark. What is on it: assets/sprites/edges/.
+## Indoor maps have their building's outer wall (round the yards the wall from outside), the suburb, the forest
+## and the farm one of their own (OUTDOORS), their basements that of a cellar. Around the forest there is no wall:
+## the ground goes on into the dark, and on it stand trees, nearer and further off (EdgeWoods).
+##
+## The other outdoor styles, the tutorial and maps from the editor: a sheer cliff, rising in ledges that get
+## darker and darker until they are lost in the black.
 ##
 ## It covers the BORDER cells next to the ground (and what lies beyond the map), DEPTH cells
 ## deep. How far each cell is from the ground goes to the shader as a small picture; the
 ## shader makes the rock from it. The fog lets one see into it as deep as it goes
 ## (FogOfWar._into_edge()), and the camera shows it (PlayerCharacter._fit_camera()).
 
+## The walls (sprites/edges/) around the outdoor maps, by the theme that builds them.
+const OUTDOORS := {MapGenerator.MapType.NEIGHBORHOOD: "suburb", MapGenerator.MapType.WOODLAND: "woods", MapGenerator.MapType.FARM: "farm"}
 const DEPTH := 8 ## Cells until all is black.
 const WALL_CELLS := 6 ## Of a building: so far up one sees its outer wall.
 const MARGIN := DEPTH + 1 ## Cells around the map that belong to it, too.
@@ -22,7 +29,8 @@ uniform vec2 cells;
 uniform float depth;
 uniform float margin;
 uniform vec3 rock = vec3(0.36, 0.37, 0.41);
-uniform bool building = false;
+uniform bool walled = false; // else a cliff
+uniform bool woods = false; // no wall under the open sky, but the ground of a wood
 // How far the ground is, straight on: from the right, from below, from the left, from above (cells, 0:
 // not that way), or for the cells beyond a corner (128 + across, down). Its last bit but one: under the open sky.
 uniform sampler2D ways : filter_nearest, repeat_disable;
@@ -80,10 +88,18 @@ void fragment() {
 	if (ring == 0.0) {
 		discard; // ground
 	}
-	if (building) {
+	if (walled) {
 		vec2 inside = mod(at, CELL);
 		ivec4 near = ivec4(texelFetch(ways, ivec2(at / CELL), 0) * 255.0 + 0.5);
 		bool open_sky = (near.x & 64) != 0;
+		if (woods && (open_sky || near == ivec4(0))) {
+			float far = distance_at(at) - 0.5;
+			float leaves = floor(noise(at / 7.0) * 4.0) / 4.0;
+			vec3 soil = mix(vec3(0.07, 0.10, 0.075), vec3(0.15, 0.10, 0.06), step(0.5, leaves)) * (0.7 + 0.5 * hash(floor(at / 2.0)));
+			float left = 1.0 - smoothstep(0.0, 6.5, far);
+			left = clamp(floor(left * 14.0 + 0.5 + (hash(floor(at / 2.0) + 3.0) - 0.5) * 0.8) / 14.0, 0.0, 1.0);
+			COLOR = vec4(mix(vec3(0.02, 0.02, 0.04), soil, left), 1.0);
+		} else {
 		vec2 off = vec2(0.0); // from the wall's foot: across, down
 		vec2 foot = at;
 		bool sideways = false; // the wall is on the left or the right of the room
@@ -182,6 +198,7 @@ void fragment() {
 			color = mix(dark, color * floor(light * 16.0 + 0.5) / 16.0, left);
 		}
 		COLOR = vec4(color, 1.0);
+		}
 	} else {
 	float d = distance_at(at) - 0.5;
 	float here = ledge(at);
@@ -231,18 +248,26 @@ func setup(world: WorldMap) -> void:
 	rock.set_shader_parameter("cells", _size)
 	rock.set_shader_parameter("depth", float(DEPTH))
 	rock.set_shader_parameter("margin", float(MARGIN))
-	rock.set_shader_parameter("building", MapGenerator.building != "")
+	var outdoors: String = OUTDOORS.get(MapGenerator.theme_type, "")
+	var walled := MapGenerator.building != "" or outdoors != ""
+	rock.set_shader_parameter("walled", walled)
 	if MapGenerator.style != "":
 		rock.set_shader_parameter("rock", StyleTheme.STYLES[MapGenerator.style]["cliff"])
-	if MapGenerator.building != "":
+	if walled:
 		var ways := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 		ways.set_data(size.x, size.y, false, Image.FORMAT_RGBA8, _ways(world, size, picture.get_data()))
 		rock.set_shader_parameter("ways", ImageTexture.create_from_image(ways))
 		var runs := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBAF)
 		runs.set_data(size.x, size.y, false, Image.FORMAT_RGBAF, _runs(size, picture.get_data()).to_byte_array())
 		rock.set_shader_parameter("runs", ImageTexture.create_from_image(runs))
-		rock.set_shader_parameter("wall", SpriteBank.texture("edges/%s.png" % MapGenerator.building))
-		rock.set_shader_parameter("yard", SpriteBank.texture("edges/yard.png"))
+		rock.set_shader_parameter("wall", SpriteBank.texture("edges/%s.png" % (MapGenerator.building if outdoors == "" else "cellar")))
+		rock.set_shader_parameter("woods", outdoors == "woods")
+		if outdoors == "woods":
+			var woods := EdgeWoods.new()
+			add_child(woods)
+			woods.setup(world, rock.get_shader_parameter("distances"), picture.get_data(), size)
+		else:
+			rock.set_shader_parameter("yard", SpriteBank.texture("edges/%s.png" % (outdoors if outdoors != "" else "yard")))
 	material = rock
 	queue_redraw()
 
@@ -345,7 +370,9 @@ static func _ways(world: WorldMap, size: Vector2i, distances: PackedByteArray) -
 					found = MapCanvas.DIRECTIONS[k] * straight[k]
 			if found == Vector2i.ZERO:
 				continue
-			var open_sky := 0 if world.is_indoor(Vector2i(x, y) + found - Vector2i.ONE * MARGIN) else 64
+			var ground := Vector2i(x, y) + found - Vector2i.ONE * MARGIN
+			var below := ground.x >= MapGenerator.ground_size.x # (a basement, behind its own walls)
+			var open_sky := 0 if below or world.is_indoor(ground) else 64
 			if found.x != 0 and found.y != 0:
 				data[i * 4] = 128 | open_sky | absi(found.x) | (16 if found.x < 0 else 0) | (32 if found.y < 0 else 0)
 				data[i * 4 + 1] = absi(found.y)

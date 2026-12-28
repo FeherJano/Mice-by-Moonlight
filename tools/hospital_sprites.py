@@ -981,7 +981,186 @@ def edge_yard(x, y):
     return _bricks(x, y, (92, 58, 50), (50, 46, 44), 16, 8, 298)
 
 
-EDGES = {"hospital": edge_hospital, "warehouse": edge_warehouse, "laboratory": edge_laboratory, "garage": edge_garage, "apartments": edge_apartments,
+def edge_suburb(x, y):
+    """The high brick wall around the estate: pillars, ivy, old posters, a rusty iron gate for the carts."""
+    bay, u = x // 128, x % 128
+    pillar = u % 64 < 10
+    if y < 9:                                                                  # its footing of concrete
+        v = 78 + (_n(x, y, 300, 9) - 0.5) * 26 - (24 if y == 8 else 0)
+        return (v, v, v - 2)
+    ivy = _n(x, y, 301, 13) * 0.6 + _n(x, y, 302, 5) * 0.4 + (0.1 if _n(x, 0, 303, 26) > 0.55 else -0.1)
+    if ivy > 0.62:
+        v = _hash(x // 2, y // 2, 304) * 34
+        return (26 + v * 0.7, 48 + v, 26 + v * 0.5)
+    if bay == 1 and 14 <= u < 60 and y < 78:                                   # the gate, shut for good
+        if u in (14, 15, 58, 59) or y >= 75 or u in (36, 37):
+            return (44, 40, 40)
+        rust = (_n(x, y, 305, 7) - 0.5) * 40
+        rib = u % 5 == 0 or y in (30, 31, 54, 55)
+        return (62 + rust, 52 + rust * 0.5, 48 + rust * 0.3) if rib else (84 + rust, 66 + rust * 0.5, 56 + rust * 0.3)
+    for at, low, tone, seed in ((212, 24, (176, 164, 132), 306), (104, 30, (150, 146, 140), 307)):
+        a, b = x - at, y - low
+        if 0 <= a < 15 and 0 <= b < 20 and not (a + 20 - b < 5 + bay * 2) and _n(x, y, seed, 4) < 0.86:     # a mouse is missing
+            if 4 <= a < 11 and 8 <= b < 15:
+                return (70, 62, 58)
+            return tuple(t * (0.55 if b in (3, 5) and 2 <= a < 13 else 1.0) for t in tone)
+    c = _bricks(x, y, (112, 66, 54), (62, 54, 50), 16, 8, 308)
+    if pillar:
+        c = _bricks(x + 3, y, (128, 80, 64), (70, 60, 54), 10, 8, 309)
+        return tuple(t * (1.12 if u % 64 < 2 else 0.62 if u % 64 == 9 else 1.0) for t in c)
+    return tuple(t * (0.7 if u % 64 < 13 else 1.0) * (0.86 if _n(x, y, 310, 20) > 0.62 else 1.0) for t in c)
+
+
+# --- The wood around the forest (EdgeWoods) ------------------------------------------------------------------------------------------------
+
+WOOD = (48, 96)
+
+
+def _trunk(seed, thick, tone, bend=0.0, moss=0.62, needles=0, white=False, forks=0):
+    """A tree, its foot in row 0: roots, bark, moss on one side, broken branches, needles higher up."""
+    def at(x, y):
+        mid = 24 + bend * (y / 96.0) ** 1.5 * 14 + (_n(seed * 50, y, 340, 26) - 0.5) * 5
+        half = thick * (1.0 - y / 300.0) / 2 + max(0.0, 12 - y) ** 1.5 * 0.13
+        if y < 9:                                                              # roots
+            half += 2.2 * (_n(x, 0, 341 + seed, 3) - 0.4)
+        a = (x + 0.5 - mid) / max(half, 0.5)
+        if -1 <= a < 1:
+            v = 1.14 - 0.52 * abs(a + 0.3) - (0.25 if a > 0.7 else 0)
+            v *= 0.74 if _n(x * 3 + seed * 31, y * 0.45, 342, 4) > 0.58 else 1.0
+            if white:
+                v = 1.05 - 0.3 * abs(a + 0.3)
+                if _n(x, y * 2.4, 343 + seed, 5) > 0.72 or y < 8 and _hash(x, y, 344) > 0.4:
+                    return (46, 42, 40)
+            elif a < 0.15 and _n(x, y, 345 + seed, 9) + max(0, 20 - y) * 0.012 > moss:
+                return tuple(t * v for t in (66, 92, 48))
+            return tuple(t * v for t in tone)
+        side = 1 if a > 0 else -1
+        for k in range(forks):                                                 # bare branches
+            root, long = 34 + k * 15 + int(_hash(seed, k, 346) * 8), 9 + _hash(seed, k, 347) * 9
+            out = abs(x + 0.5 - mid) - half
+            if side == (1 if (k + seed) % 2 else -1) and 0 <= out < long and abs(y - root - out * 0.75) < 1.7 - out / long:
+                return tuple(t * 0.8 for t in tone)
+        if needles:
+            tier = (y - 40) % 15
+            if y > 40 and abs(x + 0.5 - mid) < needles * (1.05 - tier / 17.0) * (0.7 + 0.5 * _n(x, y, 348 + seed, 4)):
+                v = 0.6 + 0.5 * _hash(x // 2, y // 2, 349) + (0.25 if tier < 3 else 0)
+                return (26 * v, 52 * v, 38 * v)
+        return None
+    return at
+
+
+def _fir(x, y):
+    """A young fir among them, down to the ground."""
+    tier, wide = y % 13, 19 * (1 - y / 74.0)
+    if y >= 74 or abs(x + 0.5 - 24) > (wide + 3) * (1.1 - tier / 18.0) * (0.72 + 0.4 * _n(x, y, 350, 3)):
+        return None
+    v = 0.62 + 0.45 * _hash(x // 2, y // 2, 351) + (0.3 if tier < 3 else 0) - (0.2 if x > 27 else 0)
+    return (34 * v, 74 * v, 50 * v)
+
+
+def _thorns(seed, wide, high):
+    def at(x, y):
+        a = (x + 0.5 - 24) / wide
+        if abs(a) >= 1 or y > high * (1 - a * a) ** 0.5 * (0.7 + 0.5 * _n(x, 3, 352 + seed, 6)):
+            return None
+        v = 0.55 + 0.4 * _hash(x // 2, y // 2, 353 + seed) + y / high * 0.4 - (0.15 if a > 0.4 else 0)
+        if _hash(x // 2, y // 2, 354 + seed) > 0.985:
+            return (128, 40, 44)                                               # berries
+        return (38 * v, 70 * v, 40 * v)
+    return at
+
+
+def _boulder(x, y):
+    a = (x + 0.5 - 24) / 19
+    top = 19 * (1 - abs(a) ** 2.6) ** 0.6 * (0.85 + 0.25 * _n(x, 5, 355, 9)) if abs(a) < 1 else -1
+    if y > top:
+        return None
+    if y > top - 4 + 5 * (_n(x, y, 356, 6) - 0.5):
+        return (60, 84, 48)
+    v = 66 + y * 2.2 - a * 14 + (_n(x, y, 357, 5) - 0.5) * 24
+    return (v, v + 1, v + 6)
+
+
+_BARK = (104, 76, 54)
+WOODS = [_trunk(1, 13, _BARK, 0.0, needles=17), _trunk(2, 12, (96, 74, 58), 0.4, needles=15), _trunk(3, 8, (92, 66, 50), -0.2, needles=13, moss=0.7),
+         _trunk(4, 8, (196, 190, 176), 0.3, white=True, forks=2), _trunk(5, 17, (92, 80, 66), -0.25, moss=0.5, forks=3), _fir, _thorns(0, 15, 17), _thorns(4, 21, 14), _boulder,
+         _trunk(6, 9, (92, 88, 86), 0.5, moss=0.8, forks=4)]
+
+
+def woods():
+    """All that stands there, side by side, the feet at the top as in the walls."""
+    w, h = WOOD
+    out = np.zeros((h, w * len(WOODS), 4), dtype=np.uint8)
+    for k, make in enumerate(WOODS):
+        for y in range(h):
+            for x in range(1, w - 1):
+                c = make(x, y)
+                if c is not None:
+                    dim = 0.6 if y < 3 else 1.0
+                    out[y, k * w + x] = [int(max(0, min(255, v * dim))) for v in c] + [255]
+        block = out[:, k * w:(k + 1) * w]                                      # a dark outline, so that one stands out from the next
+        solid = block[..., 3] > 0
+        near = np.zeros_like(solid)
+        near[1:] |= solid[:-1]; near[:-1] |= solid[1:]; near[:, 1:] |= solid[:, :-1]; near[:, :-1] |= solid[:, 1:]
+        block[near & ~solid] = (12, 14, 16, 255)
+    return Image.fromarray(out)
+
+
+def edge_farm(x, y):
+    """The back of the great barn's yard: weathered boards on a footing of field stones, a barn door, tools, straw."""
+    bay, u = x // 128, x % 128
+    if y < 17:
+        a, b = (x + (y // 8 % 2) * 7) % 14, y % 8
+        if a == 0 or b == 0 or (a in (1, 13) and b in (1, 7)):
+            return (48, 44, 40)
+        v = _hash((x + (y // 8 % 2) * 7) // 14 % 28, y // 8, 321) * 36 + (12 if b > 5 else 0) + (_hash(x, y, 322) - 0.5) * 8
+        straw = _n(x, y, 323, 5) > 0.66 and y < 7
+        return (150, 124, 62) if straw else (86 + v, 82 + v, 76 + v)
+    door = bay == 1 and 28 <= u < 100 and y < 82
+    if door:
+        half, b = (u - 28) % 36, y - 17
+        rim = half < 4 or half > 31 or b < 4 or b > 60 or abs(b - 32) < 2
+        cross = abs(half - 4 - (b % 32) * 27 / 32) < 2.2
+        grain = (_hash(half // 5, bay, 324) - 0.5) * 16 + (_n(x * 3, y * 0.6, 325, 5) - 0.5) * 16
+        if half in (0, 35):
+            return (26, 20, 20)
+        if rim or cross:
+            return (150 + grain, 140 + grain, 122 + grain)
+        return (70, 26, 24) if half % 6 == 0 else (120 + grain, 46 + grain * 0.5, 38 + grain * 0.4)
+    beam = u % 64 < 6 or 50 <= y < 55
+    if bay != 1 and 84 <= u < 88 and 22 <= y < 50:                             # a pitchfork left leaning, a horseshoe
+        return (156, 120, 74) if u < 86 else (112, 84, 52)
+    if bay != 1 and 80 <= u < 92 and 55 <= y < 66 and (y < 57 or u in (80, 81, 85, 86, 90, 91)):
+        return (120, 122, 128)
+    shoe = (u - 32) ** 2 / 20.0 + (y - 40) ** 2 / 26.0
+    if bay == 2 and 0.5 < shoe < 1.3 and y > 36:
+        return (118, 112, 112)
+    grain = (_n(x * 3, y * 0.4, 326, 6) - 0.5) * 26 + (_hash(x // 8, y // 60, 327) - 0.5) * 26
+    if beam:
+        edge_line = u % 64 == 5 or y == 50
+        return tuple(t + grain * 0.5 - (34 if edge_line else 0) for t in (106, 82, 58))
+    if x % 8 == 0 or _hash(x // 8, y // 40, 328) > 0.93:
+        return (24, 20, 20)                                                    # gaps, a board that is gone
+    if y % 40 in (24, 25) and x % 8 in (2, 5):
+        return (54, 48, 46)
+    return (112 + grain, 98 + grain, 82 + grain)
+
+
+def edge_cellar(x, y):
+    """A cellar under a house: rough stones, damp climbing up them."""
+    row = y // 12
+    shift = int(_hash(row, 0, 329) * 24)
+    a, b = (x + shift) % 24, y % 12
+    cut = 10 + int(_hash((x + shift) // 24, row, 330) * 8)
+    if b == 0 or a in (0, cut):
+        return (36, 34, 36)
+    v = _hash(((x + shift) // 24 % 16) * 2 + (a > cut), row, 331) * 26 + (_n(x, y, 332, 5) - 0.5) * 16 + (9 if b > 9 else 0)
+    if y < 34 * _n(x, 0, 333, 16):
+        return (48 + v * 0.7, 58 + v * 0.7, 50 + v * 0.7)
+    return (74 + v, 70 + v, 68 + v)
+
+
+EDGES = {"suburb": edge_suburb, "farm": edge_farm, "cellar": edge_cellar, "hospital": edge_hospital, "warehouse": edge_warehouse, "laboratory": edge_laboratory, "garage": edge_garage, "apartments": edge_apartments,
          "school": edge_school, "prison": edge_prison, "yard": edge_yard}
 
 
@@ -1035,6 +1214,8 @@ def main(preview=None):
     for name, make in EDGES.items():
         images["edge " + name] = image = edge(make)
         image.save(os.path.join(ms.OUT, "edges", name + ".png"))
+    images["edge woods"] = image = woods()
+    image.save(os.path.join(ms.OUT, "edges", "woods.png"))
     if preview:
         os.makedirs(preview, exist_ok=True)
         sub._preview(images, os.path.join(preview, "hospital.png"))

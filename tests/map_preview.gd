@@ -35,6 +35,9 @@ func _ready() -> void:
 		_render(grid).save_png(path)
 		print("seed %d: %s, %dx%d cells, %d ms, %s -> %s" % [map_seed, MapGenerator.layout_name,
 			MapGenerator.width, MapGenerator.height, took, _stats(grid), path])
+		for level: Dictionary in MapGenerator.levels: # (where to take pictures)
+			print("  level %s: %s" % [level["name"], level["area"]])
+		print("  gate cells: ", range(grid.size()).filter(func(k: int) -> bool: return WallKind.kind_of(grid[k]) == WallKind.GATE_SWITCH).map(func(k: int) -> Vector2i: return Vector2i(k % MapGenerator.width, k / MapGenerator.width)))
 		print("  fog cost: %.2f ms for 360 rays of low-wall shadows" % _fog_cost(grid))
 	get_tree().quit()
 

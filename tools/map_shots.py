@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--map", default="4")
     parser.add_argument("--seed", default="1")
     parser.add_argument("--zoom", default="1.3")
+    parser.add_argument("--other", default="-7,-2", help="where the cat stands from the spot, cells")
     parser.add_argument("--wide", type=int, default=1600)
     parser.add_argument("--fog", action="store_true")
     parser.add_argument("--whole", action="store_true")
@@ -58,13 +59,13 @@ def main():
     folder = tempfile.mkdtemp(prefix="map_shots_")
     if args.plan:
         for line in run(["--headless", "res://tests/map_preview.tscn", "--", "--out=" + folder, "--maps=" + args.plan], 110):
-            if line.startswith(("seed", "  region")):
+            if line.startswith(("seed", "  region", "  level", "  gate")):
                 print(line)
         paths = [os.path.join(folder, "map_%s.png" % one.replace(":", "_")) for one in args.plan.split(",")]
     else:
         shot = os.path.join(folder, "shot.png")
         run(["--resolution", "1920x1080", "--", "--test=mouse", "--scenario=showcase", "--map=" + args.map, "--seed=" + args.seed, "--overview",
-             "--zoom=" + args.zoom, "--shot=" + shot, "--spots=" + args.spots] + (["--fog"] if args.fog else []), 110)
+             "--zoom=" + args.zoom, "--shot=" + shot, "--spots=" + args.spots, "--other=" + args.other] + (["--fog"] if args.fog else []), 110)
         paths = sorted(glob.glob(os.path.join(folder, "shot_*.png")), key=lambda path: int(path.rsplit("_", 1)[1][:-4]))
         if not args.whole:
             paths = [path for path in paths if not path.endswith("shot_0.png")]
