@@ -47,6 +47,7 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 
 ## Kültér
 
+- A háttér házai a hátoldalukat mutatják a pálya felé, ajtó nélkül. A kerítés egy síkban van a házak falával (`FENCE_AT`), különben mozgás közben alájuk csúszik, és a pálya sarkaiban össze kell érnie.
 - A pálya széle: `MapEdge.OUTDOORS`-ba egy sor (téma -> név), a képei a `tools/edge_sprites.py`-ban.
 - Az utak és ösvények adják a szerkezetet, a telkek ezek mellé kerülnek. Az úton is legyen akadály (autó, kocsi, rönk).
 - Mindig maradjon fedett rész is, és egy nagy épület, amiben több kijárat van.

@@ -54,7 +54,8 @@ float hash(vec2 p) {
 }
 
 // UV.x: twice the kind, and one more at its right side; UV.y: ten times the way out (across + 1 + 3 * (down + 1),
-// 9 more for a flat slice), and one more at the top. (Of a built thing's corner, 18 more: its place in the picture.) COLOR: half the width, light, mirrored, height / 1.5.
+// 9 more for a flat slice), and one more at the top. (Of a built thing's corner, 18 more: its place in the picture;
+// COLOR: how near the corner of the map is where it meets the next side, light, whether that is right or below, height.) COLOR: half the width, light, mirrored, height / 1.5.
 void vertex() {
 	vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX * MODEL_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	float kind = floor(UV.x / 2.0 + 0.1);
@@ -72,6 +73,10 @@ void vertex() {
 	float wide = COLOR.r * 2.0 * PICTURE.x;
 	float height = COLOR.a * 1.5;
 	if (solid > 0.5) {
+		// Towards a corner of the map it leans along just as far as what stands on the other side leans out:
+		// so the two meet from foot to top.
+		vec2 met = (COLOR.b > 0.5 ? 1.0 : -1.0) * from * RISE;
+		lean = vec2(way.x == 0.0 ? mix(lean.x, met.x, COLOR.r) : lean.x, way.y == 0.0 ? mix(lean.y, met.y, COLOR.r) : lean.y);
 		VERTEX += lean * height;
 		high = height;
 	} else if (flat_one > 0.5) {
@@ -254,10 +259,10 @@ static func _mesh(things: Array) -> ArrayMesh:
 		if thing.size() == 4: # a face of a built thing (EdgeStreet)
 			var from: int = thing[2].x + 1 + 3 * (thing[2].y + 1) + 18
 			for k in 4:
-				var corner: Vector3 = thing[0][k]
+				var corner: Vector4 = thing[0][k]
 				points.append(Vector2(corner.x, corner.y))
 				uvs.append(Vector2(thing[1][k].x, from * 10 + thing[1][k].y))
-				colors.append(Color(0, thing[3], 0, corner.z / 1.5))
+				colors.append(Color(absf(corner.w), thing[3], 1.0 if corner.w > 0.0 else 0.0, corner.z / 1.5))
 			indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
 			continue
 		var way: Vector2i = thing[2]

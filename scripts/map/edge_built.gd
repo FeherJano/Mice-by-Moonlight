@@ -4,15 +4,22 @@ extends EdgeWoods
 ## of a forest map: here and there a building, right at the edge or further off, fences between them, ways that go
 ## on into the dark.
 ##
-## All of it is built of faces: four corners [x, y (pixels), height (1: as high as a tree)], each moved out by the
+## All of it is built of faces: four corners (_corner()), each moved out by the
 ## shader as far as it is high. So a house is a real box: walking past, one sees its one side, then its other.
 
-const FENCE_AT := 0.45 ## Cells from the edge to a fence.
+## Cells from the edge to a fence, and to the walls that stand right at the edge: in one plane, so that a fence
+## ends at the corner of a house from wherever one looks, and never slides under it.
+const FENCE_AT := 0.45
 const LIGHTS := {Vector2i.UP: 1.0, Vector2i.DOWN: 0.72, Vector2i.LEFT: 0.85, Vector2i.RIGHT: 0.78} ## On what faces the map, by the side it is on.
+
+const BEND := 8.0 ## Cells from a corner of the map from which on things lean towards it (see the shader).
 
 enum Way { OPEN, ROAD, PAVED, GATE }
 
 var _built: Array = [] # [cells from the edge, the pictures] of each thing
+var _ends: Array = [0.0, 0.0, 1, 1] # of the side being built: where its fences end, and what is there (see _runs())
+var _corner_before := false # Whether the stretch being built (_gardens()) begins in a corner of the map, and
+var _corner_after := false # ends in one.
 var _columns := 1.0 # of the picture, 48 pixels each
 
 
@@ -78,6 +85,7 @@ func _line(world: WorldMap, first: Vector2i, cells: int, out: Vector2i, before: 
 	# The line where the ground ends, in pixels: a point on it, k cells on, `off` cells beyond it.
 	var origin := Vector2(first) + Vector2(maxi(out.x, 0), maxi(out.y, 0))
 	var at := func(k: float, off: float) -> Vector2: return (origin + Vector2(along) * k + Vector2(out) * off) * Rules.CELL_SIZE
+	_ends = [-before * FENCE_AT, cells + after * FENCE_AT, before, after]
 	var ways: Array[Way] = []
 	for k in cells:
 		ways.append(_way_at(world, first + along * k))
@@ -89,6 +97,8 @@ func _line(world: WorldMap, first: Vector2i, cells: int, out: Vector2i, before: 
 			while end < cells and ways[end] == kind:
 				end += 1
 			# (in a corner the two fences meet; where the edge turns away they stop short)
+			_corner_before = k == 0 and before == 1
+			_corner_after = end == cells and after == 1
 			_gardens(at, out, k - (before * FENCE_AT if k == 0 else 0.0), end + (after * FENCE_AT if end == cells else 0.0),
 				k + (6 if k == 0 else 1), end - (6 if end == cells else 1), rng)
 		else: # a way, perhaps with a gate in it
@@ -132,15 +142,11 @@ func _stand(at: Callable, out: Vector2i, from: float, to: float, off: float, pie
 ## One face: along the edge from k[0] to k[1], from off[0] cells beyond it at the height high[0] to off[1] at
 ## high[1]; `columns` (left, right) and `rows` (below, above) say which part of the picture is on it.
 func _face(at: Callable, out: Vector2i, k: Array, off: Array, high: Array, columns: Array, rows: Array, light: float) -> Array:
-	var a: Vector2 = at.call(k[0], off[0])
-	var b: Vector2 = at.call(k[1], off[0])
-	var c: Vector2 = at.call(k[1], off[1])
-	var d: Vector2 = at.call(k[0], off[1])
 	var left: float = (columns[0] + 0.004) / _columns
 	var right: float = (columns[1] - 0.004) / _columns
 	var low: float = rows[0] + 0.004
 	var top: float = rows[1] - 0.004
-	return [[Vector3(a.x, a.y, high[0]), Vector3(b.x, b.y, high[0]), Vector3(c.x, c.y, high[1]), Vector3(d.x, d.y, high[1])],
+	return [[_corner(at, k[0], off[0], high[0]), _corner(at, k[1], off[0], high[0]), _corner(at, k[1], off[1], high[1]), _corner(at, k[0], off[1], high[1])],
 		[Vector2(left, low), Vector2(right, low), Vector2(right, top), Vector2(left, top)], out, light]
 
 
@@ -196,9 +202,12 @@ func _house(at: Callable, out: Vector2i, from: float, off: float, kind: Dictiona
 	_built.append([off, faces])
 
 
-static func _corner(at: Callable, k: float, off: float, high: float) -> Vector3:
+## A corner of a face: [x, y, height, how near the corner of the map is (1: there; negative: it lies back along the edge)].
+func _corner(at: Callable, k: float, off: float, high: float) -> Vector4:
 	var foot: Vector2 = at.call(k, off)
-	return Vector3(foot.x, foot.y, high)
+	var before := clampf(1.0 - (k - _ends[0]) / BEND, 0.0, 1.0)
+	var after := clampf(1.0 - (_ends[1] - k) / BEND, 0.0, 1.0)
+	return Vector4(foot.x, foot.y, high, -before * _ends[2] if before > after else after * _ends[3])
 
 
 func _part(left: float, right: float, low: float, top: float) -> Array:

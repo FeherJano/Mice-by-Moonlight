@@ -59,37 +59,48 @@ def _pane(x, y, at, low, wide, high, lit, seed, shutters=None):
 
 
 def _face(k):
-    """The side of a house towards the garden, 192 wide: door, windows, and above row 60 its gable."""
-    tone, brick, lit, door, shutters = (
-        ((186, 176, 140), False, (0,), (112, 46, 40), (58, 80, 66)), ((110, 132, 150), False, (2,), (150, 138, 112), None),
-        ((136, 78, 62), True, (1, 2), (46, 70, 62), (62, 56, 54)), ((150, 164, 138), False, (), (84, 62, 48), (92, 62, 50)))[k]
+    """The back of a house, 192 wide: no door, small windows and what hangs and leans there; above row 60 its gable."""
+    tone, brick, lit, shutters = (
+        ((186, 176, 140), False, (0,), (58, 80, 66)), ((110, 132, 150), False, (3,), None),
+        ((136, 78, 62), True, (1,), None), ((150, 164, 138), False, (), (92, 62, 50)))[k]
+    # (from the left, from below, wide, high), the last one of the bathroom: frosted
+    windows = (((28, 22, 24, 26), (118, 22, 24, 26), (160, 32, 14, 14)), ((16, 26, 30, 22), (78, 30, 20, 18), (140, 32, 14, 14)),
+               ((22, 26, 20, 22), (126, 24, 34, 24), (76, 32, 14, 14)), ((34, 22, 24, 26), (138, 22, 24, 26), (94, 34, 14, 12)))[k]
+    meter, cooler, wood, pipe = ((90, 152, None, 182), (118, None, 60, 6), (104, None, 40, 182), (76, 100, None, 8))[k]
 
     def at(x, y):
+        if pipe <= x < pipe + 3 and y < 58:                                     # the down-pipe
+            return (118, 118, 116) if x == pipe + 1 else (74, 74, 76)
         if (x < 4 or x >= 188) and y >= 7 and not brick:
             return tuple(t * (0.7 if x in (3, 188) else 1.0) for t in WHITE)
         if 57 <= y < 61:
             return tuple(t * (0.6 if y == 57 else 0.95) for t in WHITE)
-        spots = ((20, 24, 24, 26), (128, 24, 24, 26), (160, 24, 18, 26)) if k % 2 == 0 else ((16, 24, 34, 24), (118, 26, 20, 24), (152, 24, 26, 26))
-        for n, (left, low, wide, high) in enumerate(spots):
-            c = _pane(x, y, left, low, wide, high, n in lit, 400 + n + k, shutters if wide == 24 else None)
+        for n, (left, low, wide, high) in enumerate(windows):
+            c = _pane(x, y, left, low, wide, high, n in lit, 400 + n + k, shutters if n < 2 else None)
             if c:
+                if n == 2 and c in ((26, 32, 44), (62, 78, 96), (70, 72, 82)):
+                    return (92, 104, 108)
                 return c
-        c = _pane(x, y, 86, 68, 20, 15, k == 1, 410 + k)
+        c = _pane(x, y, 88, 68, 16, 13, 3 in lit, 410 + k)
         if c:
             return c
-        u = x - (72 if k % 2 == 0 else 76)
-        if -3 <= u < 23 and 7 <= y < 47:                                        # the door, two steps before it
-            if u < 0 or u >= 20 or y >= 44:
-                return WHITE
-            if 3 <= u < 17 and 32 <= y < 41:
-                return (240, 196, 108, GLOW) if k == 2 else (40, 48, 60)
-            if u == 16 and 22 <= y < 25:
-                return (190, 160, 80)
-            return tuple(t * (0.7 if u in (3, 16) or y in (12, 27) else 1.0) for t in door)
-        if -5 <= u < 25 and y < 7:
-            return (112, 110, 106) if y not in (3, 6) else (66, 64, 62)
-        if u in (26, 27, 28) and 34 <= y < 39:                                  # its lamp
-            return (250, 214, 130, GLOW) if k != 3 else (90, 84, 70)
+        u, v = x - meter, y - 20                                                # the meter and its cable
+        if 0 <= u < 9 and 0 <= v < 12:
+            return (52, 54, 56) if u in (0, 8) or v in (0, 11) else (170, 176, 174) if (u - 4) ** 2 + (v - 7) ** 2 < 8 else (116, 120, 122)
+        if u == 4 and 12 <= v < 37:
+            return (48, 48, 50)
+        if cooler is not None and 0 <= x - cooler < 26 and 3 <= y < 20:         # the outdoor part of an air conditioner
+            u, v = x - cooler, y - 3
+            far = ((u - 10) ** 2 + (v - 8) ** 2) ** 0.5
+            if u in (0, 25) or v in (0, 16):
+                return (92, 92, 90)
+            return (58, 60, 62) if far < 7 and int(far) % 2 == 0 else (84, 86, 88) if far < 7 else (150, 150, 144)
+        if wood is not None and 0 <= x - wood < 30 and y < 19 - (3 if (x - wood) // 6 in (0, 4) else 0):    # firewood
+            u, v = (x - wood + y // 6 * 3) % 6, y % 6
+            far = ((u - 2.5) ** 2 + (v - 2.5) ** 2) ** 0.5
+            return (44, 34, 28) if far > 2.9 else (176, 138, 92) if far < 2 else (108, 80, 54)
+        if 8 <= (x - 100 - k * 9) < 14 and 50 <= y < 54:                        # a vent
+            return (70, 72, 74) if y % 2 else (140, 140, 136)
         c = _wall(x, y, tone, 420 + k * 5, brick)
         grime = _n(x, 0, 440 + k, 9) * 16
         return tuple(t * (0.84 if 7 <= y < 7 + grime else 1.0) for t in c)

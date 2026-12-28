@@ -24,6 +24,7 @@ const ROW := [0.85, 0.85, 0.6] ## Cells between two rows of each crop.
 const FIELD_AT := 1.1 ## Cells from the edge to the first row,
 const FIELD_DEEP := 7.0 ## and to the last.
 const FACETS := 14 ## Of a silo.
+const BEHIND := 2.0 ## (What is round has no corner a fence could end at: that goes on before it.)
 
 
 func _picture() -> String:
@@ -57,23 +58,26 @@ func _gardens(at: Callable, out: Vector2i, from: float, to: float, free_from: fl
 	var taken: Array = [] # [from, to, cells from the edge] of the buildings
 	var k := free_from + rng.randf_range(1.0, 9.0)
 	while k + 13.0 <= free_to:
-		var off: float = [0.35, 0.35, 2.4, 3.6][rng.randi_range(0, 3)]
+		var off: float = [FENCE_AT, FENCE_AT, 2.4, 3.6][rng.randi_range(0, 3)]
 		var begun := k
 		if rng.randf() < 0.62:
 			var red := rng.randi_range(0, 1)
 			_house(at, out, k, off, {"front": BARNS + red * 4, "side": BARN_SIDES + red * 2, "roof": TIN if rng.randf() < 0.4 else ROOFS + red, "wide": 12, "deep": 6, "eaves": 0.62, "ridge": 0.98}, rng.randf() < 0.6)
 			k += 12.0
+			taken.append([begun, k, off])
 			if rng.randf() < 0.45 and k + 6.0 <= free_to: # a silo beside it
-				_silo(at, out, k + 3.0, off + 2.6, rng.randf_range(1.8, 2.3))
+				_silo(at, out, k + 3.0, maxf(off, 1.0) + 2.6, rng.randf_range(1.8, 2.3))
+				taken.append([k, k + 5.5, BEHIND])
 				k += 5.5
 		elif rng.randf() < 0.7:
 			_house(at, out, k, off, {"front": SHED, "side": SHED + 1, "roof": TIN, "wide": 9, "deep": 4, "eaves": 0.4, "ridge": 0.55}, false)
 			k += 9.0
+			taken.append([begun, k, off])
 		else: # two silos
-			_silo(at, out, k + 2.4, off + 2.4, 2.1)
-			_silo(at, out, k + 7.2, off + 2.8, 1.8)
+			_silo(at, out, k + 2.4, maxf(off, 1.0) + 2.4, 2.1)
+			_silo(at, out, k + 7.2, maxf(off, 1.0) + 2.8, 1.8)
 			k += 9.4
-		taken.append([begun, k, off])
+			taken.append([begun, k, BEHIND])
 		k += rng.randf_range(12.0, 24.0)
 	# Fences before all that does not stand right at the edge.
 	var start := from
@@ -90,15 +94,19 @@ func _gardens(at: Callable, out: Vector2i, from: float, to: float, free_from: fl
 			var sown := rng.randi_range(0, 9) % 4 # (a pasture is seldom)
 			sown = (sown + 1) % 4 if sown == last else sown
 			last = sown
-			_field(at, out, lerpf(start, one[0], n / float(fields)) + 0.4, lerpf(start, one[0], (n + 1) / float(fields)) - 0.6, sown, rng)
+			var begins: bool = _corner_before and start == from and n == 0
+			var ends: bool = _corner_after and one[1] == to and n == fields - 1
+			_field(at, out, lerpf(start, one[0], n / float(fields)) + (0.0 if begins else 0.4), lerpf(start, one[0], (n + 1) / float(fields)) - 0.6, sown, begins, ends, rng)
 		start = one[1]
 
 
-func _field(at: Callable, out: Vector2i, from: float, to: float, sown: int, rng: RandomNumberGenerator) -> void:
+## `begins`, `ends`: it lies in a corner of the map there, so that its rows go on to those of the next side.
+func _field(at: Callable, out: Vector2i, from: float, to: float, sown: int, begins: bool, ends: bool, rng: RandomNumberGenerator) -> void:
 	if to - from < 1.0:
 		return
 	if sown == PASTURE:
-		var spot := from + 1.0
+		var spot := from + (1.0 if not begins else -4.0)
+		to += 4.0 if ends else 0.0
 		while spot < to:
 			var off := rng.randf_range(1.8, 5.5)
 			var row: Array = []
@@ -111,15 +119,16 @@ func _field(at: Callable, out: Vector2i, from: float, to: float, sown: int, rng:
 			_built.append([off, row])
 			spot += rng.randf_range(2.5, 5.0)
 		return
-	_ground(at, out, from, to, SOIL, FIELD_AT - 0.4)
+	_ground(at, out, from - (FIELD_DEEP if begins else 0.0), to + (FIELD_DEEP if ends else 0.0), SOIL, FIELD_AT - 0.4)
 	var off := FIELD_AT
 	var number := 0
 	while off < FIELD_DEEP:
 		var faces: Array = []
-		var k := from
+		var k := from - (off - FENCE_AT if begins else 0.0)
+		var until := to + (off - FENCE_AT if ends else 0.0)
 		var shift := number * 0.41 # (no plant right behind another)
-		while k < to - 0.01:
-			var end := minf(k + 1.0, to)
+		while k < until - 0.01:
+			var end := minf(k + 1.0, until)
 			var u := fposmod(k - from + shift, 3.0) / 3.0
 			if u + (end - k) / 3.0 > 1.0: # (up to where the picture begins again)
 				end = k + (1.0 - u) * 3.0
