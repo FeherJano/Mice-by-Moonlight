@@ -112,6 +112,8 @@ func _run() -> void:
 		await _join("the host is strict, the player's router easy", RouterScout.Strict.YES, -1)
 		await _join("by the door, both strict", RouterScout.Strict.YES, RouterScout.Strict.YES, true)
 		await _both_strict()
+		await _two_ports_hit()
+		await _own_echo()
 	await _no_such_game()
 	if not real:
 		_server.tcp.stop()
@@ -141,7 +143,7 @@ func _join(how: String, host_is := -1, player_is := -1, door := false) -> void:
 	var game := ENetMultiplayerPeer.new()
 	game.create_server(18085 + randi() % 1000, 4)
 	var host := _finder()
-	host.pretend = host_is
+	host.pretend = RouterScout.Strict.NO if _server and _server.no_way else host_is # (no fans: on one machine a guess would hit them, and nobody need the relay)
 	host.only_guessing = host_is >= 0
 	var codes: Array = []
 	host.code_changed.connect(func(code: String) -> void: codes.append(code))
@@ -154,7 +156,7 @@ func _join(how: String, host_is := -1, player_is := -1, door := false) -> void:
 	if door: # (as if the router had opened it)
 		code = code.get_slice(".", 0) + ".s%d" % host._door_port
 	var player := _finder()
-	player.pretend = player_is
+	player.pretend = RouterScout.Strict.NO if _server and _server.no_way else player_is
 	player.only_guessing = player_is >= 0
 	var ends: Array = []
 	player.found.connect(func(address: String, local_port: int) -> void: ends.append([address, local_port]))
@@ -214,6 +216,70 @@ func _both_strict() -> void:
 	_check("both strict: it says so (%s)" % said[0], said[0] == OnlineFinder.BOTH_STRICT)
 	host.stop()
 	game.close()
+
+
+## Host with a strict router: the player settled on the first port of the fan it heard, while a
+## guess it had sent before arrives at another one.
+func _two_ports_hit() -> void:
+	var game := ENetMultiplayerPeer.new()
+	game.create_server(18085 + randi() % 1000, 4)
+	var host := _finder()
+	host.pretend = RouterScout.Strict.YES
+	host.host(game)
+	var player := PacketPeerUDP.new()
+	player.bind(0, "127.0.0.1")
+	var local_port := player.get_local_port()
+	host._start_guessing("127.0.0.1:%d" % local_port)
+	var ports: Array = []
+	await _until(func() -> bool:
+		game.poll()
+		while player.get_available_packet_count() > 0:
+			player.get_packet()
+			ports.append(player.get_packet_port())
+		return ports.size() >= 2, 5.0)
+	_check("two ports hit: the fan is heard", ports.size() >= 2)
+	if ports.size() < 2:
+		return
+	player.set_dest_address("127.0.0.1", host._door_port) # (everybody's: it has to stay open)
+	player.put_packet(OnlineFinder.HELLO.to_utf8_buffer())
+	await create_timer(0.1).timeout
+	player.set_dest_address("127.0.0.1", ports[1])
+	player.put_packet(OnlineFinder.HELLO.to_utf8_buffer())
+	var end := Time.get_ticks_msec() + 300
+	await _until(func() -> bool: game.poll(); return Time.get_ticks_msec() > end, 1.0)
+	player.close()
+	var guest := ENetMultiplayerPeer.new()
+	guest.create_client("127.0.0.1", ports[0], 0, 0, 0, local_port)
+	await _until(func() -> bool: game.poll(); guest.poll(); return guest.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED, 8.0)
+	_check("two ports hit: connected at the one the player heard", guest.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED)
+	await _until(func() -> bool: game.poll(); guest.poll(); return host._guessing.is_empty(), 1.0)
+	_check("two ports hit: the rest is closed once the player is in", host._guessing.is_empty())
+	var late := PacketPeerUDP.new()
+	late.bind(0, "127.0.0.1")
+	late.set_dest_address("127.0.0.1", host._door_port)
+	late.put_packet(OnlineFinder.HELLO.to_utf8_buffer())
+	await _until(func() -> bool: game.poll(); guest.poll(); return late.get_available_packet_count() > 0, 2.0)
+	_check("two ports hit: the door is still open for others", late.get_available_packet_count() > 0)
+	guest.close()
+	host.stop()
+	game.close()
+
+
+## Two games on one machine: a guess of the player's hits a port of its own fan.
+func _own_echo() -> void:
+	var player := _finder()
+	var ends: Array = []
+	player.found.connect(func(address: String, _local_port: int) -> void: ends.append(address))
+	player._send_scout()
+	player._udp = PacketPeerUDP.new()
+	player._udp.bind(0)
+	player._go(OnlineFinder.Step.WAIT) # (only the guessing goes on)
+	player._start_guessing("127.0.0.1:9")
+	player._guessing[0]["ports"] = PackedInt32Array()
+	player._send("127.0.0.1", player._guessing[0]["fan"][5].get_local_port(), OnlineFinder.HELLO)
+	await _until(func() -> bool: return not ends.is_empty(), 0.5)
+	_check("a player does not find itself", ends.is_empty())
+	player.stop()
 
 
 func _no_such_game() -> void:

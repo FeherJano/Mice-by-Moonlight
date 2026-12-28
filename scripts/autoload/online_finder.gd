@@ -353,7 +353,7 @@ func _guess(delta: float) -> void:
 		var ip: String = guess["address"].get_slice(":", 0)
 		var to_port: int = guess["address"].get_slice(":", 1).to_int()
 		guess["time"] -= delta
-		if guess["time"] <= 0.0 or _enet and _is_in_from(ip):
+		if guess["time"] <= 0.0 or _enet and (_is_in_from(ip) or _bridge.is_playing(guess["address"])):
 			_close_fan(guess)
 			_guessing.erase(guess)
 			continue
@@ -370,30 +370,39 @@ func _guess(delta: float) -> void:
 		var again: bool = guess["next_fan"] <= 0.0
 		if again:
 			guess["next_fan"] = FAN_EVERY
-		for socket: PacketPeerUDP in guess["fan"]:
+		for socket: PacketPeerUDP in guess["fan"].duplicate(): # (_hit() takes from it)
 			if again:
 				socket.set_dest_address(ip, to_port)
 				socket.put_packet(HELLO.to_utf8_buffer())
 			if socket.get_available_packet_count() > 0:
 				# (Host: a player with an easy router heard the fan itself, and calls with the game's own packets.)
 				var said := socket.get_packet().get_string_from_ascii()
-				if said == HELLO or _enet and socket.get_packet_ip() == ip:
+				if (said == HELLO or _enet and socket.get_packet_ip() == ip) \
+						and not _is_own(socket.get_packet_ip(), socket.get_packet_port()):
 					_hit(guess, socket)
-					break
+					if _enet == null: # (found)
+						return
 
 
-## Somebody guessed one of our ports.
+## Somebody guessed one of our ports. The host keeps the rest of the fan open: the player may
+## have settled on another port by now, one it heard before its guess arrived here. _guess()
+## closes the rest once the player is in or the time is over.
 func _hit(guess: Dictionary, socket: PacketPeerUDP) -> void:
 	var from := "%s:%d" % [socket.get_packet_ip(), socket.get_packet_port()]
 	if _enet:
 		guess["fan"].erase(socket)
-		_close_fan(guess)
-		_guessing.erase(guess)
 		_bridge.add(socket, from)
 		return
 	var local_port := socket.get_local_port()
 	stop()
 	found.emit(from, local_port)
+
+
+## Whether a packet is one of our own guesses: with both players on one machine they go to
+## this machine, and may hit our own ports.
+func _is_own(ip: String, from_port: int) -> bool:
+	var own_port := _enet.host.get_local_port() if _enet else _udp.get_local_port()
+	return from_port == own_port and (ip.begins_with("127.") or ip in IP.get_local_addresses())
 
 
 ## Host: whether somebody from `ip` is in the game already.
