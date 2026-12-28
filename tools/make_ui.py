@@ -62,6 +62,32 @@ ogppooooppro
 ...orllgo...
 ....oroo....
 .....r......""",
+    "fleeing": """
+.ooo....ooo.
+oggpo..opggo
+ogppooooppgo
+.ooggggggoo.
+sowwwggwwwo.
+.owewggwewos
+.owwwggwwwo.
+.oggggggggo.
+..ogoooogo..
+..ogorrogo..
+...ogoogo...
+....oooo....""",
+    "fleeing_hurt": """
+.ooo....ooo.
+oggpo..opggo
+ogppooooppgo
+.ooggrgggoo.
+sowwwggwwwo.
+.owewggwewos
+.owwwggwwwo.
+.ogggggggro.
+..ogoooogo..
+..rgorrogr..
+...ogoogo...
+....oooo....""",
     "dying": """
 ............
 ............

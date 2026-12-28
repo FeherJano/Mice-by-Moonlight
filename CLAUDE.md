@@ -15,6 +15,7 @@ Top-down asymmetric chase game on the lines of Dead by Daylight: one cat (killer
 - No gap too narrow to walk through. At least 4 free cells before stairs. Every vault is two cells wide, every pallet gap three.
 - Interactable things have no outlines or icons: the sprite shows what it is and from which side it is used. They stand against walls and never melt into them or each other.
 - Collision and sight follow the sprites. Shadows start behind an object, not on it.
+- Few vaults, more pallets (played with friends: the cat had no chance): one vault on a floor of a building, seldom two, never more; two or three plain ways out, a pallet in one or two inner doorways (`NeighborhoodTheme._with_few_vaults()`, `_with_pallets()`, `_thin_vaults()`).
 - Hills are 2 high with something on top (generator, hook or chest).
 
 ## Saving tokens
@@ -44,7 +45,7 @@ Spots are cells; the mouse stands 3 cells below a spot, the cat at `--other` fro
 - `scripts/rules.gd`: every number and enum. Cell 16 px, character radius 0.4 cells.
 - `scripts/game/match_rules.gd`: the server's rules for Space and E. `match_objects.gd`: state of generators, pallets, hooks, gates, and its RPCs.
 - `scripts/player/player.gd`: movement, vaults, health, animation. `player_input.gd`: the owner's input.
-- `scripts/game/fog_of_war.gd` (what is drawn), `sight.gd` (who sees whom), `object_highlights.gd` (above the fog), `auras.gd` (mice seen through walls by mice; `Auras.shows()` also decides which positions the server sends), `sound_board.gd`.
+- `scripts/game/fog_of_war.gd` (what is drawn), `sight.gd` (who sees whom), `object_highlights.gd` (above the fog), `pointers.gd` (what is pointed out to whom: an arrow off the screen, else an aura if unseen), `auras.gd` (mice seen through walls by mice; `Auras.shows()` also decides which positions the server sends), `sound_board.gd`.
 - Whose eyes: what is shown goes by `Network.view_id()` (a mouse out of the match watches another, `spectator.gd`); input, prediction and "is it me" by `Network.local_character_id()`.
 - What a key does here: `MatchRules._space_use()` and `_interact_use()`, the one check behind both the key and its hint (`scripts/ui/interaction_hints.gd`). A new interaction goes in there with a label; the `hints` scenario presses keys all over the map and compares.
 - Items: numbers per quality in `rules.gd`, use in `MatchRules._items_in_use()`, lying around `ground_items.gd`, `toy_mice.gd`, `flashlights.gd` (the blinding) and `scripts/ui/dazzle_overlay.gd`. Item pictures: `tools/item_sprites.py`. Scenarios `items toy socks flashlight itemrow`.

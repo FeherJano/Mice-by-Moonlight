@@ -3425,7 +3425,7 @@ func _spectate() -> void:
 func _news() -> void:
 	var news: GeneratorNews = _game._news
 	var board: SoundBoard = _game.get_node("SoundBoard")
-	await _seconds(Rules.GENERATOR_REVEAL_TIME + 0.5)
+	await _seconds(0.5)
 	_check("nothing yet", news.spot() == Vector2.INF)
 	for who: PlayerCharacter in [_mouse, _cat]:
 		_game.control(who.peer_id)
@@ -3440,7 +3440,8 @@ func _news() -> void:
 		var before := board.played()
 		_objects.add_generator_progress(index, 1.0)
 		_check("%s: %d sounds" % [Rules.role_name(who.role), board.played() - before], board.played() - before == (2 if who == _mouse else 1))
-		_check("the notice: %s" % news.text(), news.spot() == _objects.generators[index]["center"] and news.text().begins_with("Generator done!"))
+		_check("it is pointed out", news.spot() == _objects.generators[index]["center"]
+			and Pointers.of(who, _objects, news).any(func(thing: Dictionary) -> bool: return thing.has("news") and thing["at"] == news.spot()))
 		await _hud_shot("cat" if who == _cat else "mouse", 0.6)
 		await _seconds(GeneratorNews.SHOWN + 0.3)
 		_check("gone after a while", news.spot() == Vector2.INF)
@@ -3508,15 +3509,59 @@ func _spawn_helper_mouse() -> PlayerCharacter:
 ## once they are powered; nothing else through the fog.
 func _reveal() -> void:
 	await get_tree().process_frame # let the game scene notice its character first
-	_check("generators revealed at the start", _objects.generators_revealed())
-	await _seconds(Rules.GENERATOR_REVEAL_TIME + 0.5)
-	_check("and not after %.0f s" % Rules.GENERATOR_REVEAL_TIME, not _objects.generators_revealed())
+	var auras: Auras = _game.get_node("Auras")
+	var names := func(who: PlayerCharacter) -> String: return "".join(Pointers.of(who, _objects, _game._news).map(func(thing: Dictionary) -> String: return thing["label"]))
+	_check("a mouse is shown nothing at the start", names.call(_mouse) == "" and auras.things_for(_mouse).is_empty())
+	_check("the cat the generators and the gates: %s" % names.call(_cat), names.call(_cat).count("G") == _objects.generators.size() and names.call(_cat).count("E") == _objects.gates.size())
 	_check("gates not revealed before they are powered", not _objects.gates_revealed())
 	_objects.power_gates()
 	await _frames(2)
-	_check("gates revealed when powered", _objects.gates_revealed())
+	_check("gates revealed when powered", _objects.gates_revealed() and names.call(_mouse) == "E".repeat(_objects.gates.size()))
 	await _seconds(Rules.GATE_REVEAL_TIME + 0.5)
-	_check("and not after %.0f s" % Rules.GATE_REVEAL_TIME, not _objects.gates_revealed())
+	_check("and not after %.0f s" % Rules.GATE_REVEAL_TIME, not _objects.gates_revealed() and names.call(_mouse) == "")
+	# On the screen it glows only while it is not seen, off the screen it has an arrow.
+	_game.control(_cat.peer_id)
+	var generator: Dictionary = _objects.generators.filter(func(one: Dictionary) -> bool: return MapGenerator.level_at(one["cell"])["level"] == 0)[0] # (upstairs one falls down)
+	var fog: FogOfWar = _game._fog
+	var floor_area: Rect2i = MapGenerator.level_at(generator["cell"])["area"]
+	var left: bool = generator["cell"].x < floor_area.get_center().x
+	for aside: int in [4, (floor_area.end.x - generator["cell"].x if left else generator["cell"].x - floor_area.position.x) - 3]:
+		_cat.position = generator["center"] + Vector2(aside if left else -aside, 0) * Rules.CELL_SIZE
+		for look: float in [0.0, PI]:
+			_cat.get_node("Input").aim = _cat.position.direction_to(generator["center"]).rotated(look)
+			await _seconds(0.4)
+			var glows := auras.things_for(_cat).any(func(thing: Dictionary) -> bool: return thing["at"] == generator["center"])
+			var arrow: bool = _game._edges._arrows.any(func(one: Array) -> bool: return one[4] == "G" and one[6] == 0 and absf(one[0] - aside) < 1.0)
+			if aside == 4:
+				_check("right there: it glows exactly if unseen, no arrow (%s)" % glows, glows != fog.sees(generator["center"]) and not arrow)
+			else:
+				_check("far off: an arrow, no glow", arrow and not glows)
+	# One mark for a post, however many hooks it has.
+	_cat.is_carrying = true
+	var posts := {}
+	for hook: Dictionary in _objects.hooks:
+		posts[hook["cell"]] = true
+	var marked := Pointers.of(_cat, _objects, null).filter(func(thing: Dictionary) -> bool: return thing["label"] == "H")
+	var cells := marked.map(func(thing: Dictionary) -> Vector2i: return thing["cell"])
+	_check("%d hooks on %d posts: %d marks" % [_objects.hooks.size(), posts.size(), marked.size()], marked.size() == mini(posts.size(), Pointers.HOOKS_SHOWN)
+		and cells.all(func(one: Vector2i) -> bool: return cells.count(one) == 1))
+	_cat.is_carrying = false
+	# No arrow under the list of the mice or the item.
+	_game.control(_mouse.peer_id)
+	await _frames(2)
+	var edges: EdgeIndicators = _game._edges
+	var hidden := 0
+	for step in 72:
+		edges._arrows.clear()
+		edges._arrow(_mouse.position + Vector2.from_angle(TAU * step / 72.0) * 900.0, _mouse, Color.WHITE, "G")
+		for one: Array in edges._arrows:
+			hidden += 1 if _game._hud.taken().any(func(rect: Rect2) -> bool: return rect.has_point(one[1])) else 0
+	_check("arrows all around: %d under the list" % hidden, hidden == 0)
+	_mouse.in_chase = false
+	_check("not chased: its usual face", not MatchHUD.is_fleeing(_mouse))
+	_mouse.in_chase = true
+	_check("chased: a frightened face", MatchHUD.is_fleeing(_mouse))
+	_mouse.in_chase = false
 
 
 ## For a look (not headless): the cat's edge arrows to generators, a loud noise

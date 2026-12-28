@@ -363,7 +363,6 @@ const NET_SNAP := 3.0
 # What mice know about the map: like auras in Dead by Daylight, mice see the
 # generators for a few seconds when the match starts, and the exit gates for a few
 # seconds when they get powered; otherwise only what their character sees.
-const GENERATOR_REVEAL_TIME := 5.0
 const GATE_REVEAL_TIME := 5.0
 
 # Vision: walls block the line of sight (see fog_of_war.gd).

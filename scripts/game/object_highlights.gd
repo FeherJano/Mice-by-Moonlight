@@ -6,17 +6,13 @@ extends Node2D
 ##
 ## For the cat they are part of the map, so they show faintly through the fog
 ## (generators, hooks, lockers, standing pallets, unopened chests). Mice see them
-## only where their character looks, except for short reveals (like auras in Dead
-## by Daylight): the generators when the match starts, glowing in their colour,
-## and the exit gates when they get powered; after that they have to remember.
+## only where their character looks and have to remember them. What someone is shown
+## through the walls glows (Pointers, Auras).
 ## A regressing generator one sees throws small sparks, and the pistons of one that is
 ## begun pump: more of them and faster the further along it is.
 ## Drawn above the fog, below the characters. Stairs keep their step lines and the
 ## arrow saying where they go.
 
-const GENERATOR_COLOR := Color(1.0, 0.85, 0.25)
-const DONE_COLOR := Color(0.4, 0.95, 0.5)
-const GATE_COLOR := Color(0.4, 0.95, 0.5)
 const STAIRS_COLOR := Color(0.85, 0.85, 0.95)
 const UNSEEN_ALPHA := 0.35
 const SPARK_EVERY := 0.65 ## Seconds between a source's bursts, and how long one lasts.
@@ -55,8 +51,6 @@ func _draw() -> void:
 	var cell := float(Rules.CELL_SIZE)
 	var view := get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
 	view = view.grow(cell * 4.0)
-	var pulse := 0.8 + 0.2 * sin(_time * 4.0)
-	var generators_revealed := objects.generators_revealed() and mouse
 
 	for i in objects.generators.size():
 		var generator: Dictionary = objects.generators[i]
@@ -67,11 +61,7 @@ func _draw() -> void:
 		var rect := Rect2(Vector2(generator["rect"].position) * cell, Vector2(generator["rect"].size) * cell)
 		if not view.intersects(rect) or _seen(generator["center"]):
 			continue
-		if generators_revealed and not reveal_all: # an aura: the generator glowing in its colour
-			var color: Color = DONE_COLOR if generator["done"] else GENERATOR_COLOR
-			world.draw_object_at(self, generator["cell"], Color(color.r * 1.6, color.g * 1.6, color.b * 1.6, pulse))
-		else:
-			_ghost(world, generator["cell"], unseen)
+		_ghost(world, generator["cell"], unseen)
 
 	var hook_cells := {}
 	for hook: Dictionary in objects.hooks:
@@ -95,12 +85,6 @@ func _draw() -> void:
 	for stairs: Dictionary in MapGenerator.staircases:
 		for on_b in [false, true]:
 			_draw_stairs(stairs, on_b, view, cell)
-
-	# Powered exit gates: their whole length glows for a while (no outline).
-	if objects.gates_revealed() and mouse:
-		for gate: Dictionary in objects.gates:
-			for gate_cell: Vector2i in gate["cells"]:
-				draw_rect(Rect2(Vector2(gate_cell) * cell, Vector2.ONE * cell), Color(GATE_COLOR, pulse * 0.45))
 
 
 ## How many pistons pump at `progress` (0..1): one as soon as it is begun, all for

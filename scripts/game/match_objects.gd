@@ -45,7 +45,6 @@ var powered := false
 var collapse_left := -1.0
 ## This peer only: until when (seconds, Time.get_ticks_msec() / 1000) mice see the
 ## generators and the exit gates without looking at them.
-var reveal_generators_until := -1.0
 var reveal_gates_until := -1.0
 ## The hatch: one cell, hidden until only one mouse is left (see MatchRules).
 var hatch_cell := Vector2i(-1, -1)
@@ -401,14 +400,6 @@ func add_chest_progress(index: int, amount: float) -> bool:
 
 func hatch_near(point: Vector2) -> bool:
 	return hatch_state == HatchState.OPEN and in_reach(point, [hatch_cell])
-
-
-func reveal_generators(seconds: float) -> void:
-	reveal_generators_until = Time.get_ticks_msec() / 1000.0 + seconds
-
-
-func generators_revealed() -> bool:
-	return Time.get_ticks_msec() / 1000.0 < reveal_generators_until
 
 
 func gates_revealed() -> bool:

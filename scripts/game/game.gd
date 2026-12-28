@@ -19,7 +19,7 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 var _grid: PackedByteArray
 var _spawned := false
 var _game_over := false
-var _start_revealed := false
+var _started := false
 var _dev_panel: DevPanel
 var _match_time := 0.0 # seconds since the match began on this peer
 var _pause_menu: PauseMenu
@@ -182,6 +182,9 @@ func _add_things_on_the_map() -> void:
 	var auras := Auras.new()
 	auras.name = "Auras"
 	auras.characters = _characters
+	auras.objects = _objects
+	auras.news = _news
+	auras.fog = _fog
 	auras.z_index = _markers.z_index - 1 # over the fog
 	add_child(auras)
 
@@ -197,9 +200,11 @@ func _add_to_hud() -> void:
 	_add_under(_match_end, countdown, "StartCountdown")
 	_news.characters = _characters
 	_news.objects = _objects
-	_add_under(_match_end, _news, "GeneratorNews")
+	_news.name = "GeneratorNews"
+	add_child(_news)
 	_objects.generator_finished.connect(_news.report)
 	_edges.news = _news
+	_edges.hud = _hud
 	_spectator.characters = _characters
 	_add_under(_match_end, _spectator, "Spectator")
 	_hints.characters = _characters
@@ -358,17 +363,14 @@ static func _draw_bend(target: CanvasItem, shift: Vector2, rect: Rect2, surface:
 
 func _process(delta: float) -> void:
 	var me := _my_character()
-	if me and not _start_revealed:
-		_start_revealed = true # the match has begun on this peer: mice get a look at the generators
-		_objects.reveal_generators(Rules.GENERATOR_REVEAL_TIME + me.start_wait)
-	if _start_revealed and not _game_over and has_begun():
+	_started = _started or me != null # the match has begun on this peer
+	if _started and not _game_over and has_begun():
 		_match_time += delta
 	_hud.match_time = _match_time
 	var watched := _characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter
 	if watched and not _in_overview():
 		_fit_view(watched) # (the window may change, and a mouse become a cat)
 	_hud.top = _info_panel.get_rect().end.y + 8.0 if Network.test_mode else 12.0
-	_news.top = _hud.top + 64.0
 	if not me:
 		_info_label.text = "Waiting for players..."
 	else:

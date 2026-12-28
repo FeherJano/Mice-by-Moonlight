@@ -1509,8 +1509,10 @@ func _draw_object_on(canvas: CanvasItem, piece: Dictionary, modulate := Color.WH
 
 
 ## Draws the object at `cell` (if any) on `canvas`, tinted by `modulate`: for
-## showing it where it is not seen (ObjectHighlights).
-func draw_object_at(canvas: CanvasItem, cell: Vector2i, modulate := Color.WHITE) -> void:
+## showing it where it is not seen (ObjectHighlights, Auras), `off` pixels off its place.
+func draw_object_at(canvas: CanvasItem, cell: Vector2i, modulate := Color.WHITE, off := Vector2.ZERO) -> void:
 	var piece := piece_at(cell)
+	if off != Vector2.ZERO and not piece.is_empty():
+		piece = piece.merged({"position": piece["position"] + off}, true)
 	if not piece.is_empty():
 		_draw_object_on(canvas, piece, modulate)

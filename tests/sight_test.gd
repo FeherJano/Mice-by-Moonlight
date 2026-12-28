@@ -34,6 +34,14 @@ var _cases := [
 	[WallKind.WOOD_FENCE, Rules.Role.MOUSE, 2, false, FAR_FRONT, false, FAR_BACK, false],
 	[WallKind.PICKET_FENCE, Rules.Role.CAT, 2, false, FAR_FRONT, true, AT_BACK, true],
 	[WallKind.GLASS, Rules.Role.CAT, 2, false, FAR_FRONT, true, AT_BACK, true],
+	# A vault is a wall one high: one ducks behind it, and is seen standing.
+	[WallKind.WINDOW, Rules.Role.CAT, 2, false, FAR_FRONT, true, AT_BACK, false],
+	[WallKind.WINDOW, Rules.Role.CAT, 2, false, FAR_FRONT, false, AT_BACK, true],
+	[WallKind.WINDOW, Rules.Role.CAT, 2, false, FAR_FRONT, true, FAR_BACK, true],
+	[WallKind.FENCE_VAULT, Rules.Role.CAT, 2, false, FAR_FRONT, true, AT_BACK, false],
+	[WallKind.FENCE_VAULT, Rules.Role.CAT, 2, false, FAR_FRONT, false, AT_BACK, true],
+	[WallKind.FENCE_VAULT, Rules.Role.CAT, 2, false, FAR_FRONT, true, FAR_BACK, true],
+	[WallKind.WINDOW, Rules.Role.MOUSE, 2, true, FAR_FRONT, false, FAR_BACK, false],
 	[WallKind.BRICK, Rules.Role.CAT, 3, false, AT_FRONT, false, AT_BACK, false],
 ]
 
@@ -50,7 +58,8 @@ func _run() -> void:
 		var grid := PackedByteArray()
 		grid.resize(Rules.MAP_WIDTH * Rules.MAP_HEIGHT)
 		for x in Rules.MAP_WIDTH:
-			grid[MapGenerator.index(x, WALL_ROW)] = test_case[0]
+			var vault := WallKind.is_vault(test_case[0]) # (two cells wide, in a wall)
+			grid[MapGenerator.index(x, WALL_ROW)] = WallKind.BRICK if vault and x not in [20, 21] else test_case[0]
 		var map := WorldMap.new()
 		world.add_child(map)
 		map.build(grid)

@@ -6,8 +6,7 @@ extends Node2D
 ## - a mouse sees the windows it has blocked for itself (window blocker);
 ## - everyone sees crows startled by a mouse that stood still too long;
 ## - mice see the open hatch, wherever it is;
-## - a mouse using a map sees what it shows (on_map()): a ring here, an arrow at the edge
-##   of the screen (EdgeIndicators) when it is further away.
+## (What a mouse with a map sees on it, on_map(), is pointed out like all of Pointers.)
 
 const NOISE_COLOR := Color(1.0, 0.85, 0.2)
 const BLOCK_COLOR := Color(0.9, 0.15, 0.2)
@@ -128,7 +127,7 @@ func _process(delta: float) -> void:
 
 ## What the map in the hands of `me` shows now: unfinished generators, exit gates, unopened
 ## chests and the hatch once it is open, within Rules.MAP_RADIUS (by its quality).
-## {"icon", "at": world position, "color", "ring": cells}; empty if it uses none.
+## as in Pointers.of(); empty if it uses none.
 static func on_map(me: PlayerCharacter, things: MatchObjects) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	if me == null or things == null or not me.using_item or me.item != Rules.Item.MAP:
@@ -136,14 +135,14 @@ static func on_map(me: PlayerCharacter, things: MatchObjects) -> Array[Dictionar
 	var cell := float(Rules.CELL_SIZE)
 	for generator: Dictionary in things.generators:
 		if not generator["done"]:
-			list.append({"icon": "generator", "at": generator["center"], "color": NOISE_COLOR, "ring": 1.6})
+			list.append({"icon": "generator", "at": generator["center"], "color": NOISE_COLOR, "cell": generator["cell"]})
 	for gate: Dictionary in things.gates:
-		list.append({"icon": "gate", "at": (Vector2(gate["cells"][2]) + Vector2(0.5, 0.5)) * cell, "color": HATCH_COLOR, "ring": 2.0})
+		list.append({"icon": "gate", "at": (Vector2(gate["cells"][gate["cells"].size() / 2]) + Vector2(0.5, 0.5)) * cell, "color": HATCH_COLOR, "cells": gate["cells"]})
 	for chest: Dictionary in things.chests:
 		if not chest["opened"]:
-			list.append({"icon": "chest", "at": chest["center"], "color": CHEST_COLOR, "ring": 1.4})
+			list.append({"icon": "chest", "at": chest["center"], "color": CHEST_COLOR, "cell": chest["cell"]})
 	if things.hatch_state == MatchObjects.HatchState.OPEN:
-		list.append({"icon": "hatch", "at": (Vector2(things.hatch_cell) + Vector2(0.5, 0.5)) * cell, "color": HATCH_COLOR, "ring": 1.2})
+		list.append({"icon": "hatch", "at": (Vector2(things.hatch_cell) + Vector2(0.5, 0.5)) * cell, "color": HATCH_COLOR, "cells": [things.hatch_cell]})
 	return list.filter(func(thing: Dictionary) -> bool:
 		return MapGenerator.seen_from(thing["at"], me.position).distance_to(me.position) <= Rules.MAP_RADIUS[me.item_quality] * cell)
 
@@ -164,8 +163,6 @@ func _draw() -> void:
 			var facing := Vector2i.RIGHT if absf(heading.x) > absf(heading.y) and heading.x > 0 else \
 				(Vector2i.LEFT if absf(heading.x) > absf(heading.y) else (Vector2i.DOWN if heading.y > 0 else Vector2i.UP))
 			SpriteBank.draw_object(self, "crow", at, facing)
-	for thing in on_map(me, objects):
-		draw_arc(thing["at"], cell * thing["ring"], 0.0, TAU, 24, thing["color"], 2.0)
 	if objects and objects.hatch_state == MatchObjects.HatchState.OPEN and me and me.role == Rules.Role.MOUSE:
 		var center := (Vector2(objects.hatch_cell) + Vector2(0.5, 0.5)) * cell
 		draw_arc(center, cell * 1.2, 0.0, TAU, 24, HATCH_COLOR, 2.0)

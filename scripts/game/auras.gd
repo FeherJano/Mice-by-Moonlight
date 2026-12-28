@@ -5,6 +5,8 @@ extends Node2D
 ## who hangs on a hook, lies on the ground or is carried sees all the others. The perk Kindred
 ## shows more while a mouse is on a hook, the cat near it, too. The cat sees none of this. Off the screen
 ## EdgeIndicators points to them.
+## The things a character is shown (Pointers) glow the same way while they are on the screen and
+## it does not see them, on its own floor.
 
 const HOOKED_COLOR := Color(1.0, 0.25, 0.22)
 const DOWN_COLOR := Color(1.0, 0.6, 0.2)
@@ -13,10 +15,16 @@ const FRIEND_COLOR := Color(0.55, 0.95, 0.6)
 const GLOW := """shader_type canvas_item;
 varying vec4 tint;
 void vertex() { tint = COLOR; }
-void fragment() { COLOR = vec4(tint.rgb, tint.a * texture(TEXTURE, UV).a); }"""
+void fragment() {
+	vec4 here = texture(TEXTURE, UV);
+	COLOR = vec4(tint.rgb * (0.6 + 0.8 * dot(here.rgb, vec3(0.3, 0.6, 0.1))), tint.a * here.a);
+}"""
 
 ## Characters node of the game scene, set by game.gd.
 var characters: Node
+var objects: MatchObjects
+var news: GeneratorNews
+var fog: FogOfWar
 
 var _time := 0.0
 var _drawn := false
@@ -93,7 +101,7 @@ static func shown_to(me: PlayerCharacter, all: Node) -> Array[PlayerCharacter]:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var any := not shown_to(_me(), characters).is_empty() if characters else false
+	var any := not shown_to(_me(), characters).is_empty() or not things_for(_me()).is_empty() if characters else false
 	if any or _drawn:
 		queue_redraw()
 	_drawn = any
@@ -103,10 +111,37 @@ func _me() -> PlayerCharacter:
 	return characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter
 
 
+## The things on the screen `me` is shown but does not see (see Pointers).
+func things_for(me: PlayerCharacter) -> Array[Dictionary]:
+	if me == null or objects == null or objects.world == null:
+		return []
+	var view := (get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()).grow(2.0 * Rules.CELL_SIZE)
+	return Pointers.of(me, objects, news).filter(func(thing: Dictionary) -> bool:
+		return view.has_point(thing["at"]) and MapGenerator.same_level(me.position, thing["at"]) and not (fog == null or fog.sees(thing["at"])))
+
+
+func _draw_thing(thing: Dictionary) -> void:
+	var strength := 0.75 + 0.25 * sin(_time * 4.0)
+	var rim := Color(thing["color"], 0.45 * strength)
+	var body := Color(thing["color"], 0.7 * strength)
+	if thing.has("cells"): # a gate, from wall to wall
+		var cells: Array = thing["cells"]
+		var rect := Rect2(Vector2(cells[0]), Vector2.ONE).merge(Rect2(Vector2(cells[-1]), Vector2.ONE))
+		rect = Rect2(rect.position * Rules.CELL_SIZE, rect.size * Rules.CELL_SIZE)
+		draw_rect(rect.grow(1.5), rim)
+		draw_rect(rect.grow(-2.0), body)
+		return
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		objects.world.draw_object_at(self, thing["cell"], rim, way * 1.5)
+	objects.world.draw_object_at(self, thing["cell"], body)
+
+
 func _draw() -> void:
 	var me := _me() if characters else null
 	if me == null:
 		return
+	for thing in things_for(me):
+		_draw_thing(thing)
 	for other in shown_to(me, characters):
 		if other.visible:
 			continue # it is there to be seen

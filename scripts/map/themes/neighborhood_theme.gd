@@ -419,13 +419,14 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	var open: Array = others.map(func(plot: Frame) -> Rect2i: return plot.rect(Rect2i(Vector2i.ZERO, plot.size))) + rest
 	for area: Rect2i in open:
 		var corner := (area.position.x < 6 or area.end.x > size.x - 6) and (area.position.y < 6 or area.end.y > size.y - 6)
-		if not corner and _meadow(c, area.grow(-2), LAWN_SIZES):
+		if not corner and _meadow(c, area.grow(-2).intersection(Rect2i(Vector2i.ZERO, size).grow(-8)), LAWN_SIZES):
 			break
 	for street in _blocked:
 		_reserve(c, street)
 	_some_hill(c)
 	_fill_wastes(c)
 	_top_up_pallets(c, PALLETS_A_TILE)
+	_thin_vaults(c)
 	var tiles := MapLayouts.tiles_by_kind(layout)
 	place_by_match(c)
 	place_objectives(c, tiles)
@@ -577,7 +578,8 @@ func _plug(c: MapCanvas, middle: Vector2i) -> void:
 				_rock(c, spot.size, spot, WallKind.LOW_ROCK)
 			else:
 				c.place_rect(spot.size, spot, WallKind.TREE, 1)
-			return
+			if not c.is_empty(spot): # (or it did not fit there after all)
+				return
 
 
 func _fill_waste(c: MapCanvas, area: Rect2i, round: int) -> void:
@@ -718,16 +720,19 @@ func _along_street(c: MapCanvas, street: Rect2i, along: Vector2i, streets: Array
 		return c.is_empty(rect) and MapGenerator.is_inside(rect.position) and MapGenerator.is_inside(rect.end - Vector2i.ONE) \
 			and streets.all(func(other: Array) -> bool: return other[0] == street or not other[0].grow(3).intersects(rect))
 	# The lamps, on both sides in turns, over the kerb.
-	var at := c.rng.randi_range(6, 12)
+	var at := c.rng.randi_range(4, 8)
+	var last := length - c.rng.randi_range(5, 8) # (one near each end)
 	var left := c.chance(0.5)
-	while at < length - 5:
-		var middle := Vector2(street.position) + Vector2(along) * (at + 0.5) + Vector2(side) * (2.0 if left else STREET - 2.0)
-		var spot := Rect2i(Vector2i((middle - Vector2(0.5, 0.5)).floor()), Vector2i.ONE)
-		if clear.call(spot.grow(1)):
-			var out := Vector2(side) * (1.0 if left else -1.0)
-			MapGenerator.add_thing(c, "street_lamp", middle * Rules.CELL_SIZE, Vector2.DOWN.angle_to(out))
-			_light(middle + out * 0.6, STREET_LIGHT, "street", c)
-		at += c.rng.randi_range(17, 23)
+	while at <= last:
+		for nudge: int in [0, 2, -2, 4]: # (where a drive comes in, a little further)
+			var middle := Vector2(street.position) + Vector2(along) * (at + nudge + 0.5) + Vector2(side) * (2.0 if left else STREET - 2.0)
+			var spot := Rect2i(Vector2i((middle - Vector2(0.5, 0.5)).floor()), Vector2i.ONE)
+			if clear.call(spot.grow(1)):
+				var out := Vector2(side) * (1.0 if left else -1.0)
+				MapGenerator.add_thing(c, "street_lamp", middle * Rules.CELL_SIZE, Vector2.DOWN.angle_to(out))
+				_light(middle + out * 0.6, STREET_LIGHT, "street", c)
+				break
+		at = last if at < last and at + 23 > last else at + c.rng.randi_range(17, 23)
 		left = not left
 	# Cars along the kerbs, now and then one left askew.
 	at = c.rng.randi_range(4, 16)
@@ -937,7 +942,7 @@ const GYMS := [
 		"..........p......",
 		"..........p......",
 		"..........p......",
-		"..........###vv##"],
+		"..........#######"],
 	["####vv####",
 		"#........#",
 		"#........#",
@@ -972,7 +977,7 @@ const GYMS := [
 		".#...........",
 		".#..........."],
 ]
-const PALLETS_A_TILE := 0.8
+const PALLETS_A_TILE := 1.1
 const SLANTED_GYMS := 0.4
 const GENERATORS_IN_LOOPS := 3 ## At most.
 
@@ -983,7 +988,10 @@ func _gym_walls() -> Dictionary:
 
 
 func _gym(c: MapCanvas, area: Rect2i) -> bool:
-	return _loop(c, c.pick(GYMS), area, 3)
+	var rows: Array = c.pick(GYMS)
+	if c.chance(0.6): # (only its pallet: vaults are rare)
+		rows = rows.map(func(row: String) -> String: return row.replace("v", "#"))
+	return _loop(c, rows, area, 3)
 
 
 ## One of the big loops (MazeTiles), each kind once before any comes again; what is strewn about
@@ -1219,6 +1227,41 @@ func _top_up_pallets(c: MapCanvas, wanted: float) -> void:
 			_structure(c, "filler_pallet", area, 1)
 
 
+const VAULTS_A_PALLET := 0.65
+
+
+## Closes vaults in fences and in the walls of loops, until there are clearly fewer than pallets: with a
+## vault at every corner the cat never catches anyone. The user's big loops and the houses keep theirs.
+func _thin_vaults(c: MapCanvas) -> void:
+	var places: Array = [] # [first cell, second cell, what it becomes]
+	var vaults := 0
+	for y in MapGenerator.height - 1:
+		for x in MapGenerator.width - 1:
+			var cell := Vector2i(x, y)
+			var kind := c.get_kind(cell)
+			if kind not in [WallKind.WINDOW, WallKind.FENCE_VAULT]:
+				continue
+			for along: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+				if c.get_kind(cell + along) != kind or c.get_kind(cell - along) == kind:
+					continue
+				vaults += 1
+				var wall := c.get_kind(cell - along)
+				var in_a_house := MapGenerator.floors.any(func(floor_here: Dictionary) -> bool: return floor_here.has("inside") and floor_here["rect"].grow(1).has_point(cell))
+				if wall in [WallKind.WOOD_FENCE, WallKind.PICKET_FENCE, WallKind.BRICK, WallKind.LOG_WALL, WallKind.INTERIOR] \
+						and not in_a_house and not MapGenerator.free_piece_cells.has(cell) and not _in_a_maze(cell):
+					places.append([cell, cell + along, wall])
+	c.shuffle(places)
+	while not places.is_empty() and vaults > _pallets(c) * VAULTS_A_PALLET:
+		var place: Array = places.pop_back()
+		c.set_kind(place[0], place[2])
+		c.set_kind(place[1], place[2])
+		vaults -= 1
+
+
+func _in_a_maze(cell: Vector2i) -> bool:
+	return _maze_middles.any(func(middle: Vector2) -> bool: return middle.distance_to(Vector2(cell)) < 13.0)
+
+
 static func _pallets(c: MapCanvas) -> int:
 	return _count(c, WallKind.PALLET) / 3
 
@@ -1444,7 +1487,7 @@ func _fences(c: MapCanvas, plot: Frame, top: int, high: int, _garage: String) ->
 			var length := mini(c.rng.randi_range(4, 5) if kind == WallKind.PICKET_FENCE else c.rng.randi_range(8, 13), deep - at)
 			if length < 5:
 				break
-			var gap := "" if kind == WallKind.HEDGE else "vault" if c.chance(0.4) and length >= 6 else "pallet" if c.chance(0.55 * _pallets_wanted) and length >= 8 else ""
+			var gap := "" if kind == WallKind.HEDGE else "vault" if c.chance(0.1) and length >= 6 else "pallet" if c.chance(0.55 * _pallets_wanted) and length >= 8 else ""
 			_fence_line(c, plot, Vector2i(0, at), Vector2i.DOWN, length, kind, gap)
 			at += length + c.rng.randi_range(4, 7)
 	kind = c.pick_weighted(kinds)
@@ -1452,7 +1495,7 @@ func _fences(c: MapCanvas, plot: Frame, top: int, high: int, _garage: String) ->
 		var at := c.rng.randi_range(1, 6)
 		while at < plot.size.x - 7:
 			var length := mini(c.rng.randi_range(4, 5) if kind == WallKind.PICKET_FENCE else c.rng.randi_range(7, 12), plot.size.x - at - 1)
-			_fence_line(c, plot, Vector2i(at, 0), Vector2i.RIGHT, length, kind, "vault" if kind != WallKind.HEDGE and c.chance(0.35) and length >= 6 else "")
+			_fence_line(c, plot, Vector2i(at, 0), Vector2i.RIGHT, length, kind, "vault" if kind != WallKind.HEDGE and c.chance(0.1) and length >= 6 else "pallet" if kind != WallKind.HEDGE and c.chance(0.4 * _pallets_wanted) and length >= 8 else "")
 			at += length + c.rng.randi_range(4, 8)
 
 
@@ -1565,6 +1608,9 @@ func _light(at: Vector2, color: Color, sort: String, c: MapCanvas) -> void:
 ## Draws the plan `rows` through `frame`. Returns {rooms: letter -> its cells, doors: cells,
 ## steps: character -> cells}.
 func _draw_plan(c: MapCanvas, frame: Frame, rows: Array, outer := true) -> Dictionary:
+	if rows.size() != MazeTiles.SHACK.size(): # (the shack is the same everywhere)
+		rows = _with_few_vaults(c, rows, outer)
+		rows = _with_pallets(c, rows, outer)
 	var rooms := {}
 	var doors: Array[Vector2i] = []
 	var steps := {}
@@ -1574,8 +1620,6 @@ func _draw_plan(c: MapCanvas, frame: Frame, rows: Array, outer := true) -> Dicti
 		for x in (rows[y] as String).length():
 			if rows[y][x] in ["p", "r"]:
 				terrace = Rect2i(x, y, 1, 1) if not terrace.has_area() else terrace.merge(Rect2i(x, y, 1, 1))
-	var drawn := {} # the windows: whether one is there
-	var solid := WallKind.LOG_WALL if "W" in rows[0] else WallKind.BRICK
 	for y in rows.size():
 		var row: String = rows[y]
 		for x in row.length():
@@ -1598,12 +1642,13 @@ func _draw_plan(c: MapCanvas, frame: Frame, rows: Array, outer := true) -> Dicti
 				"G":
 					c.set_kind(cell, WallKind.GLASS)
 				"w":
-					var first := Vector2i(x - 1 if x > 0 and row[x - 1] == "w" else x, y - 1 if y > 0 and rows[y - 1][x] == "w" else y)
-					if not drawn.has(first):
-						drawn[first] = c.chance(0.8) or not outer
-					c.set_kind(cell, WallKind.WINDOW if drawn[first] else solid)
-					if drawn[first]:
-						doors.append(cell)
+					c.set_kind(cell, WallKind.WINDOW)
+					doors.append(cell)
+				"q":
+					c.set_kind(cell, WallKind.PALLET)
+					doors.append(cell)
+					var lying: bool = row[x - 1] == "q" or row[x + 1] == "q"
+					c.keep_clear(NavGrid.center_of(cell), Vector2(frame.way(Vector2.RIGHT if lying else Vector2.DOWN)), Rules.CELL_SIZE / 2.0)
 				"+", "D":
 					c.set_kind(cell, WallKind.EMPTY)
 					doors.append(cell)
@@ -1617,6 +1662,70 @@ func _draw_plan(c: MapCanvas, frame: Frame, rows: Array, outer := true) -> Dicti
 					else:
 						rooms.get_or_add(key, []).append(cell)
 	return {"rooms": rooms, "doors": doors, "steps": steps, "rails": rails}
+
+
+const SECOND_VAULT := 0.2 ## How often a floor of a building has two vaults; never more: the cat has to have a chance.
+const HOUSE_PALLETS := {1: 0.55, 2: 0.45} ## Pallets in the inner doorways of a ground floor -> how often.
+const UPPER_PALLET := 0.6
+
+
+## The plan with most of its windows walled up: one is left, seldom two, far from each other;
+## upstairs and in a shed one or none.
+func _with_few_vaults(c: MapCanvas, rows: Array, outer: bool) -> Array:
+	var windows: Array = [] # [first cell, second cell]
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "w" and (x == 0 or rows[y][x - 1] != "w") and (y == 0 or rows[y - 1][x] != "w"):
+				windows.append([Vector2i(x, y), Vector2i(x + 1, y) if x + 1 < rows[y].length() and rows[y][x + 1] == "w" else Vector2i(x, y + 1)])
+	if windows.is_empty():
+		return rows
+	var kept: Array = [c.pick(windows)]
+	if windows.size() == 1 or not outer:
+		if not c.chance(0.55 if not outer else 0.25):
+			kept.clear()
+	elif c.chance(SECOND_VAULT):
+		windows.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_squared_to(kept[0][0]) > b[0].distance_squared_to(kept[0][0]))
+		kept.append(windows[0])
+	var made := rows.duplicate()
+	var solid := "W" if "W" in rows[0] else "#"
+	for window: Array in windows:
+		if window not in kept:
+			for cell: Vector2i in window:
+				made[cell.y] = (made[cell.y] as String).substr(0, cell.x) + solid + (made[cell.y] as String).substr(cell.x + 1)
+	return made
+
+
+## The plan with pallets ("q") in some doorways of its inner walls, each a cell wider for it.
+func _with_pallets(c: MapCanvas, rows: Array, outer: bool) -> Array:
+	var few := option("pallets", Amount.NORMAL) == Amount.FEW
+	var wanted: int = c.pick_weighted(HOUSE_PALLETS) if outer and not few else 1 if c.chance(UPPER_PALLET * (0.5 if few else 1.0)) else 0
+	var at := func(cell: Vector2i) -> String:
+		return rows[cell.y][cell.x] if cell.y >= 0 and cell.y < rows.size() and cell.x >= 0 and cell.x < rows[cell.y].length() else " "
+	var places: Array = [] # the three cells of each
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			var first := Vector2i(x, y)
+			for along: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+				if rows[y][x] != "+" or at.call(first - along) != "i" or at.call(first + along) != "+" or at.call(first + along * 2) != "i":
+					continue
+				var side := Vector2i(along.y, along.x)
+				for from: Vector2i in [first - along, first]:
+					var cells := [from, from + along, from + along * 2]
+					if at.call(from - along) in ["i", "#", "W"] and at.call(from + along * 3) in ["i", "#", "W"] \
+							and cells.all(func(cell: Vector2i) -> bool: return [-2, -1, 1, 2].all(func(k: int) -> bool: return ROOMS.has(at.call(cell + side * k)))):
+						places.append(cells)
+	c.shuffle(places)
+	var made := rows.duplicate()
+	var taken: Array = []
+	for cells: Array in places:
+		if taken.size() >= wanted:
+			break
+		if taken.any(func(other: Vector2i) -> bool: return other.distance_squared_to(cells[1]) < 36):
+			continue
+		taken.append(cells[1])
+		for cell: Vector2i in cells:
+			made[cell.y] = (made[cell.y] as String).substr(0, cell.x) + "q" + (made[cell.y] as String).substr(cell.x + 1)
+	return made
 
 
 ## The stairs whose steps are `cells`, rising (or going down) toward `along`: their shape.

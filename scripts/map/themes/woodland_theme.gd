@@ -117,6 +117,7 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 		if not MapGenerator.meadows.any(func(meadow: Rect2i) -> bool: return meadow.intersection(part).get_area() > part.get_area() * 0.3):
 			_glade(c, part)
 	_top_up_pallets(c, PALLETS_A_TILE)
+	_thin_vaults(c)
 	for part in parts:
 		_forest(c, part, roundi(part.get_area() / 1600.0 * TREES_A_TILE))
 	_fill_wastes(c)

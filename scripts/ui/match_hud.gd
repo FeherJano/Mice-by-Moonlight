@@ -74,6 +74,27 @@ func mice() -> Array[PlayerCharacter]:
 	return list
 
 
+## What EdgeIndicators keeps clear of: the list of the mice with the counters under it, and the
+## perk and the item in the other corner.
+func taken() -> Array[Rect2]:
+	var me := characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null
+	if me == null:
+		return []
+	var count := mice().size()
+	var high := MARGIN + 10.0 + (0.0 if Network.is_chase() else ROW.y) + count * (_row_height(count) + 4.0)
+	var list: Array[Rect2] = [Rect2(0, size.y - high, MARGIN + ROW.x, high)]
+	if me.role == Rules.Role.MOUSE and not Network.is_chase():
+		var up := 72.0 + (26.0 + 48.0 if me.perk != Perks.Perk.NONE else 0.0)
+		list.append(Rect2(size - Vector2(MARGIN + 72.0, MARGIN + up), Vector2(MARGIN + 72.0, MARGIN + up)))
+	elif me.perk != Perks.Perk.NONE:
+		list.append(Rect2(size - Vector2.ONE * (MARGIN + 48.0), Vector2.ONE * (MARGIN + 48.0)))
+	return list
+
+
+static func _row_height(count: int) -> float:
+	return ROW.y if count <= 6 else 26.0 # (many: only the picture and the name)
+
+
 func _draw() -> void:
 	var me := characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null
 	if me == null or objects == null:
@@ -87,7 +108,7 @@ func _draw() -> void:
 		_draw_sides(list.size(), y)
 	else:
 		_draw_counters(me, list, y)
-	var row := ROW.y if list.size() <= 6 else 26.0 # (many: only the picture and the name)
+	var row := _row_height(list.size())
 	y -= 10.0 + list.size() * (row + 4.0)
 	for mouse in list:
 		_draw_mouse(me, mouse, Vector2(MARGIN, y), row)
@@ -175,20 +196,29 @@ static func hook_state(mouse: PlayerCharacter) -> String:
 	return "Hooked  " + clock(ceilf(mouse.hook_left)) if mouse.hook_left > 0.0 else "Overtime  +" + clock(floorf(-mouse.hook_left))
 
 
+## A mouse the cat is after has a frightened face, and trembles.
+static func is_fleeing(mouse: PlayerCharacter) -> bool:
+	return mouse.in_chase and state_of(mouse) in ["healthy", "injured"]
+
+
 func _draw_mouse(me: PlayerCharacter, mouse: PlayerCharacter, at: Vector2, height := ROW.y) -> void:
 	draw_rect(Rect2(at, Vector2(ROW.x, height)), MINE if mouse == me else BACKING)
 	var state := state_of(mouse)
+	var fleeing := is_fleeing(mouse)
+	var picture := ("fleeing" if state == "healthy" else "fleeing_hurt") if fleeing else state
+	var now := Time.get_ticks_msec() / 1000.0
+	var tremble := Vector2(roundf(sin(now * 41.0) * 1.6), roundf(sin(now * 29.0) * 1.2)) if fleeing else Vector2.ZERO
 	var hooked := mouse.health == Rules.Health.HOOKED and infection == null
 	if hooked: # how long this stage of the hook lasts yet
 		draw_rect(Rect2(at + Vector2(0, height - 4), Vector2(ROW.x, 4)), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(at + Vector2(0, height - 4), Vector2(ROW.x * (1.0 - mouse.hook_share() if mouse.hook_left > 0.0 else 1.0), 4)), mouse.hook_color())
 	if height < ROW.y:
-		_icon(state, at + Vector2(4, 1), 24.0)
+		_icon(picture, at + Vector2(4, 1) + tremble, 24.0)
 		draw_string(_bold, at + Vector2(36, 18), mouse.display_name, HORIZONTAL_ALIGNMENT_LEFT, ROW.x - 42, 14, STATE_COLORS[state])
 		return
-	_icon(state, at + Vector2(4, 3), ICON)
+	_icon(picture, at + Vector2(4, 3) + tremble, ICON)
 	draw_string(_bold, at + Vector2(48, 18), mouse.display_name, HORIZONTAL_ALIGNMENT_LEFT, ROW.x - 54, 14, UITheme.CREAM)
-	draw_string(_font, at + Vector2(48, 34), hook_state(mouse) if hooked else state.capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, STATE_COLORS[state])
+	draw_string(_font, at + Vector2(48, 34), hook_state(mouse) if hooked else "Chased!" if fleeing else state.capitalize(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, STATE_COLORS[state])
 	if not Network.is_chase() and infection == null:
 		for k in Rules.HOOKS_TO_SACRIFICE:
 			draw_rect(Rect2(at + Vector2(ROW.x - 50 + k * 15, 23), Vector2(11, 9)), HOOK_DONE if k < mouse.hook_count else HOOK_LEFT)

@@ -62,7 +62,7 @@ Minden pályán élnek apróságok (`Ambience`, `Critter`): csipegető madarak, 
 | léckerítés | nem | igen | 1 |
 | üveg (emeleti ablakok) | nem | igen | 3 |
 | víz (medence, tó) | nem | igen | 1 |
-| ablak, kerítésrés (vault) | nem, Space-szel átugorható | igen | 1 |
+| ablak, kerítésrés (vault) | nem, Space-szel átugorható | nem (átlátni fölötte) | 1 |
 
 ## A magasság jelzése (`WallHeights`)
 
@@ -117,6 +117,7 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 - **Burkolatok:** a járda pályánként kőlap vagy téglaminta (`PAVEMENTS`), a felhajtó házanként beton, foltozott aszfalt, tégla, kavics vagy macskakő (`DRIVES`), hogy a kettő sose legyen egyforma. A terasz padlója a korlátig és a korlát közeiben is végigér.
 - **Lyukas emelet:** törött deszkaszél, repedések, sötét mélység, és a földszinten alatta törmelék (`_around_hole()`).
 - **Parkok és loopok:** a telkek között uszoda, virágoskert, konyhakert, játszótér vagy szökőkút (a "landmark"), és a nagy loopok (lásd a Maze tile-okat). A hátsó kertekbe és ahol a nagy nem fér el, kis szabadon álló falak kerülnek vaulttal, raklappal (`GYMS`). A raklapok számát a végén `_top_up_pallets()` egészíti ki.
+- **Kevés vault, több raklap:** egy ház egy szintjén egy ablakon lehet kiugrani, ritkán kettőn, többön soha (`_with_few_vaults()`: a többi ablakot befalazza); marad két-három sima kijárat, és egy-két belső ajtóban raklap áll (`_with_pallets()`). A pálya többi részén legfeljebb 0,65 vault jut egy raklapra (`_thin_vaults()`, `VAULTS_A_PALLET`).
 - Mindez lehetőség, nem kötelező: hogy hol mi van, minden pályán újra eldől.
 - A dobozokból, ládákból és hordókból több rajz van (`HEAPS` a `tools/suburb_sprites.py`-ban): a pálya csak annyit kér, hogy `cartons`, `carton` vagy `barrel`, a `MapGenerator.add_thing()` választ közülük, egymás után sosem kétszer ugyanazt.
 - A tárgyak képei a `tools/suburb_sprites.py`-ban; új tárgy: egy sor ott, a helye a témában (`MapGenerator.add_thing()`).

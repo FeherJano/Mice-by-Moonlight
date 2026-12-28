@@ -47,7 +47,8 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | Fájl | Mire való |
 |---|---|
 | `ambience.gd` | a pálya apró élővilága (madarak, békák, levelek, szél): csak látvány és halk hang |
-| `auras.gd` | a falon át látszó egerek (kampón, földön) az egereknek |
+| `auras.gd` | ami a falon át izzik: társak (kampón, földön) és a jelzett dolgok |
+| `pointers.gd` | kinek mi van jelezve (generátor, kapu, kampó, térkép): nyíl vagy aura |
 | `cheats.gd` | a sandbox cheatek a szerveren |
 | `map_life.gd` | a helyek hangulata: tűz, gyertya, lámpás, szikra, spaletta, égősor, hóesés; csak látvány és halk hang |
 | `critter.gd` | egy-egy ilyen apróság viselkedése és rajza |
@@ -165,7 +166,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `dazzle_overlay.gd` | amit a macska a szemébe világító lámpából lát |
 | `dev_panel.gd` | a dev menü (jobb felső sarok) |
 | `edge_indicators.gd` | képernyőszéli nyilak |
-| `generator_news.gd` | értesítés és közös örömhang, ha kész egy generátor |
+| `generator_news.gd` | közös örömhang és jelzés, ha kész egy generátor |
 | `interaction_hints.gd` | a gombok azon, amit a játékos épp használni tud |
 | `loading_screen.gd` | töltőképernyő: a macska körbe-körbe kergeti az egeret, alul a töltéssáv; pálya betöltése, várakozás a többiekre, csatlakozás |
 | `menu_music.gd` | zene meccsen kívül: menük, lobby, töltés, szerkesztő, eredmények |

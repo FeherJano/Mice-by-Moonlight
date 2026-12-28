@@ -1,15 +1,12 @@
 class_name EdgeIndicators
 extends Control
-## Small arrows on the screen edge toward things off screen.
-## For mice only during the short reveals (see Rules.GENERATOR_REVEAL_TIME): the
-## generators when the match starts, green "E" arrows to the exit gates when they
-## get powered; and with a map in use to all it shows (WorldMarkers.on_map()). Always to the mice
-## they see through walls (Auras). For the cat:
-## - Yellow: every unfinished generator.
-## - Red, while carrying a mouse: the nearest free hooks.
-## - Orange, flashing: a loud noise that just happened; dark: startled crows.
+## Small arrows on the screen edge toward things off the screen:
+## - what Pointers names (generators, exit gates, hooks, what a map shows);
+## - to the mice the others they see through walls (Auras);
+## - to the cat, orange and flashing, a loud noise that just happened; dark: startled crows.
 ## Each arrow sits where the line from the screen centre to the target leaves the
-## screen, and is the larger and brighter the closer the target is.
+## screen, and is the larger and brighter the closer the target is. Where MatchHUD has something (the list of the mice, the item) it
+## sits before that, on the same line.
 ##
 ## What is on another floor has a small arrow in its colour over its icon (it is higher up) or under it
 ## (further down). When it lies right over or under the screen its icon stays on, at that spot.
@@ -17,12 +14,8 @@ extends Control
 const MARGIN := 38.0
 const SIZE := 14.0
 const BACKING := Color(0.0, 0.0, 0.0, 0.55)
-const GENERATOR_COLOR := Color(1.0, 0.85, 0.25)
-const HOOK_COLOR := Color(0.95, 0.2, 0.2)
 const NOISE_COLOR := Color(1.0, 0.55, 0.1)
 const CROW_COLOR := Color(0.85, 0.85, 0.9)
-const GATE_COLOR := Color(0.4, 0.95, 0.5)
-const HOOKS_SHOWN := 4
 const STEP_LIGHT := 0.35 ## How much lighter the arrow of another floor is than what it belongs to.
 const FAR := 120.0 ## Cells at which an arrow is at its faintest.
 ## How large it is (times SIZE) up to so many cells away, and from so many on.
@@ -35,6 +28,7 @@ var characters: Node
 var objects: MatchObjects
 var markers: WorldMarkers
 var news: GeneratorNews
+var hud: MatchHUD
 
 static var _disc: Texture2D # the dark disc behind an arrow (much cheaper than draw_circle())
 
@@ -68,23 +62,10 @@ func _find_arrows() -> void:
 	var me := characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null
 	if me == null or objects == null:
 		return
-	var cell := float(Rules.CELL_SIZE)
-	if news and news.spot() != Vector2.INF:
-		_arrow(news.spot(), me, Color(GeneratorNews.DONE_COLOR, 0.75 + 0.25 * sin(_time * 8.0)), "G")
+	for thing in Pointers.of(me, objects, news):
+		var color: Color = thing["color"]
+		_arrow(thing["at"], me, Color(color, 0.75 + 0.25 * sin(_time * 8.0)) if thing.has("news") else color, thing.get("label", ""), thing.get("icon", ""))
 	if me.role == Rules.Role.MOUSE:
-		var mapped := WorldMarkers.on_map(me, objects)
-		for thing in mapped:
-			_arrow(thing["at"], me, thing["color"], "", thing["icon"])
-		var known := mapped.map(func(thing: Dictionary) -> Vector2: return thing["at"]) # (no second arrow to them)
-		if objects.generators_revealed():
-			for generator: Dictionary in objects.generators:
-				if not generator["done"] and generator["center"] not in known:
-					_arrow(generator["center"], me, GENERATOR_COLOR, "G")
-		if objects.gates_revealed():
-			for gate: Dictionary in objects.gates:
-				var at := (Vector2(gate["cells"][2]) + Vector2(0.5, 0.5)) * cell
-				if at not in known:
-					_arrow(at, me, GATE_COLOR, "E")
 		var shown := Auras.shown_to(me, characters)
 		shown.sort_custom(func(a: PlayerCharacter, b: PlayerCharacter) -> bool: return a.role < b.role) # (cats last)
 		for other in shown:
@@ -92,17 +73,6 @@ func _find_arrows() -> void:
 			if other.role == Rules.Role.CAT:
 				_make_room_for_last()
 		return
-	for generator: Dictionary in objects.generators:
-		if not generator["done"]:
-			_arrow(generator["center"], me, GENERATOR_COLOR, "G")
-	if me.is_carrying:
-		var hooks: Array = objects.hooks.filter(func(hook: Dictionary) -> bool: return hook["occupant"] == 0)
-		hooks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var from := MapGenerator.logical_position(me.position)
-			return from.distance_to(MapGenerator.logical_position(Vector2(a["cell"]) * cell)) \
-				< from.distance_to(MapGenerator.logical_position(Vector2(b["cell"]) * cell)))
-		for hook: Dictionary in hooks.slice(0, HOOKS_SHOWN):
-			_arrow(hook["center"] + Vector2(hook["side"]).rotated(hook["turn"]) * cell, me, HOOK_COLOR, "H")
 	if markers:
 		var flash := 0.6 + 0.4 * sin(_time * 12.0)
 		for noise: Array in markers.recent_noises():
@@ -135,14 +105,31 @@ func _arrow(target: Vector2, me: PlayerCharacter, color: Color, label: String, i
 	var cells := me.position.distance_to(target) / Rules.CELL_SIZE
 	if area.grow(-MARGIN * 0.5).has_point(on_screen):
 		if floors != 0:
-			_arrows.append([cells, _with_room(on_screen, cells, floors), Vector2.ZERO, color, label, icon, floors])
+			_arrows.append([cells, _with_room(_clear_of_hud(on_screen), cells, floors), Vector2.ZERO, color, label, icon, floors])
 		return
 	var center := size / 2.0
 	var direction := (on_screen - center).normalized()
 	var half := center - Vector2(MARGIN, MARGIN)
 	var t := minf(half.x / maxf(absf(direction.x), 0.0001), half.y / maxf(absf(direction.y), 0.0001))
 	var at := center + direction * t
-	_arrows.append([cells, _with_room(at, cells, floors), direction, color, label, icon, floors])
+	_arrows.append([cells, _with_room(_clear_of_hud(at), cells, floors), direction, color, label, icon, floors])
+
+
+## `at`, or if the HUD has something there the last point before that on the line from the middle
+## of the screen.
+func _clear_of_hud(at: Vector2) -> Vector2:
+	var center := size / 2.0
+	for taken: Rect2 in hud.taken() if hud else []:
+		var rect := taken.grow(MARGIN * 0.8)
+		if not rect.has_point(at) or rect.has_point(center):
+			continue
+		var way := at - center
+		var share := 0.0
+		for axis in 2:
+			if absf(way[axis]) > 0.001: # where the line comes in between the two edges
+				share = maxf(share, ((rect.position[axis] if way[axis] > 0.0 else rect.end[axis]) - center[axis]) / way[axis])
+		at = center + way * share
+	return at
 
 
 ## How many floors higher than `viewer` the thing at `target` is; below zero: lower.

@@ -218,10 +218,10 @@ func _split(c: MapCanvas, room: Rect2i, least: int, most: int, tries := 8) -> Ar
 		c.set_kind(cell, WallKind.INTERIOR)
 	_cut(c, wall, way, _door_kind(c), DOOR, WallKind.INTERIOR)
 	if wall.size() >= 14:
-		if c.chance(0.6):
+		if c.chance(0.2):
 			_cut(c, wall, way, WallKind.WINDOW, 2, WallKind.INTERIOR)
 		else:
-			_cut(c, wall, way, WallKind.EMPTY, DOOR, WallKind.INTERIOR)
+			_cut(c, wall, way, WallKind.PALLET if c.chance(minf(0.4 * _pallets(), 0.8)) else WallKind.EMPTY, DOOR, WallKind.INTERIOR)
 	var a := Rect2i(room.position, room.size)
 	a.size[k] = cut + 1
 	var b := Rect2i(first, room.size)
@@ -284,7 +284,7 @@ func _doors(c: MapCanvas, room: Rect2i, whole: bool) -> void:
 	for side: Vector2i in sides:
 		var wall := _wall_line(room, side)
 		if made >= (3 if whole else 1):
-			if c.chance(0.55): # a window rather
+			if c.chance(0.2): # a window rather
 				_cut(c, wall, side, WallKind.WINDOW, 2, WallKind.BRICK)
 			continue
 		if _cut(c, wall, side, _door_kind(c), DOOR, WallKind.BRICK):
@@ -441,7 +441,7 @@ func _loop(c: MapCanvas, area: Rect2i, what: int) -> void:
 	if not spot.has_area():
 		return
 	var along := Vector2i.RIGHT if lying else Vector2i.DOWN
-	var gap := c.chance(minf(0.6 * _pallets(), 1.0))
+	var gap := c.chance(minf(0.6 * _pallets(), 1.0)) and WallKind.is_support(what) # (none leans on a hedge)
 	for k in length:
 		c.set_kind(spot.position + along * k, what if k < before or k >= before + DOOR else (WallKind.PALLET if gap else WallKind.EMPTY))
 	c.keep_clear((Vector2(spot.position) + Vector2(along) * (before + 1.0) + Vector2(0.5, 0.5)) * Rules.CELL_SIZE, Vector2(along),

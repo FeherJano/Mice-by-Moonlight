@@ -90,6 +90,13 @@ func _map(style: String, size: int, map_seed: int) -> void:
 		if far[i] > far[barest]:
 			barest = i
 	_check("%s: something near everywhere, at most %.1f cells away (%s)" % [name, far[barest], Vector2i(barest % MapGenerator.ground_size.x, barest / MapGenerator.ground_size.x)], far[barest] <= (14.0 if style == "forest" else 16.5)) # (a crossroads is wider)
+	var most := 0 # (NeighborhoodTheme._with_few_vaults())
+	for coat: Array in MapGenerator.coats:
+		var cells := MapPieces.rect_cells(coat[0]).filter(func(cell: Vector2i) -> bool: return WallKind.is_vault(grid[MapGenerator.index(cell.x, cell.y)] & WallKind.KIND_MASK) and grid[MapGenerator.index(cell.x, cell.y)] & WallKind.KIND_MASK != WallKind.PALLET)
+		most = maxi(most, cells.size() / 2)
+	var vaults: int = (counts.get(WallKind.WINDOW, 0) + counts.get(WallKind.FENCE_VAULT, 0)) / 2
+	_check("%s: %d vaults, at most %d on a floor of a house, %d pallets" % [name, vaults, most, counts.get(WallKind.PALLET, 0) / 3],
+		most <= 2 and vaults <= counts.get(WallKind.PALLET, 0) / 3)
 	var pallets := 0
 	var tiles := MapGenerator.ground_size.x * MapGenerator.ground_size.y / 1600.0
 	pallets += counts.get(WallKind.PALLET, 0) / 3
