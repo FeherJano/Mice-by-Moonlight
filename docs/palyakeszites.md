@@ -34,7 +34,7 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - Kerüljük a csápos, entitásszerű díszeket. A vér, a tócsa és a kábel tompa és ritka legyen.
 - Semmi ne legyen véletlen zaj: a foltok nagyok és kevesek, a repedés 16 csempéből 1-2.
 - Ránézésre látszódjon, mi micsoda. A használható tárgy ne olvadjon a háttérbe, a csak dísz ne nézzen ki használhatónak (a dísz szekrény másmilyen, mint a bebújós).
-- A pálya széle soha nem puszta fekete: minden kidolgozott stílusnak saját fala van perspektívában, ami fölfelé sötétbe vész (kertváros: tégla, farm: deszka). Ahol nem egyenes fal illik oda, ott külön álló dolgok legyenek több távolságban, hogy mélysége legyen (erdő: `EdgeWoods`). Dőlő álló lap csak hengeres dologhoz jó (fatörzs); aminek talpa és teste van (bokor, szikla, fenyőlomb), azt felülnézeti szeletekből kell rakni (`EdgeWoods.PILES`), különben kifordul a helyéről. A minta ne hasonlítson olyasmire, amin a játékban át lehet menni.
+- A pálya széle soha nem puszta fekete: beltéren az épület fala perspektívában, ami fölfelé sötétbe vész. Kültéren ne körbefutó fal legyen, hanem a környék folytatása, több távolságban álló dolgokkal: néhol egy-egy épület oldala, a résekben kerítés és ami mögötte odaillik (`EdgeWoods`, `EdgeStreet`, `EdgeFarm`; épülethez, kerítéshez, vetéssorhoz az `EdgeBuilt` ad kész darabokat). Dőlő álló lap csak hengeres dologhoz jó (fatörzs); aminek talpa és teste van (bokor, szikla, fenyőlomb), azt felülnézeti szeletekből kell rakni (`EdgeWoods.PILES`), különben kifordul a helyéről. A minta ne hasonlítson olyasmire, amin a játékban át lehet menni.
 
 ## Beltér
 
@@ -47,7 +47,7 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 
 ## Kültér
 
-- A pálya széle: `MapEdge.OUTDOORS`-ba egy sor (téma -> falkép).
+- A pálya széle: `MapEdge.OUTDOORS`-ba egy sor (téma -> név), a képei a `tools/edge_sprites.py`-ban.
 - Az utak és ösvények adják a szerkezetet, a telkek ezek mellé kerülnek. Az úton is legyen akadály (autó, kocsi, rönk).
 - Mindig maradjon fedett rész is, és egy nagy épület, amiben több kijárat van.
 - A domb 2 magas, tetején legyen értelme felmenni (generátor, kampó vagy láda).

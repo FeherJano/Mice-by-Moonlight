@@ -109,6 +109,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `load_tick.gd` | életjel a töltőképernyőnek hosszú munka közben |
 | `map_blocks.gd` | sziklák, tavak, bokrok kis négyzetes blokkokból |
 | `map_canvas.gd` | rajzoló segédfüggvények, ASCII stampek, vault javítás, összefüggőség |
+| `edge_built.gd` | épületek, kerítések, utak a pálya szélén túl; ebből a kertváros (`edge_street.gd`) és a farm (`edge_farm.gd`) széle |
 | `edge_woods.gd` | az erdő széle: külön álló fák több távolságban (shader) |
 | `map_edge.gd` | a pálya széle: perspektivikus fal stílusonként, a ki nem dolgozottaknál sziklafal (shader) |
 | `map_file.gd` | egy teljes pálya adatként: mentés, betöltés, felépítés |
@@ -255,6 +256,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `nature_sprites.py` | fák, bokrok, tábori tárgyak, víz, talaj, aljnövényzet (a make_sprites.py is futtatja) |
 | `farm_sprites.py` | a farm gépei, bálái, bútorai, falmintái, növényei, földjei |
 | `warehouse_sprites.py` | a raktár árui, gépei, bútorai, padlói, falai (a make_sprites.py is futtatja) |
+| `edge_sprites.py` | ami a kültéri pályák szélén túl van: erdő, kertváros, farm (a make_sprites.py is futtatja) |
 | `hospital_sprites.py` | a kórház ágyai, műszerei, táblái, padlói, falai, és a beltéri pályák széle (`edges/`; a make_sprites.py is futtatja) |
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |

@@ -981,36 +981,6 @@ def edge_yard(x, y):
     return _bricks(x, y, (92, 58, 50), (50, 46, 44), 16, 8, 298)
 
 
-def edge_suburb(x, y):
-    """The high brick wall around the estate: pillars, ivy, old posters, a rusty iron gate for the carts."""
-    bay, u = x // 128, x % 128
-    pillar = u % 64 < 10
-    if y < 9:                                                                  # its footing of concrete
-        v = 78 + (_n(x, y, 300, 9) - 0.5) * 26 - (24 if y == 8 else 0)
-        return (v, v, v - 2)
-    ivy = _n(x, y, 301, 13) * 0.6 + _n(x, y, 302, 5) * 0.4 + (0.1 if _n(x, 0, 303, 26) > 0.55 else -0.1)
-    if ivy > 0.62:
-        v = _hash(x // 2, y // 2, 304) * 34
-        return (26 + v * 0.7, 48 + v, 26 + v * 0.5)
-    if bay == 1 and 14 <= u < 60 and y < 78:                                   # the gate, shut for good
-        if u in (14, 15, 58, 59) or y >= 75 or u in (36, 37):
-            return (44, 40, 40)
-        rust = (_n(x, y, 305, 7) - 0.5) * 40
-        rib = u % 5 == 0 or y in (30, 31, 54, 55)
-        return (62 + rust, 52 + rust * 0.5, 48 + rust * 0.3) if rib else (84 + rust, 66 + rust * 0.5, 56 + rust * 0.3)
-    for at, low, tone, seed in ((212, 24, (176, 164, 132), 306), (104, 30, (150, 146, 140), 307)):
-        a, b = x - at, y - low
-        if 0 <= a < 15 and 0 <= b < 20 and not (a + 20 - b < 5 + bay * 2) and _n(x, y, seed, 4) < 0.86:     # a mouse is missing
-            if 4 <= a < 11 and 8 <= b < 15:
-                return (70, 62, 58)
-            return tuple(t * (0.55 if b in (3, 5) and 2 <= a < 13 else 1.0) for t in tone)
-    c = _bricks(x, y, (112, 66, 54), (62, 54, 50), 16, 8, 308)
-    if pillar:
-        c = _bricks(x + 3, y, (128, 80, 64), (70, 60, 54), 10, 8, 309)
-        return tuple(t * (1.12 if u % 64 < 2 else 0.62 if u % 64 == 9 else 1.0) for t in c)
-    return tuple(t * (0.7 if u % 64 < 13 else 1.0) * (0.86 if _n(x, y, 310, 20) > 0.62 else 1.0) for t in c)
-
-
 # --- The wood around the forest (EdgeWoods) ------------------------------------------------------------------------------------------------
 
 WOOD = (48, 96)
@@ -1104,46 +1074,6 @@ def woods():
     return Image.fromarray(out)
 
 
-def edge_farm(x, y):
-    """The back of the great barn's yard: weathered boards on a footing of field stones, a barn door, tools, straw."""
-    bay, u = x // 128, x % 128
-    if y < 17:
-        a, b = (x + (y // 8 % 2) * 7) % 14, y % 8
-        if a == 0 or b == 0 or (a in (1, 13) and b in (1, 7)):
-            return (48, 44, 40)
-        v = _hash((x + (y // 8 % 2) * 7) // 14 % 28, y // 8, 321) * 36 + (12 if b > 5 else 0) + (_hash(x, y, 322) - 0.5) * 8
-        straw = _n(x, y, 323, 5) > 0.66 and y < 7
-        return (150, 124, 62) if straw else (86 + v, 82 + v, 76 + v)
-    door = bay == 1 and 28 <= u < 100 and y < 82
-    if door:
-        half, b = (u - 28) % 36, y - 17
-        rim = half < 4 or half > 31 or b < 4 or b > 60 or abs(b - 32) < 2
-        cross = abs(half - 4 - (b % 32) * 27 / 32) < 2.2
-        grain = (_hash(half // 5, bay, 324) - 0.5) * 16 + (_n(x * 3, y * 0.6, 325, 5) - 0.5) * 16
-        if half in (0, 35):
-            return (26, 20, 20)
-        if rim or cross:
-            return (150 + grain, 140 + grain, 122 + grain)
-        return (70, 26, 24) if half % 6 == 0 else (120 + grain, 46 + grain * 0.5, 38 + grain * 0.4)
-    beam = u % 64 < 6 or 50 <= y < 55
-    if bay != 1 and 84 <= u < 88 and 22 <= y < 50:                             # a pitchfork left leaning, a horseshoe
-        return (156, 120, 74) if u < 86 else (112, 84, 52)
-    if bay != 1 and 80 <= u < 92 and 55 <= y < 66 and (y < 57 or u in (80, 81, 85, 86, 90, 91)):
-        return (120, 122, 128)
-    shoe = (u - 32) ** 2 / 20.0 + (y - 40) ** 2 / 26.0
-    if bay == 2 and 0.5 < shoe < 1.3 and y > 36:
-        return (118, 112, 112)
-    grain = (_n(x * 3, y * 0.4, 326, 6) - 0.5) * 26 + (_hash(x // 8, y // 60, 327) - 0.5) * 26
-    if beam:
-        edge_line = u % 64 == 5 or y == 50
-        return tuple(t + grain * 0.5 - (34 if edge_line else 0) for t in (106, 82, 58))
-    if x % 8 == 0 or _hash(x // 8, y // 40, 328) > 0.93:
-        return (24, 20, 20)                                                    # gaps, a board that is gone
-    if y % 40 in (24, 25) and x % 8 in (2, 5):
-        return (54, 48, 46)
-    return (112 + grain, 98 + grain, 82 + grain)
-
-
 def edge_cellar(x, y):
     """A cellar under a house: rough stones, damp climbing up them."""
     row = y // 12
@@ -1158,7 +1088,7 @@ def edge_cellar(x, y):
     return (74 + v, 70 + v, 68 + v)
 
 
-EDGES = {"suburb": edge_suburb, "farm": edge_farm, "cellar": edge_cellar, "hospital": edge_hospital, "warehouse": edge_warehouse, "laboratory": edge_laboratory, "garage": edge_garage, "apartments": edge_apartments,
+EDGES = {"cellar": edge_cellar, "hospital": edge_hospital, "warehouse": edge_warehouse, "laboratory": edge_laboratory, "garage": edge_garage, "apartments": edge_apartments,
          "school": edge_school, "prison": edge_prison, "yard": edge_yard}
 
 
@@ -1212,8 +1142,6 @@ def main(preview=None):
     for name, make in EDGES.items():
         images["edge " + name] = image = edge(make)
         image.save(os.path.join(ms.OUT, "edges", name + ".png"))
-    images["edge woods"] = image = woods()
-    image.save(os.path.join(ms.OUT, "edges", "woods.png"))
     if preview:
         os.makedirs(preview, exist_ok=True)
         sub._preview(images, os.path.join(preview, "hospital.png"))

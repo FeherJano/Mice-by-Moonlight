@@ -17,6 +17,8 @@ const PILES := {
 		[Kind.TIER_DARK, 0.4, 0.5, 0.75], [Kind.TIER, 0.49, 0.36, 0.85], [Kind.TIER, 0.57, 0.2, 1.0]],
 	"crown": [[Kind.TIER_DARK, 0.5, 1.0, 0.45], [Kind.TIER, 0.63, 0.85, 0.6], [Kind.TIER_DARK, 0.76, 0.65, 0.75], [Kind.TIER, 0.88, 0.42, 0.9]],
 	"bush": [[Kind.LEAVES_BARE, 0.0, 0.8, 0.15], [Kind.LEAVES, 0.04, 0.82, 0.4], [Kind.LEAVES_BARE, 0.08, 0.74, 0.6], [Kind.LEAVES, 0.12, 0.6, 0.8], [Kind.LEAVES_BARE, 0.15, 0.38, 1.0]],
+	"hedge": [[Kind.LEAVES_BARE, 0.0, 0.62, 0.15], [Kind.LEAVES_BARE, 0.06, 0.66, 0.35], [Kind.LEAVES_BARE, 0.13, 0.66, 0.5], [Kind.LEAVES_BARE, 0.2, 0.64, 0.7], [Kind.LEAVES_BARE, 0.25, 0.52, 0.9]], # (clipped)
+	"leaves": [[Kind.LEAVES, 0.5, 1.2, 0.3], [Kind.LEAVES_BARE, 0.62, 1.4, 0.45], [Kind.LEAVES_BARE, 0.75, 1.3, 0.6], [Kind.LEAVES_BARE, 0.88, 0.9, 0.8]], # (the crown of a garden tree)
 	"tuft": [[Kind.LEAVES_BARE, 0.0, 0.52, 0.05], [Kind.LEAVES, 0.03, 0.44, 0.3], [Kind.LEAVES_BARE, 0.06, 0.3, 0.55]], # (at the foot of a tree)
 	"low": [[Kind.LEAVES_BARE, 0.0, 0.95, 0.05], [Kind.LEAVES_BARE, 0.03, 0.85, 0.3], [Kind.LEAVES, 0.05, 0.6, 0.5]],
 	"sapling": [[Kind.TIER_DARK, 0.02, 0.6, 0.35], [Kind.TIER, 0.09, 0.5, 0.5], [Kind.TIER_DARK, 0.16, 0.36, 0.7], [Kind.TIER, 0.23, 0.2, 0.95]],
@@ -42,6 +44,7 @@ varying vec2 spot;
 varying flat float shade;
 varying float high;
 varying flat float flat_one; // a slice, seen from above
+varying flat float solid; // a face of something built (EdgeStreet)
 varying flat vec2 way; // away from the map
 
 float hash(vec2 p) {
@@ -51,15 +54,16 @@ float hash(vec2 p) {
 }
 
 // UV.x: twice the kind, and one more at its right side; UV.y: ten times the way out (across + 1 + 3 * (down + 1),
-// 9 more for a flat slice), and one more at the top. COLOR: half the width, light, mirrored, height / 1.5.
+// 9 more for a flat slice), and one more at the top. (Of a built thing's corner, 18 more: its place in the picture.) COLOR: half the width, light, mirrored, height / 1.5.
 void vertex() {
 	vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX * MODEL_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	float kind = floor(UV.x / 2.0 + 0.1);
 	float right = floor(mod(UV.x, 2.0) + 0.1);
 	float code = floor(UV.y / 10.0 + 0.05);
 	float top = floor(mod(UV.y, 10.0) + 0.1);
-	flat_one = code > 8.5 ? 1.0 : 0.0;
-	code -= flat_one * 9.0;
+	solid = code > 17.5 ? 1.0 : 0.0;
+	flat_one = code > 8.5 && code < 17.5 ? 1.0 : 0.0;
+	code -= flat_one * 9.0 + solid * 18.0;
 	way = vec2(mod(code, 3.0) - 1.0, floor(code / 3.0 + 0.1) - 1.0);
 	vec2 off = VERTEX - eye;
 	vec2 from = clamp(abs(off), 13.0 * CELL, 24.0 * CELL);
@@ -67,7 +71,10 @@ void vertex() {
 		way.y != 0.0 ? way.y * from.y : clamp(off.y, -from.x * LEAN, from.x * LEAN)) * RISE;
 	float wide = COLOR.r * 2.0 * PICTURE.x;
 	float height = COLOR.a * 1.5;
-	if (flat_one > 0.5) {
+	if (solid > 0.5) {
+		VERTEX += lean * height;
+		high = height;
+	} else if (flat_one > 0.5) {
 		VERTEX += lean * height + (vec2(right, top) - 0.5) * wide * (1.0 + RISE * height);
 		high = height;
 	} else {
@@ -78,6 +85,9 @@ void vertex() {
 	}
 	place = VERTEX + margin * CELL;
 	spot = vec2((kind + (COLOR.b > 0.5 ? 1.0 - right : right)) / kinds, flat_one > 0.5 ? top * 0.5 : top);
+	if (solid > 0.5) {
+		spot = vec2(UV.x, mod(UV.y, 10.0));
+	}
 	shade = COLOR.g;
 }
 
@@ -91,7 +101,7 @@ void fragment() {
 		seen += mat2(dFdx(spot), dFdy(spot)) * (inverse(steps) * (at - place));
 	}
 	float column = floor(spot.x * kinds) / kinds;
-	seen = clamp(seen, vec2(column, 0.0) + half_texel, vec2(column + 1.0 / kinds, flat_one > 0.5 ? 0.5 : 1.0) - half_texel);
+	seen = solid > 0.5 ? clamp(seen, half_texel, 1.0 - half_texel) : clamp(seen, vec2(column, 0.0) + half_texel, vec2(column + 1.0 / kinds, flat_one > 0.5 ? 0.5 : 1.0) - half_texel);
 	vec4 color = texture(TEXTURE, seen);
 	// (Nor over the ground of the map, where its edge turns; leaves reach over it a little.)
 	if (color.a < 0.5 || texelFetch(distances, ivec2((at + way * flat_one * 5.0) / CELL), 0).r == 0.0) {
@@ -101,6 +111,9 @@ void fragment() {
 	float far = texture(distances, at / CELL / cells).r * 16.0 - 0.5;
 	float left = (1.0 - smoothstep(1.6, 8.0, far)) * (1.0 - smoothstep(0.5, 1.0, high) * 0.8) * mix(0.55, 1.0, shade);
 	left = clamp(floor(left * 14.0 + 0.5 + (hash(floor(at / 2.0)) - 0.5) * 0.8) / 14.0, 0.0, 1.0);
+	if (color.a < 0.9) { // a light of its own reaches further
+		left = max(left, 0.85 * (1.0 - smoothstep(4.0, 9.0, far)));
+	}
 	COLOR = vec4(mix(vec3(0.02, 0.02, 0.04), color.rgb, left), 1.0);
 }"
 
@@ -113,15 +126,19 @@ func setup(world: WorldMap, distances: Texture2D, data: PackedByteArray, size: V
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER
-	texture = SpriteBank.texture("edges/woods.png")
+	texture = SpriteBank.texture("edges/%s.png" % _picture())
 	var paint := ShaderMaterial.new()
 	paint.shader = _shader
 	paint.set_shader_parameter("distances", distances)
 	paint.set_shader_parameter("cells", Vector2(size))
 	paint.set_shader_parameter("margin", float(MapEdge.MARGIN))
-	paint.set_shader_parameter("kinds", float(Kind.size()))
+	paint.set_shader_parameter("kinds", texture.get_width() / PICTURE.x)
 	material = paint
 	mesh = _mesh(_plant(world, data, size))
+
+
+func _picture() -> String:
+	return "woods"
 
 
 ## [foot (pixels), kind, way out (Vector2i), width, light, mirrored, height, flat] of each picture, those furthest off first.
@@ -234,6 +251,15 @@ static func _mesh(things: Array) -> ArrayMesh:
 	var indices := PackedInt32Array()
 	for thing: Array in things:
 		var first := points.size()
+		if thing.size() == 4: # a face of a built thing (EdgeStreet)
+			var from: int = thing[2].x + 1 + 3 * (thing[2].y + 1) + 18
+			for k in 4:
+				var corner: Vector3 = thing[0][k]
+				points.append(Vector2(corner.x, corner.y))
+				uvs.append(Vector2(thing[1][k].x, from * 10 + thing[1][k].y))
+				colors.append(Color(0, thing[3], 0, corner.z / 1.5))
+			indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
+			continue
 		var way: Vector2i = thing[2]
 		var code := way.x + 1 + 3 * (way.y + 1) + (9 if thing[7] else 0)
 		for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:

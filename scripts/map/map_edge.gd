@@ -4,9 +4,9 @@ extends Node2D
 ##
 ## A wall as one sees it from inside and a little from above, in perspective: foreshortened, its uprights
 ## leaning away from the middle of the screen, higher up lost in the dark. What is on it: assets/sprites/edges/.
-## Indoor maps have their building's outer wall (round the yards the wall from outside), the suburb, the forest
-## and the farm one of their own (OUTDOORS), their basements that of a cellar. Around the forest there is no wall:
-## the ground goes on into the dark, and on it stand trees, nearer and further off (EdgeWoods).
+## Indoor maps have their building's outer wall (round the yards the wall from outside), the basements of the
+## outdoor ones that of a cellar. Around the suburb, the forest and the farm there is no wall: the ground goes on
+## into the dark, and on it stand things, nearer and further off (EdgeStreet, EdgeWoods, EdgeFarm).
 ##
 ## The other outdoor styles, the tutorial and maps from the editor: a sheer cliff, rising in ledges that get
 ## darker and darker until they are lost in the black.
@@ -17,7 +17,8 @@ extends Node2D
 ## (FogOfWar._into_edge()), and the camera shows it (PlayerCharacter._fit_camera()).
 
 ## The walls (sprites/edges/) around the outdoor maps, by the theme that builds them.
-const OUTDOORS := {MapGenerator.MapType.NEIGHBORHOOD: "suburb", MapGenerator.MapType.WOODLAND: "woods", MapGenerator.MapType.FARM: "farm"}
+const OUTDOORS := {MapGenerator.MapType.NEIGHBORHOOD: "street", MapGenerator.MapType.WOODLAND: "woods", MapGenerator.MapType.FARM: "farm"}
+const DEEP := ["woods", "street", "farm"] ## Of these those that are no walls: ground goes on there, and things stand on it.
 const DEPTH := 8 ## Cells until all is black.
 const WALL_CELLS := 6 ## Of a building: so far up one sees its outer wall.
 const MARGIN := DEPTH + 1 ## Cells around the map that belong to it, too.
@@ -30,7 +31,9 @@ uniform float depth;
 uniform float margin;
 uniform vec3 rock = vec3(0.36, 0.37, 0.41);
 uniform bool walled = false; // else a cliff
-uniform bool woods = false; // no wall under the open sky, but the ground of a wood
+uniform bool woods = false; // no wall under the open sky, but ground going on, of two colours
+uniform vec3 soil_a = vec3(0.07, 0.10, 0.075);
+uniform vec3 soil_b = vec3(0.15, 0.10, 0.06);
 // How far the ground is, straight on: from the right, from below, from the left, from above (cells, 0:
 // not that way), or for the cells beyond a corner (128 + across, down). Its last bit but one: under the open sky.
 uniform sampler2D ways : filter_nearest, repeat_disable;
@@ -95,7 +98,7 @@ void fragment() {
 		if (woods && (open_sky || near == ivec4(0))) {
 			float far = distance_at(at) - 0.5;
 			float leaves = floor(noise(at / 7.0) * 4.0) / 4.0;
-			vec3 soil = mix(vec3(0.07, 0.10, 0.075), vec3(0.15, 0.10, 0.06), step(0.5, leaves)) * (0.7 + 0.5 * hash(floor(at / 2.0)));
+			vec3 soil = mix(soil_a, soil_b, step(0.5, leaves)) * (0.7 + 0.5 * hash(floor(at / 2.0)));
 			float left = 1.0 - smoothstep(0.0, 6.5, far);
 			left = clamp(floor(left * 14.0 + 0.5 + (hash(floor(at / 2.0) + 3.0) - 0.5) * 0.8) / 14.0, 0.0, 1.0);
 			COLOR = vec4(mix(vec3(0.02, 0.02, 0.04), soil, left), 1.0);
@@ -261,9 +264,16 @@ func setup(world: WorldMap) -> void:
 		runs.set_data(size.x, size.y, false, Image.FORMAT_RGBAF, _runs(size, picture.get_data()).to_byte_array())
 		rock.set_shader_parameter("runs", ImageTexture.create_from_image(runs))
 		rock.set_shader_parameter("wall", SpriteBank.texture("edges/%s.png" % (MapGenerator.building if outdoors == "" else "cellar")))
-		rock.set_shader_parameter("woods", outdoors == "woods")
-		if outdoors == "woods":
-			var woods := EdgeWoods.new()
+		var deep := outdoors in DEEP
+		rock.set_shader_parameter("woods", deep)
+		if deep:
+			var woods: EdgeWoods = EdgeStreet.new() if outdoors == "street" else EdgeFarm.new() if outdoors == "farm" else EdgeWoods.new()
+			if outdoors == "street": # (lawns)
+				rock.set_shader_parameter("soil_a", Vector3(0.095, 0.15, 0.11))
+				rock.set_shader_parameter("soil_b", Vector3(0.115, 0.17, 0.115))
+			elif outdoors == "farm": # (meadows)
+				rock.set_shader_parameter("soil_a", Vector3(0.17, 0.19, 0.08))
+				rock.set_shader_parameter("soil_b", Vector3(0.21, 0.21, 0.10))
 			add_child(woods)
 			woods.setup(world, rock.get_shader_parameter("distances"), picture.get_data(), size)
 		else:
