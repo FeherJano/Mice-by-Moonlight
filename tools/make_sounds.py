@@ -316,3 +316,20 @@ for i in range(length(0.55), length(3.15)):
     door[i] += rattle[i] * (0.55 * math.exp(-beat * 6) + 0.1)
 save("roller", lowpass(mix(door, delay(thump(0.15, 70, 0.05), 3.12), delay(tone(0.17, 310, 0.05, volume=0.4), 3.12)), 0.6))
 print("sounds written to", os.path.abspath(OUT))
+
+# Somebody is hung on the hook: the blow, wet, and a rattling chain.
+random.seed(23)
+
+
+def links(n, seconds, loud):
+    parts = []
+    for k in range(n):
+        at = seconds * (k / n) ** 1.3 + random.uniform(0, 0.02)
+        high = random.uniform(1500, 3400)
+        parts.append(delay(mix(tone(0.16, high, 0.022, volume=loud * (1 - 0.7 * k / n)), tone(0.12, high * 1.51, 0.014, volume=0.5 * loud * (1 - 0.7 * k / n))), at))
+    return mix(*parts)
+
+
+n = length(0.22)
+wet = [s * envelope(i, n, 0.002, 0.05) * (0.6 + 0.4 * math.sin(i / 23.0)) for i, s in enumerate(lowpass(noise(n), 0.22))]
+save("hook_slam", mix(thump(0.6, 52, 0.16), delay([1.6 * s for s in wet], 0.05), tone(0.9, 196, 0.2, volume=0.35), tone(0.9, 311, 0.14, volume=0.25), links(17, 0.9, 0.22)))

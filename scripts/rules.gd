@@ -172,6 +172,10 @@ const HEAL_TIME := 16.0 * 0.7
 ## A mouse being healed is held in place. One that runs breaks away, and nobody can hold it
 ## again until it has stopped running for this long (seconds).
 const HEAL_BREAK_TIME := 0.8
+## A mouse on the ground gathers strength itself (E held; DBD: 32 s for the whole bar), but only
+## up to this share: somebody else has to do the rest.
+const RECOVER_TIME := 32.0 * 0.7
+const RECOVER_SHARE := 0.95
 const UNHOOK_TIME := 1.0
 # A mouse on its first hook stage may try to get off by itself (E held), as in Dead
 # by Daylight: a small chance, a few tries a hook, each failure costs hook time.

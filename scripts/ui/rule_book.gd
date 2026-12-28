@@ -114,14 +114,14 @@ From the first open gate on the [b]collapse[/b] begins: whoever is still on the 
 
 [b]Healing:[/b] hold {interact} beside an injured mouse or one on the ground. It takes {heal}. Whoever is healed is held still, but can break away at any time with {run}. What is healed already stays.
 
-[b]On the ground[/b] you can only crawl, and after {bleed} in all you bleed out.
+[b]On the ground[/b] you can only crawl, and after {bleed} in all you bleed out. Hold {interact} to [b]recover[/b]: it gets you nearly there, and a friend then needs only a moment. You can never get up by yourself.
 
 [b]On the cat's shoulder[/b] press {move_left} and {move_right} by turns: you pull the cat off its way, and after {wiggle} you are free, and the cat is stunned as by a pallet.
 
 [b]On the hook:[/b]
   - First hook: wait for your friends. You may try to get off by yourself (hold {interact}), {tries} times, but it works only {chance} times in a hundred, and every try costs {cost}.
   - Second hook, or after {stage} on the first: you have to hold on. Skill checks come at once, more and more often, and there is less and less to hit. A great one stops the clock for a moment and puts the next one off. Two failed ones in a row, or three in all, and you are dead. When the time runs out overtime begins: you live for as long as you hit them.
-  - Third hook: you are dead. The bars below the hook and on the mouse's card show how long the stage lasts, the red squares on the card how many hooks a mouse has behind it. A hook somebody died on breaks and is of no more use to the cat.
+  - Third hook: you are dead. A mouse [b]screams[/b] when its second stage begins. The bars below the hook and on the mouse's card show how long the stage lasts, the red squares on the card how many hooks a mouse has behind it. A hook somebody died on breaks and is of no more use to the cat.
 
 To [b]save[/b] a friend go to the hook and hold {interact}. You see the outlines of friends in trouble through walls.""",
 

@@ -71,6 +71,12 @@ PALETTE = {
     "exit": ((40, 110, 60), (60, 160, 90), (110, 210, 140)),
     "earth": ((62, 52, 40), (82, 70, 54), (104, 90, 70)),
     "bark": ((60, 40, 24), (86, 58, 34), (112, 80, 50)),
+    # (the hooks: old timber, iron bands, steel, blood)
+    "timber": ((38, 27, 22), (64, 46, 36), (94, 70, 54)),
+    "timber_cut": ((66, 48, 36), (100, 76, 56), (132, 104, 78)),
+    "band": ((34, 34, 38), (60, 58, 60), (112, 104, 100)),
+    "hook_steel": ((72, 74, 84), (142, 146, 154), (226, 228, 226)),
+    "hook_blood": ((92, 6, 12), (160, 16, 22), (232, 62, 56)),
 }
 OUTLINE = (12, 10, 14, 255)
 SHADOW = (0, 0, 0, 80)
@@ -548,50 +554,6 @@ def pallet_down(c):
         c.box(x, -9, x + 2, 9, "wood_dark", 2.8)          # cross pieces
 
 
-def _hook_arm(c, dx, dy):
-    """An arm from the post toward (dx, dy) with a big red hook at its end: the
-    side a mouse is hung on."""
-    reach = 4.4
-    c.capsule([(0, 0), (dx * reach, dy * reach)], 1.8, "metal", 13.0)
-    ax, ay = -dy, dx                                    # across the arm
-
-    def at(forward, side):
-        return (dx * (reach + forward) + ax * side, dy * (reach + forward) + ay * side)
-    c.capsule([at(-0.4, 1.2), at(2.3, 0.4), at(2.4, -2.8), at(0.8, -4.2), at(-1.0, -3.8)], 1.1, "red", 12.0)
-
-
-def _hook_post(c):
-    c.ellipse(0, 0, 4.2, 4.2, "metal_dark", 15.0)       # the post
-
-
-def hook(c):
-    """A hook against a wall: one arm, toward the open side."""
-    _hook_post(c)
-    _hook_arm(c, 0, 1)
-
-
-def hook_double(c):
-    """A hook standing free: an arm to each of two opposite sides."""
-    _hook_post(c)
-    _hook_arm(c, 0, 1)
-    _hook_arm(c, 0, -1)
-
-
-def _hook_stump(c, dx, dy):
-    """An arm somebody died on: snapped off and bent, the hook on the ground before it."""
-    ax, ay = -dy, dx
-    c.capsule([(0, 0), (dx * 3.6, dy * 3.6), (dx * 4.8 + ax * 1.8, dy * 4.8 + ay * 1.8)], 1.5, "rust", 11.0)
-    c.capsule([(dx * f + ax * s, dy * f + ay * s) for f, s in ((6.4, -3.0), (7.8, -1.4), (7.4, 0.8), (6.2, 0.4))], 0.9, "blood", 1.6)
-
-
-def _used(sides):
-    def draw(c):
-        c.ellipse(0, 0, 4.2, 4.2, "rust", 15.0)
-        for dx, dy in sides:
-            _hook_stump(c, dx, dy)
-    return draw
-
-
 def chest(c):
     """Nearly as big as a locker (a little wider than its cell), searched from
     the front only: the side with the big brass lock."""
@@ -625,11 +587,6 @@ OBJECTS = {  # name: (drawing, size in pixels, cells)
     "fence_gap_1": (fence_gap_1, (16, 16)),
     "pallet": (pallet_up, (48, 20)),
     "pallet_down": (pallet_down, (48, 20)),
-    "hook": (hook, (20, 20)),
-    "hook_double": (hook_double, (20, 20)),
-    "hook_used": (_used([(0, 1)]), (20, 20)),
-    "hook_double_used": (_used([(0, 1), (0, -1)]), (20, 20)),
-    "hook_quad_used": (_used([(0, 1), (0, -1), (1, 0), (-1, 0)]), (20, 20)),
     "chest": (chest, (28, 28)),
     "car": (car, (32, 48)),
 }
@@ -1023,13 +980,6 @@ def paving():
 
 # --- More objects -------------------------------------------------------------------
 
-def hook_quad(c):
-    """The basement's hook: an arm to every side."""
-    _hook_post(c)
-    for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-        _hook_arm(c, dx, dy)
-
-
 def gate_switch(c):
     c.box(-5, -4, 5, 4, "metal", 7.0)
     c.box(-4, -3, 4, 0, "metal_dark", 7.4)
@@ -1103,7 +1053,6 @@ OBJECTS.update({
     "toolbox": (toolbox, (16, 16)),
     "map": (paper_map, (16, 16)),
     "crow": (crow, (16, 16)),
-    "hook_quad": (hook_quad, (20, 20)),
     "gate_switch": (gate_switch, (16, 16)),
     "pole": (pole, (16, 16)),
     "hatch_closed": (hatch_closed, (16, 16)),
@@ -1202,34 +1151,6 @@ def blood_drops():
     return Image.fromarray(img)
 
 
-def blood_pool():
-    """A dark red pool around a hook (40 x 40, its middle on the hook), uneven
-    and splashed, so a hook is easy to spot."""
-    size = 40
-    img = np.zeros((size, size, 4), dtype=np.uint8)
-    blobs = [(0, 0, 11.5), (5, 3, 7), (-5, 4, 7.5), (3, -6, 7), (-6, -4, 6.5), (8, -2, 5), (-2, 8, 5.5)]
-    for y in range(size):
-        for x in range(size):
-            px, py = x + 0.5 - size / 2, y + 0.5 - size / 2
-            inside = max((1.0 - math.hypot(px - bx, py - by) / r) for bx, by, r in blobs)
-            inside += (_hash(x, y, 21) - 0.5) * 0.18
-            if inside > 0.35:
-                img[y, x] = (70, 6, 10, 230)        # thick, dark middle
-            elif inside > 0.12:
-                img[y, x] = (110, 14, 16, 200)
-            elif inside > 0.0:
-                img[y, x] = (130, 22, 22, 140)      # thin rim
-            if inside > 0.2 and _hash(x, y, 22) > 0.93:
-                img[y, x] = (170, 50, 46, 220)      # a glint
-    for k in range(14):                            # splashes around it
-        a = _hash(k, 1, 23) * math.tau
-        d = 13 + _hash(k, 2, 23) * 6
-        x, y = int(size / 2 + math.cos(a) * d), int(size / 2 + math.sin(a) * d)
-        if 0 <= x < size and 0 <= y < size:
-            img[y, x] = (110, 14, 16, 210)
-    return Image.fromarray(img)
-
-
 def pallet_debris(along_x):
     """Splinters and scraped earth across a pallet gap, where the pallet falls
     (48 x 20 along x, or 20 x 48): seen from afar, a pallet is here."""
@@ -1300,11 +1221,14 @@ def main():
             "object_directions": OBJECT_DIRECTIONS, "frames": FRAMES}
     object_sheets = {}
     hitboxes = {"tiles": {}, "objects": {}, "cars": {}, "trees": {}}
+    import hook_sprites # (the hooks; it uses this file)
+    OBJECTS.update(hook_sprites.OBJECTS)
+    hook_sprites.main()
     for name, (draw, size) in OBJECTS.items():
         sheet = object_sheet(draw, size)
         sheet.save(os.path.join(OUT, "objects", name + ".png"))
         object_sheets[name] = sheet
-        hitboxes["objects"][name] = sheet_rects(sheet)
+        hitboxes["objects"][name] = sheet_rects(object_sheet(*hook_sprites.BODIES[name]) if name in hook_sprites.BODIES else sheet)
         meta["objects"][name] = {"frame": max(size), "size": list(size)}
     character_sheets = {}
     for name, (draw, size, animations) in CHARACTERS.items():
@@ -1329,7 +1253,6 @@ def main():
     hill_ramp().save(os.path.join(OUT, "objects", "hill_ramp.png"))
     ground_detail().save(os.path.join(OUT, "ground", "grass.png")) # (nature_sprites draws better grass over it)
     os.makedirs(os.path.join(OUT, "decals"), exist_ok=True)
-    blood_pool().save(os.path.join(OUT, "decals", "blood_pool.png"))
     blood_drops().save(os.path.join(OUT, "decals", "blood_drops.png"))
     worn_spot().save(os.path.join(OUT, "decals", "worn_spot.png"))
     worn_wide(True).save(os.path.join(OUT, "decals", "worn_wide_h.png"))

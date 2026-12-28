@@ -73,7 +73,7 @@ Spots are cells; the mouse stands 3 cells below a spot, the cat at `--other` fro
 - `scripts/autoload/network.gd`: connection and lobby (`lan_finder.gd`: joining by the short code, `online_finder.gd`: by a `MICE-` code over the internet, with `router_scout.gd` and `udp_bridge.gd` for strict routers, test `online`). Server authoritative (ENet), clients predict their own movement: rules run on the server only, state goes out by RPC.
 - `scripts/match/match_setup.gd`: what the lobby can set (mode, map options, sandbox) and the line-up rules. Bots of the lobby are entries of `Network.players`; send things for a character to `home_peer()`, never to its `peer_id`. `tests/lobby_test.gd` walks from the menu through a match and back.
 - Names: cat and mouse everywhere (not killer, survivor). Nodes of map scenes are named after what they are and where: `InteriorWallNorth`, `PondSouthEast`.
-- `tools/make_sprites.py`, `motion_sprites.py` (moving parts and their poses), `ambient_sprites.py` (critters), `make_sounds.py`, `make_ui.py`: the art and sounds are generated; edit these, not the files they write. Recorded sounds and music: `import_sounds.py`, sources in `assets/sounds/CREDITS.md` (CC0 only).
+- `tools/make_sprites.py`, `hook_sprites.py`, `motion_sprites.py` (moving parts and their poses), `ambient_sprites.py` (critters), `make_sounds.py`, `make_ui.py`: the art and sounds are generated; edit these, not the files they write. Recorded sounds and music: `import_sounds.py`, sources in `assets/sounds/CREDITS.md` (CC0 only).
 
 ## Speed
 - Nothing slow in a frame of its own: a `print` can take 15 ms on Windows (use `Network.log_line()`), so can a first `load()` (load with the map: `SpriteBank.warm_up()`).

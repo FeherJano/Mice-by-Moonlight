@@ -1289,6 +1289,7 @@ func _falls() -> void:
 ## A dying mouse crawls slowly; its bleed-out timer pauses while carried and goes
 ## on from where it stopped when it is downed again.
 func _dying() -> void:
+	await _recovering()
 	Engine.time_scale = 4.0
 	var input: PlayerInput = _mouse.get_node("Input")
 	_mouse.position = _open_strip(-6, 6)
@@ -4440,6 +4441,52 @@ func _see_out_of_lockers(locker: Dictionary) -> void:
 
 
 ## What one sees of a mouse on a hook, how it swings there, and the hook it dies on.
+## A mouse on the ground heals itself nearly all the way (E held), but never gets up by itself;
+## a friend then needs only a moment. Once it was on its feet it begins anew.
+func _recovering() -> void:
+	var input: PlayerInput = _mouse.get_node("Input")
+	_mouse.position = _open_strip(-6, 6)
+	_cat.position = _mouse.position + Vector2(0, 30 * Rules.CELL_SIZE)
+	_mouse.take_hit()
+	_mouse.take_hit()
+	await _seconds(0.3)
+	_check("on the ground it is told so", _offers(_mouse, "recover"))
+	var bled := _mouse.bleed_left
+	input.interact = true
+	await _seconds(2.0)
+	var share := _mouse.heal_progress
+	_check("recovers (%.3f), seen as %s, bleeding on" % [share, MatchHUD.jobs_of(_mouse, _characters)],
+		absf(share - 2.0 / Rules.RECOVER_TIME) < 0.02 and MatchHUD.jobs_of(_mouse, _characters).size() == 1 and _mouse.bleed_left < bled - 1.5)
+	await _hud_shot("recover", 0.1)
+	input.interact = false
+	input.direction = Vector2.RIGHT
+	var start := _mouse.position
+	await _seconds(0.5)
+	input.direction = Vector2.ZERO
+	_check("lets go: crawls on, and keeps what it has", _mouse.position.x > start.x + 2.0 and _mouse.heal_progress >= share)
+	_mouse.heal_progress = Rules.RECOVER_SHARE - 0.02
+	input.interact = true
+	await _seconds(2.0)
+	_check("stops at %.2f, still down (%s)" % [_mouse.heal_progress, _mouse.action_name],
+		is_equal_approx(_mouse.heal_progress, Rules.RECOVER_SHARE) and _mouse.health == Rules.Health.DYING and _mouse.action_name == "recovered")
+	await _hud_shot("recovered", 0.1)
+	var helper := _spawn_helper_mouse()
+	helper.position = _mouse.position + Vector2(Rules.CELL_SIZE, 0)
+	helper.get_node("Input").interact = true # (it still tries by itself, too: no harm)
+	var took := 0.0
+	while _mouse.health == Rules.Health.DYING and took < 5.0:
+		took += await _seconds(0.1)
+	_check("a friend has it up in %.1f s" % took, _mouse.health == Rules.Health.INJURED and took < Rules.HEAL_TIME * 0.05 + 0.6)
+	helper.get_node("Input").interact = false
+	input.interact = false
+	_characters.remove_child(helper)
+	helper.queue_free()
+	_mouse.take_hit()
+	_check("down again: from the beginning (%.2f)" % _mouse.heal_progress, _mouse.heal_progress < 0.02)
+	_mouse.dev_reset(Rules.Health.HEALTHY, true)
+	await _seconds(0.3)
+
+
 func _hooked() -> void:
 	var input: PlayerInput = _mouse.get_node("Input")
 	var tracks: ScratchMarks = _game.get_node("ScratchMarks")
@@ -4485,8 +4532,14 @@ func _hooked() -> void:
 			_mouse._hook_left = 0.1
 			await _seconds(0.3)
 			_check("1: its time over, it is as if hooked twice", _mouse.hook_stage == 2 and _mouse.hook_count == 2)
+			_check("1: it writhes (%s)" % _mouse._animation(), _mouse._animation() == "pang")
+			await _hud_shot("1_pang", 0.0)
 			await _seconds(Rules.HOOK_CHECK_FIRST)
 			_check("1: and the first skill check comes at once", _rules._pending.has(_mouse.peer_id))
+			await _hud_shot("1_pang_on", 0.0)
+			await _seconds(PlayerCharacter.PANG_TIME)
+			_check("1: then it hangs there hurt (%s)" % _mouse._animation(), _mouse._animation() != "pang")
+			await _hud_shot("1_second", 0.0)
 			_mouse.hook_count = 1
 		else:
 			await _holding_on()
@@ -4497,6 +4550,15 @@ func _hooked() -> void:
 	_objects.dev_reset("hooks")
 	_check("put back it is whole again", used.keys().all(func(i: int) -> bool:
 		return _objects.hooks[i]["occupant"] == 0 and not (_objects.hooks[i]["piece"]["sprite"] as String).ends_with("_used")))
+	var seen := {} # a picture of each kind there is, with nobody on it
+	for index in _objects.hooks.size():
+		var sprite: String = _objects.hooks[index]["piece"]["sprite"]
+		if not seen.has(sprite):
+			seen[sprite] = true
+			_mouse.position = _objects.hook_spot(index) + _objects.hook_spot(index) - _objects.hooks[index]["center"]
+			_cat.position = _mouse.position + Vector2(0, 30 * Rules.CELL_SIZE)
+			await _seconds(0.6)
+			await _hud_shot("kind_" + sprite, 0.0)
 
 
 ## The second stage: skill checks come more and more often, then get harder; what is failed counts.

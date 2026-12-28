@@ -194,7 +194,7 @@ func _together() -> Array:
 				t.put(t.pal, t.beside(5.0), Rules.Health.INJURED)
 				t.pal.heal_progress = 0.3,
 			"done": func() -> bool: return t.pal.health == Rules.Health.HEALTHY},
-		{"title": "On the ground", "text": "The second hit brings you down. You can only crawl, and you bleed out if nobody helps. Crawl to your friend, they will help you up.",
+		{"title": "On the ground", "text": "The second hit brings you down. You can only crawl, and you bleed out if nobody helps. While you wait, hold {interact} to recover nearly all the way: then a friend needs only a moment. Crawl to your friend, they will help you up.",
 			"at": func() -> Vector2: return t.pal.position, "start": func() -> void:
 				t.me.dev_reset(Rules.Health.DYING)
 				t.put(t.pal, t.beside(5.0))

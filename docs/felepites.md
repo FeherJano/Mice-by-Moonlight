@@ -251,6 +251,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `make_music.py` | a menü zenéje és a beltéri alapzaj (python, numpy, ffmpeg) |
 | `make_sprites.py` | a sprite-ok generátora |
 | `make_ui.py` | a menük képei |
+| `hook_sprites.py` | a kampók és alattuk a vér (a make_sprites.py is futtatja) |
 | `motion_sprites.py` | a tárgyak mozgó részei és a hozzájuk tartozó pózok (a make_sprites.py is futtatja) |
 | `plan_to_scene.gd` | szöveges alaprajzból pályajelenet |
 | `release.py` | a játékosoknak szánt mappa és zip elkészítése |

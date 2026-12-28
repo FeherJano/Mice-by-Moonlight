@@ -14,7 +14,7 @@ const GROUP := &"sound_board"
 const HEARING := 45.0 ## Cells at which a sound has faded out.
 ## Sounds heard from further away: cells. A mouse that is caught cries out,
 ## and longer when it is hung on a hook.
-const FAR := {"mouse_down": 150.0, "mouse_hooked": 150.0, "squeak": 120.0, "transform": 80.0}
+const FAR := {"mouse_down": 150.0, "mouse_hooked": 150.0, "hook_scream": 150.0, "squeak": 120.0, "transform": 80.0}
 const SNOWY := ["snow_path"] ## Floors (sprites/ground/) that crunch.
 const SOFT := ["lawn", "straw", "plough", "mud", "sawdust", "bedroom_carpet", "kids_carpet", "trail"] ## Those one hears as grass.
 const STEP_DISTANCE := 3.0 ## Cells between footsteps.
@@ -38,6 +38,8 @@ const SOUNDS := {
 	"cat_purr": preload("res://assets/sounds/cat_purr.wav"),
 	"attack_blocked": preload("res://assets/sounds/attack_blocked.wav"),
 	"hook": preload("res://assets/sounds/hook.wav"),
+	"hook_slam": preload("res://assets/sounds/hook_slam.wav"),
+	"hook_scream": preload("res://assets/sounds/hook_scream.wav"),
 	"locker": preload("res://assets/sounds/locker.wav"),
 	"door_open": preload("res://assets/sounds/door_open.wav"),
 	"door_close": preload("res://assets/sounds/door_close.wav"),

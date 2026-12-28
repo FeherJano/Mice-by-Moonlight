@@ -113,6 +113,7 @@ func _connect_scene_nodes() -> void:
 	_markers.characters = _characters
 	_markers.objects = _objects
 	_scratches.characters = _characters
+	_scratches.objects = _objects
 	_terror_radius.characters = _characters
 	_sounds.characters = _characters
 	_sounds.objects = _objects

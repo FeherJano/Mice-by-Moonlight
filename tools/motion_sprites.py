@@ -337,8 +337,8 @@ def hung(c, hips, head, paws, blood, kick=0.0, tail=0.0, feet=0.0, grip=False):
         c.ellipse(*at(2.4, 1.2), 1.4, 1.2, "blood", 9.8)
         c.ellipse(4.0 + hx, 3.6 + hy, 1.7, 1.4, "blood", 4.6)
     # The hook: over from the post, into the back, and its tip out again.
-    c.capsule([(11.0, 0.0), (7.6, 0.0), HOOK_AT], 1.1, "metal", 12.0)
-    c.capsule([HOOK_AT, (2.8, -1.1), (1.2, -0.2), (1.8, 1.5)], 0.9, "red", 11.0)
+    c.capsule([(11.0, 0.0), (7.6, 0.0), HOOK_AT], 1.5, "hook_steel", 12.0)
+    c.capsule([HOOK_AT, (2.6, -1.4), (0.6, -0.4), (1.4, 2.0)], 1.2, "hook_blood", 11.0)
 
 
 def mouse_hang(c, frame):

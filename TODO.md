@@ -6,8 +6,7 @@
 
 - **Dev Test pálya frissítése:** kerüljön rá minden, ami az elkészülte óta új (például görgős kapu generátorral, áramra váró lámpák).
 - **Tutorial pálya és leckék frissítése** az új dolgokhoz. Elsőként a kampós lecke: a leugrás csak B terv, vészhelyzetre. Kicsi az esélye (4%, `Rules.SELF_UNHOOK_CHANCE`), és minden próba sokat levesz a kampó-szakasz idejéből (`SELF_UNHOOK_COST`), de ha már senki sem jön, jobb megpróbálni, mint semmit sem tenni.
-- **Második kampó-szakasz jelzése:** ha egy egér végig a kampón marad, és az első szakaszból átlép a másodikba, azt hang (valamilyen sikítás) és animáció jelezze.
-- **Felépülés a földön:** a haldokló egér maga is töltheti a gyógyulását, legfeljebb 95%-ig; onnan egy társnak már csak egy kevés kell, hogy felsegítse. Egyedül nem tud felállni: arra később külön perk lesz.
+- **Perk a felálláshoz:** amivel a haldokló egér egyedül is felállhat (most csak 95%-ig tud felépülni, a többihez társ kell).
 
 ## Korábbról
 - Chase mód: a két pálya (Lumber Camp, Back Yards) kipróbálása emberrel, finomítás; esetleg több pálya.

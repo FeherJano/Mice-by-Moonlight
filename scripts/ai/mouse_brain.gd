@@ -574,6 +574,10 @@ func _crawl(delta: float, world: WorldMap) -> void:
 		var away := (me.position - _cat_at).normalized()
 		_go(me.position + away * 6.0 * Rules.CELL_SIZE, delta, world)
 		return
+	if me.heal_progress < Rules.RECOVER_SHARE:
+		reason = "recover"
+		input.interact = true
+		return
 	var nearest: PlayerCharacter = null
 	for c in _mice():
 		if c.is_in_play() and c.health != Rules.Health.DYING and _known(c) \
@@ -657,7 +661,8 @@ func time_at_goal() -> float:
 		"repair":
 			return _goal["left"]
 		"heal":
-			return Rules.HEAL_TIME
+			var patient := me.get_parent().get_node_or_null(str(_goal["target"])) as PlayerCharacter
+			return Rules.HEAL_TIME * (1.0 - patient.heal_progress if patient else 1.0)
 		"self_heal":
 			return Rules.HEAL_TIME if _has_medkit() else Rules.HEAL_TIME / Rules.PERK_SELF_CARE
 		"chest":
@@ -728,7 +733,7 @@ func _options(world: WorldMap, objects: MatchObjects) -> Array:
 			continue
 		if dying and _cat_seen_within(6.0) and _cat_at.distance_to(c.position) / Rules.CELL_SIZE < 10.0:
 			continue # the cat is still standing over it
-		options.append({"kind": "heal", "key": "heal %d" % c.peer_id, "urgency": 2.0 if dying else 0.7,
+		options.append({"kind": "heal", "key": "heal %d" % c.peer_id, "urgency": 2.0 + c.heal_progress if dying else 0.7,
 			"target": c.peer_id, "spot": c.position})
 
 	# Generators.

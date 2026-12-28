@@ -245,6 +245,8 @@ func hints(c: PlayerCharacter) -> Array:
 		return list
 	if c.is_being_healed():
 		return [["run", "break away", Vector2.ZERO, c.peer_id]]
+	if c.is_crawling() and c.action_name == "" and c.heal_progress < Rules.RECOVER_SHARE:
+		return [["interact", "recover", Vector2.ZERO, c.peer_id, snappedf(c.heal_progress, 0.01)]]
 	if not c.is_free_to_act():
 		return list
 	var space := _space_use(c)
@@ -491,6 +493,7 @@ func _hook(cat: PlayerCharacter, index: int) -> void:
 		stats.add(cat.peer_id, "infect")
 		infection.catch_mouse(mouse)
 	SoundBoard.event_from(self, "hook", cat.position)
+	SoundBoard.event_from(self, "hook_slam", mouse.position)
 	SoundBoard.event_from(self, "cat_purr", cat.position)
 	SoundBoard.event_from(self, "mouse_hooked", mouse.position)
 	Network.log_line("%s hooked %s (hook %d of %d)" % [cat.display_name, mouse.display_name,
@@ -582,6 +585,9 @@ func _on_interact(c: PlayerCharacter, delta: float) -> bool:
 		return false
 	if c.health == Rules.Health.HOOKED:
 		return _try_self_unhook(c, delta)
+	if c.is_crawling():
+		_recover(c, delta)
+		return true
 	var use := _interact_use(c)
 	var index: int = use.get("index", -1)
 	var other: PlayerCharacter = use.get("who")
@@ -802,6 +808,12 @@ func _shine(delta: float) -> void:
 	if lights:
 		for pair: Array in lights.step(_mice(), _cats(), delta):
 			stats.add(pair[0].peer_id, "blind")
+
+
+## On the ground: it gets as far as it can by itself. The rest takes a friend.
+func _recover(mouse: PlayerCharacter, delta: float) -> void:
+	mouse.heal_progress = maxf(mouse.heal_progress, minf(mouse.heal_progress + delta / Rules.RECOVER_TIME, Rules.RECOVER_SHARE))
+	mouse.show_action("recover" if mouse.heal_progress < Rules.RECOVER_SHARE else "recovered", mouse.heal_progress)
 
 
 ## With its medkit (or by hand, which costs nothing). What is healed is what it costs, however fast, whatever the skill checks

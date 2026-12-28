@@ -1208,7 +1208,7 @@ func open_sides(rect: Rect2i) -> Array:
 ## The signs on the ground of where things are used from (see _decal_draws).
 func _prepare_decals() -> void:
 	_decal_draws.clear()
-	var blood := SpriteBank.texture("decals/blood_pool.png")
+	var blood := SpriteBank.texture("decals/hook_ground.png")
 	var size := float(Rules.CELL_SIZE)
 	if blood == null:
 		return
@@ -1219,7 +1219,9 @@ func _prepare_decals() -> void:
 		match piece["kind"]:
 			WallKind.HOOK, WallKind.HOOK_QUAD:
 				var pool := Vector2(blood.get_size())
-				_decal_draws.append([blood, Rect2(center - pool / 2.0, pool), Rect2(Vector2.ZERO, pool)])
+				for side: Vector2i in MapPieces.sides(self, piece): # (blood only where a mouse can be hung)
+					_decal_draws.append([blood, Rect2(-pool / 2.0, pool), Rect2(Vector2.ZERO, pool), center,
+						piece["turn"] + MapPieces.FACING_ROTATION[side]])
 			WallKind.LOCKER, WallKind.CHEST: # one patch in front, as wide as it is
 				var cells: int = 1 if piece["kind"] == WallKind.CHEST or piece["sprite"] == "locker_single" else 2
 				_add_worn(center, facing, piece["reach"], cells, piece["turn"])

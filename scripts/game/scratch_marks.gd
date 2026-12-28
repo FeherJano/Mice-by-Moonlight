@@ -9,6 +9,8 @@ extends Node2D
 ## never gets them). In a dev test run this peer keeps them all, and shows what the controlled
 ## character may see.
 
+const HOOK_REACH := 48.0 ## Pixels: blood this near to a hook may lie under it.
+
 enum Kind { SCRATCH, BLOOD, POOL, HOOK } ## POOL: the large spots of a mouse that is down; HOOK: below one on a hook.
 
 const SCRATCH_COLOR := Color(0.95, 0.35, 0.3)
@@ -24,6 +26,7 @@ const MAX_MARKS := 800
 
 ## Characters node of the game scene, set by game.gd.
 var characters: Node
+var objects: MatchObjects ## For the hooks, which stand above the blood below them.
 
 var _marks: Array = [] # [kind, position, angle, age, lifetime]
 var _bled_out := {} # server: ids of those that died on a hook, whose last pools are there
@@ -170,6 +173,7 @@ func _add_mark(kind: int, at: Vector2, angle: float, lifetime: float) -> void:
 ## Scratch marks are three short claw lines; blood is a spot from decals/blood_drops.png.
 func _draw() -> void:
 	var drops := SpriteBank.texture("decals/blood_drops.png")
+	var hooks := {} # cells of those with fresh blood below
 	for mark: Array in _marks:
 		var at: Vector2 = mark[1]
 		if mark[0] == Kind.SCRATCH:
@@ -183,6 +187,10 @@ func _draw() -> void:
 				var start: Vector2 = at + across * k - along
 				draw_line(start, start + along * 2.0, color, 1.5)
 		else:
+			if mark[0] == Kind.HOOK and objects:
+				for hook: Dictionary in objects.hooks:
+					if at.distance_squared_to(hook["center"]) < HOOK_REACH * HOOK_REACH:
+						hooks[hook["cell"]] = true
 			var fade: float = 1.0 - mark[3] / mark[4]
 			var pick: float = mark[2] / TAU * BLOOD_LOOKS # its angle says which one it is
 			var look := int(pick) % BLOOD_LOOKS
@@ -191,3 +199,5 @@ func _draw() -> void:
 			var side := BLOOD_SIDE * clampf(mark[3] / FALL_TIME, 0.3, 1.0)
 			draw_texture_rect_region(drops, Rect2((at - Vector2.ONE * side / 2.0).round(), Vector2.ONE * side),
 				Rect2(look * BLOOD_SIDE, row * BLOOD_SIDE, BLOOD_SIDE, BLOOD_SIDE), Color(1, 1, 1, minf(fade * 1.4, 1.0)))
+	for cell: Vector2i in hooks:
+		objects.world.draw_object_at(self, cell)

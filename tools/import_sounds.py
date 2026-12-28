@@ -63,6 +63,8 @@ ENDLESS = {
 # On the hook a mouse cries longer than when it goes down, a little higher at first, wavering.
 DERIVED = {
     "mouse_hooked": ("mouse_down", "asetrate=22050*1.06,aresample=22050,atempo=0.62,vibrato=f=6.5:d=0.35,afade=t=out:st=1.35:d=0.45,atrim=0:1.8"),
+    # The second stage of the hook begins: higher, shrill, breaking at the end.
+    "hook_scream": ("mouse_down", "asetrate=22050*1.22,aresample=22050,atempo=0.5,atempo=0.9,vibrato=f=9:d=0.55,tremolo=f=17:d=0.35,volume=5dB,alimiter=limit=0.95,afade=t=out:st=1.7:d=0.7,atrim=0:2.4"),
 }
 # Loops, whole: name -> original, channels, gain (dB), quality
 LOOPS = {

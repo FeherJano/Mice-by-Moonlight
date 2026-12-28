@@ -22,7 +22,7 @@ extends CharacterBody2D
 ##
 ## Space and E are passed to MatchRules first (space_handler, interact_handler):
 ## Space drops a pallet, picks up a dying mouse, hooks it or breaks a pallet; E
-## held repairs, heals, unhooks or opens a gate. A mouse that is healed holds still for it
+## held repairs, heals, unhooks or opens a gate, and lets a dying mouse recover. A mouse that is healed holds still for it
 ## (be_healed()), unless it runs. Timed actions (start_action())
 ## and stuns hold the character in place. A carried mouse rides on the cat and
 ## frees itself by wiggling (alternating left and right); a hooked mouse goes
@@ -59,6 +59,9 @@ var cat_height := Rules.CAT_HEIGHT
 
 @export var health := Rules.Health.HEALTHY:
 	set(value):
+		if value != health: # (healing begins anew: what it gathered on the ground is no use on its feet)
+			heal_progress = 0.0
+			heal_paid = 0.0
 		health = value
 		if is_node_ready():
 			$NameLabel.visible = health != Rules.Health.ESCAPED
@@ -317,6 +320,7 @@ var _stood := 1.0 # seconds since it last moved
 var _walked := 0.0
 var _last_drawn_at := Vector2.INF
 const HANG := 5.0 ## Pixels from where a hooked mouse is to where it hangs: the hook in its back.
+const PANG_TIME := 1.6 ## Seconds a mouse writhes when its second hook stage begins.
 const IMPALED := 0.45 ## Progress of the cat's hooking from which the mouse is hung up (sheet "impaled").
 const GLIDE := 220.0 ## Pixels a second at which a drawn body comes up with its pose.
 var _frame := -1
@@ -327,6 +331,8 @@ var _shift := Vector2.ZERO
 var _size := 1.0
 var _shown_animation := ""
 var _fell := false # off the hook it died on
+var _hung_stage := 0 # hook_stage as last drawn
+var _pang := 0.0 # seconds it still writhes, as the second stage takes hold of it
 ## Seconds into the cat's swing, into what follows it (-1: nothing), and since its attack ended.
 var _strike := 0.0
 var _follow := -1.0
@@ -345,6 +351,11 @@ func _process(delta: float) -> void:
 	_pose = {} if posture in [Rules.Posture.STUNNED, Rules.Posture.CARRIED] \
 		else ActionMotion.pose(role == Rules.Role.CAT, action_name, action_progress)
 	_settle(delta)
+	_pang = maxf(_pang - delta, 0.0) if health == Rules.Health.HOOKED else 0.0
+	if hook_stage != _hung_stage:
+		if _hung_stage == 1 and hook_stage == 2 and health == Rules.Health.HOOKED:
+			_pang = PANG_TIME
+		_hung_stage = hook_stage
 	var animation := _animation()
 	if health != Rules.Health.DEAD:
 		_fell = false
@@ -376,6 +387,8 @@ func _process(delta: float) -> void:
 		frame = int(_animation_time * ACTION_FPS[animation]) % FRAME_COUNT.get(animation, 4)
 	elif animation == "impaled":
 		frame = mini(int((_carrier().action_progress - IMPALED) / (1.0 - IMPALED) * 6.0), 5)
+	elif animation == "pang":
+		frame = int(_animation_time * 11.0) % 5
 	elif animation == "hook_death":
 		frame = mini(int(_animation_time / Rules.HOOK_DEATH_TIME * 13.0), 11)
 	else:
@@ -509,6 +522,8 @@ func _animation() -> String:
 	if health in [Rules.Health.DYING, Rules.Health.DEAD]:
 		return "crawl"
 	if health == Rules.Health.HOOKED:
+		if _pang > 0.0:
+			return "pang"
 		if action_name == "free itself" or hook_stage == 2 and _holds_on():
 			return "struggle"
 		return "hang_bad" if hook_stage == 2 else "hang"
@@ -579,7 +594,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _hold_still():
 		return
-	if _input.interact and can_move() and interact_handler.is_valid() and interact_handler.call(self, delta):
+	if _input.interact and (can_move() or is_crawling()) and interact_handler.is_valid() and interact_handler.call(self, delta):
 		posture = Rules.Posture.ACTION
 		return
 	if _input.use_item and can_move() and item_handler.is_valid() and item_handler.call(self, delta):
@@ -1645,6 +1660,7 @@ func _tick_timers(delta: float) -> void:
 			hook_stage = 2
 			hook_count = maxi(hook_count, 2)
 			_hook_left = Rules.HOOK_STAGE_TIME
+			SoundBoard.event_from(self, "hook_scream", position)
 		hook_left = snappedf(clampf(_hook_left, -3600.0, Rules.HOOK_STAGE_TIME), 0.25) # (the second one goes on in overtime)
 	if slips:
 		_slip_left -= delta
@@ -1968,7 +1984,7 @@ func _draw_hook_blood() -> void:
 	match _shown_animation:
 		"impaled":
 			_draw_spray(wound, (_carrier().action_progress - 0.58) / 0.4 if _carrier() else 1.0, 14 if hook_count == 0 else 26)
-		"hook_death":
+		"hook_death", "pang":
 			for k in 3:
 				_draw_spray(wound, (_animation_time - k * 0.38) / 0.5, 16, k)
 	if health != Rules.Health.HOOKED and _shown_animation != "hook_death":
@@ -2073,6 +2089,8 @@ func _wounds(animation: String) -> Texture2D:
 
 func _sheet(role_name: String, animation: String) -> Texture2D:
 	var as_role := Rules.Role.CAT if role_name == "cat" else Rules.Role.MOUSE
+	if animation == "pang": # (the spasms of the last hook)
+		animation = "hook_death"
 	return SpriteBank.character(role_name, animation, Skins.folder(as_role, looks[as_role]))
 
 
