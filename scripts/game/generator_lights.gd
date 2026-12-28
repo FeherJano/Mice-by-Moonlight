@@ -53,13 +53,19 @@ static func lamps_of(world: WorldMap, generator: Dictionary) -> Array:
 	var lamps: Array = []
 	var house := _house_around(world, generator["rect"])
 	if not house.is_empty():
+		var own: Array = [] # (rooms with lamps of their own have MapLife light those)
+		for item: Array in MapGenerator.decor:
+			if item[0] == "lamp" and item[3] in MapLife.ELECTRIC_LAMPS and item[1].distance_to(center) < MapLife.POWER_REACH * Rules.CELL_SIZE:
+				own.append({"at": item[1]})
 		for around: int in [2, 1]: # first where there is room around, then in narrow rooms
 			for cell: Vector2i in house:
 				if lamps.size() >= HOUSE_LAMPS:
 					break
 				var at := NavGrid.center_of(cell)
-				if _roomy(house, cell, around) and _far_from_all(lamps, at):
+				if _roomy(house, cell, around) and _far_from_all(lamps, at) and _far_from_all(own, at):
 					lamps.append({"at": at, "house": true, "delay": center.distance_to(at) / Rules.CELL_SIZE * 0.03})
+		if lamps.is_empty(): # (lit by those all over)
+			lamps.append({"at": center, "house": true, "delay": 0.0})
 		return lamps
 	lamps.append({"at": center, "house": false, "delay": 0.0})
 	for piece: Dictionary in world._objects:

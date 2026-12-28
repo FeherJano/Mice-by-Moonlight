@@ -12,7 +12,7 @@ extends RefCounted
 ## tiles with its own objects, through MapCanvas; then MapCanvas.finish() repairs
 ## vaults and makes sure every walkable area is reachable.
 
-enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND, FARM }
+enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND, FARM, WAREHOUSE }
 
 const THEME_SCRIPTS := {
 	MapType.SUBURB: preload("res://scripts/map/themes/suburb_theme.gd"),
@@ -24,6 +24,7 @@ const THEME_SCRIPTS := {
 	MapType.NEIGHBORHOOD: preload("res://scripts/map/themes/neighborhood_theme.gd"),
 	MapType.WOODLAND: preload("res://scripts/map/themes/woodland_theme.gd"),
 	MapType.FARM: preload("res://scripts/map/themes/farm_theme.gd"),
+	MapType.WAREHOUSE: preload("res://scripts/map/themes/warehouse_theme.gd"),
 }
 const MAX_ATTEMPTS := 200
 
@@ -53,13 +54,17 @@ static var decor: Array = []
 static var flats: Array = []
 ## Things with several pictures of the same size ("barrel", "barrel_2" and so on): add_thing()
 ## picks one of them by the spot, never the same twice running.
-const VARIED := ["cartons", "carton", "barrel"]
+const VARIED := ["cartons", "carton", "barrel", "load", "load_tall", "load_drums", "empty_pallets", "crate", "crate_big", "drum", "drums", "rack", "rack_cold",
+	"rack_tins", "conveyor", "meat_rail", "meat_table", "meat_blocks", "lab_table", "packets", "gas_bottles", "office_desk", "filing", "clothes_lockers", "electronics"]
 static var _varied := {} # name -> the number of its last picture on this map
 ## Houses painted in a colour outside: [Rect2i (cells, its walls included), Color].
 static var coats: Array = []
 ## Walls, fences and crops drawn with a picture of their own: [Rect2i (cells), kind of wall, look]; the
 ## picture is fills/<look>.png, that of a vault in them objects/<window or fence_gap>_<look>.png.
 static var wall_looks: Array = []
+## Wide doors between the parts of a building: {cells: Array[Vector2i], generator: a cell of the one
+## that powers it, or (-1, -1) if it stands open all the time}. See MatchObjects.rollers.
+static var rollers: Array = []
 static var _floor_grid := PackedByteArray() # cell -> its place in _floor_kinds
 static var _floor_kinds: Array[String] = []
 static var _floors_known := -1
@@ -75,6 +80,7 @@ static func _clear_building() -> void:
 	_varied = {}
 	coats = []
 	wall_looks = []
+	rollers = []
 	_floors_known = -1
 
 
@@ -188,6 +194,13 @@ static func style_layout(picker: RandomNumberGenerator, which: String, options :
 static func indoor_layout(picker: RandomNumberGenerator, which: int, options := {}) -> Dictionary:
 	var shapes: Array = MapLayouts.INDOOR_SHAPES[options.get("size", 1)]
 	var kind: String = IndoorTheme.BUILDINGS.keys()[which]
+	if kind == "warehouse":
+		var sizes: Array = WarehouseTheme.SHAPES[options.get("size", 1)]
+		var tiles: Vector2i = sizes[picker.randi_range(0, sizes.size() - 1)]
+		var rows: Array = []
+		for y in tiles.y:
+			rows.append("t".repeat(tiles.x))
+		return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.WAREHOUSE, "random": true, "options": options, "rows": rows, "building": kind}
 	return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.INDOOR, "random": true, "options": options,
 		"rows": shapes[picker.randi_range(0, shapes.size() - 1)], "building": kind}
 
@@ -332,15 +345,20 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	levels = [{"name": "Ground floor", "level": 0, "area": Rect2i(Vector2i.ZERO, ground_size), "anchor": Vector2i.ZERO}]
 	staircases = []
 	_add_levels(canvas, builder)
+	builder.finish_levels(canvas, options)
 	for k in range(1, levels.size()):
-		if building != "":
+		if building != "" and floor_at(levels[k]["area"].position + Vector2i.ONE * 3) == "":
 			floors.append({"rect": levels[k]["area"], "kind": "cell_floor"})
 		elif levels[k]["level"] < 0 and floor_at(levels[k]["area"].get_center()) == "":
 			floors.append({"rect": levels[k]["area"], "kind": "cellar_floor", "inside": true})
 	for node in canvas.scene_nodes:
 		node.free()
 	var grid := finish_grid(canvas.grid)
-	return without(grid, WallKind.GENERATOR) if options.has("infection") else grid
+	if options.has("infection"): # (nobody would ever power them)
+		for door: Dictionary in rollers:
+			door["generator"] = Vector2i(-1, -1)
+		return without(without(grid, WallKind.GENERATOR), WallKind.ROLLER)
+	return grid
 
 
 ## The map with nothing of `kind` (a piece) on it.
@@ -410,8 +428,8 @@ static func _add_levels(canvas: MapCanvas, builder: MapTheme) -> void:
 		var below: bool = request["kind"] != "upper"
 		levels.append({"name": {"basement": "Basement", "upper": "Upper floor", "cellar": "Cellar"}[request["kind"]],
 			"level": -1 if below else 1, "area": area, "anchor": footprint.position})
-		var shape: Dictionary = request["stairs"]
-		staircases.append(staircase(shape, levels[-1]))
+		for shape: Dictionary in [request["stairs"]] + request.get("more_stairs", []):
+			staircases.append(staircase(shape, levels[-1]))
 
 
 ## The staircase of `shape` between the ground floor and `level` (see staircases).
@@ -522,7 +540,7 @@ static func add_free_piece(canvas: MapCanvas, kind: int, position: Vector2, rota
 ## its front turned `rotation` from south. What lies flat only is drawn.
 static func add_thing(canvas: MapCanvas, look: String, position: Vector2, rotation := 0.0) -> void:
 	if look in VARIED:
-		var looks := SpriteBank.things(look + "_")
+		var looks := SpriteBank.things(look + "_").filter(func(name: String) -> bool: return name.trim_prefix(look + "_").is_valid_int())
 		looks.append(look)
 		var last: int = _varied.get(look, 0)
 		_varied[look] = (last + 1 + hash(Vector2i(position)) % (looks.size() - 1)) % looks.size()

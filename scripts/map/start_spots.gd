@@ -2,7 +2,8 @@ class_name StartSpots
 extends RefCounted
 ## Where the characters of a match begin: every mouse outside the terror radius of every cat
 ## if the map has room for that (else as far as it goes). Mice may begin together, in sight
-## of each other: often two, sometimes three, hardly ever four.
+## of each other: often two, sometimes three, hardly ever four. In a building with a whole second
+## floor they begin on both.
 
 const SAMPLE := 500 ## Open cells looked at.
 const TOGETHER := 0.3 ## Chance of a mouse to begin with one that has its place already ...
@@ -27,9 +28,9 @@ static func pick(grid: PackedByteArray, cats: int, mice: int, rng: RandomNumberG
 			var best_cell := open[0]
 			for attempt in 40:
 				var cell: Vector2i = open[rng.randi() % open.size()]
-				if cat_cells.any(func(other: Vector2i) -> bool: return Vector2(other).distance_to(cell) < Rules.MIN_SPAWN_DISTANCE):
+				if cat_cells.any(func(other: Vector2i) -> bool: return _distance(other, cell) < Rules.MIN_SPAWN_DISTANCE):
 					continue
-				var left := far.filter(func(at: Vector2i) -> bool: return Vector2(at).distance_to(cell) > radius)
+				var left := far.filter(func(at: Vector2i) -> bool: return _distance(at, cell) > radius)
 				if left.size() > best.size() or best.is_empty():
 					best = left
 					best_cell = cell
@@ -50,11 +51,21 @@ static func pick(grid: PackedByteArray, cats: int, mice: int, rng: RandomNumberG
 	return {"cats": cat_cells, "mice": mouse_cells, "groups": groups.map(func(group: Array) -> int: return group.size()), "radius": radius}
 
 
+## How far two cells are from each other, seen from above: one floor lies over the other.
+static func _distance(a: Vector2i, b: Vector2i) -> float:
+	return MapGenerator.logical_position(Vector2(a) * Rules.CELL_SIZE).distance_to(MapGenerator.logical_position(Vector2(b) * Rules.CELL_SIZE)) / Rules.CELL_SIZE
+
+
 static func _open_cells(grid: PackedByteArray, rng: RandomNumberGenerator) -> Array[Vector2i]:
 	var ground := MapGenerator.ground_size if MapGenerator.ground_size != Vector2i.ZERO else Vector2i(MapGenerator.width, MapGenerator.height)
+	var floors: Array[Rect2i] = [Rect2i(Vector2i.ZERO, ground)]
+	for level: Dictionary in MapGenerator.levels:
+		if level["level"] == 1 and level["area"].size == ground:
+			floors.append(level["area"])
 	var open: Array[Vector2i] = []
 	for attempt in SAMPLE * 20:
-		var cell := Vector2i(rng.randi_range(1, ground.x - 2), rng.randi_range(1, ground.y - 2))
+		var area := floors[attempt % floors.size()]
+		var cell := area.position + Vector2i(rng.randi_range(1, ground.x - 2), rng.randi_range(1, ground.y - 2))
 		if MapGenerator._is_open_area(grid, cell):
 			open.append(cell)
 			if open.size() >= SAMPLE:
@@ -81,7 +92,7 @@ static func _beside(grid: PackedByteArray, group: Array, cats: Array[Vector2i], 
 	for attempt in 60:
 		var cell: Vector2i = group[0] + Vector2i((Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(NEAR[0], NEAR[1])).round())
 		if MapGenerator.is_inside(cell) and MapGenerator._is_open_area(grid, cell) \
-				and cats.all(func(cat: Vector2i) -> bool: return Vector2(cat).distance_to(cell) > radius) \
+				and cats.all(func(cat: Vector2i) -> bool: return _distance(cat, cell) > radius) \
 				and group.all(func(other: Vector2i) -> bool:
 					var distance := Vector2(other).distance_to(cell)
 					return distance >= NEAR[0] and distance <= SEEN and _in_sight(grid, other, cell)):
@@ -95,7 +106,7 @@ static func _alone(far: Array[Vector2i], groups: Array, rng: RandomNumberGenerat
 		for attempt in 60:
 			var cell: Vector2i = far[rng.randi() % far.size()]
 			if groups.all(func(group: Array) -> bool:
-					return group.all(func(other: Vector2i) -> bool: return Vector2(other).distance_to(cell) >= apart)):
+					return group.all(func(other: Vector2i) -> bool: return _distance(other, cell) >= apart)):
 				return cell
 		apart *= 0.7 if apart > 1.0 else 0.0
 	return far[0]

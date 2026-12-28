@@ -85,6 +85,7 @@ Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rö
 - **Pine Hollow** (`WoodlandTheme`): erdészház, mellette rönkfalú shack a pincével, középen egy sor faház, mellette farakodó, keleten sátortábor egy tó partján stéggel; ösvények kötik össze őket, köztük erdő.
 - **Sycamore Street** (`NeighborhoodTheme`): kereszteződés, az utcák mentén kilenc családi ház kertekkel, több emelettel, egy pincével, egy alagsorral, és a sarkon egy park játszótérrel.
 - **Harrow Farm** (`FarmTheme`): középen a nagy, fehér, emeletes farmház (`LOG_HOUSES["homestead"]`), a bejárata dél felé, az út felé néz. Van benne társalgó (egy nagy és két kisebb bőrkanapé a szőnyeg körül, kandalló, zongora), dolgozószoba, ebédlő, konyha, kamra, az emeleten négy nagy, egymástól különböző szoba: hálószoba baldachinos ággyal és káddal, biliárdszoba, festőműterem távcsővel, játszószoba kisvasúttal. Az emeletről sok helyen le lehet jutni: három lyuk (sosem a bejárat fölött), két kidőlt faldarab, ahol egyszerűen ki lehet lépni, és két átugorható ablak. Körben a szántók között áll a többi épület (`_outlying()`): pajták, istálló, karámok, fészer, silók; a nagyobb pajtákban és az istállóban raklap és ablak is van, a karámokon raklap és átugrató. Az egyik sarokban a shack, alatta a pincével. A presetben a `"farmhouse": "middle"` és a `"shack": "corner"` kéri ezt az elrendezést.
+- **Black Paw Depot** (`WarehouseTheme`): kétszintes, gyanús raktár, udvar nélkül. Szintenként 4x4 blokk, középen mindkét szinten nagy nyitott csarnok, a felső padlóján lyukakkal; öt lépcső; nyugaton és keleten egy-egy garázs a kijárattal. Lent hűtő, hús, drog labor, vegyszerek, gépterem, a sarokban a zuhanyzó és a pincelejárat; fent irodák, porta, fegyverek, csomagoló, elektronika, műhely.
 
 A pincék padlója mindenhol piszkos kő (`cellar_floor`, rajta por, nedves folt, repedés: `GroundCover`), állat nem él bennük. A lépcsők anyaga a házé: rönkházban sötét fa, téglaházban fa, a csarnokokban és a tűzlépcsőkön fém, középületben és a szabadban kő (`WorldMap._prepare_stairs_materials()`).
 
@@ -175,11 +176,10 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 
 ## Beltéri pályák
 
-(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). Az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van, a lobbyban négy (raktár, labor, iskola, börtön: `MapGenerator.INDOOR_STYLES`) (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
+(`IndoorTheme`; a menüben "Random", "Setting: Indoor" és a "Style" beállítás; "Setting: Any" mellett a véletlen pályák 40%-a). A raktárnak saját építője van (lásd lent), a többi közös: az egész pálya egyetlen épület belseje, egy udvarral (nagy pályán kettővel) a szabad ég alatt: ott fák, sövények, saját talaj és az épülethez illő tárgyak vannak (`YARDS`). Máshol nincs fű, fa, sövény, domb sehol; a pálya széle az épület külső fala (`MapEdge`), mögötte sötétség. Hatféle épület van, a lobbyban négy (raktár, labor, iskola, börtön: `MapGenerator.INDOOR_STYLES`) (`IndoorTheme.BUILDINGS`, a pályák indexe -20-tól -25-ig, `MapLayouts.INDOOR`):
 
 | Épület | Helyiségek | Nagy terem |
 |---|---|---|
-| Warehouse (raktár) | polcsorok, lerakodó konténerekkel, raktárszobák, irodák | polcsorok vagy lerakodó |
 | Parking garage (mélygarázs) | parkolóhelyek, műhely, raktárszobák, irodák | parkoló |
 | Laboratory (labor) | laborasztalok, szerverterem, szkennerszoba, megfigyelőcellák, irodák | izzó tartályok egy medence körül |
 | Apartment house (társasház) | lakások (nappali, háló, konyha, fürdő), mosókonyha, társalgó | előcsarnok |
@@ -191,6 +191,17 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 - **Kinézet:** a szabályok ugyanazokat a faltípusokat látják, mint kint, csak a képük más (`SpriteBank.skinned()`): a polc, a szerver és a könyvespolc "shed" (közepes magas), az iskolapad és a doboz "furniture" (alacsony), a konténer, az ágy és a pingpongasztal "car". A padló helyiségenként más (`MapGenerator.floors`), a festett vonalak `floor_marks`.
 - **Rács:** a börtöncellák eleje 3 cellányi rács (átlátszó, tömör fal); a börtön az egyetlen hely, ahol sok ilyen van.
 - Dombok nincsenek, a "Hills" beállítás beltéren nem látszik. Új épület: egy sor a `BUILDINGS`-ben, egy a `tools/indoor_sprites.py` `BUILDINGS` és `BIG` táblájában, egy udvar a `YARDS`-ban, és egy leírás a `Tips.STYLES`-ban.
+
+## Raktár
+
+(`WarehouseTheme`; "Style: Warehouse", és a Black Paw Depot preset.) Két teljes szint, egymás fölött, udvar nélkül, alattuk a pince. Blokkokból áll: a közepén mindkét szinten nagy nyitott csarnok, körülötte a blokkok.
+
+- **Blokkok (`KINDS`):** húsfeldolgozó, hűtőkamra, drog labor, vegyszerek, gépterem, zuhanyzó, műhely, csomagoló futószalaggal, elektronika, fegyverek, rejtett áru, irattár, porta, garázs. Mindnek saját padlója, fala, árui, foltjai és lámpái vannak; a berendezésük kész csoportokból áll (`SETS`, `LOOPS`). Az akadályok nagy része áru: láda, karton, hordó, raklapos szállítmány, mind több változatban.
+- **Kapuk:** a két exit gate egy-egy garázs rámpája a felső szinten, kamionokkal.
+- **Görgős kapuk (`WallKind.ROLLER`):** a blokkok közti széles ajtók egyharmada zárva van, és egy generátorhoz tartozik (`MapGenerator.rollers`). Ha az kész, az ajtó hanggal és villogó lámpával 3,2 mp alatt felgördül, és nyitva marad. Zárt ajtókkal is minden elérhető (`_all_reached()`). Infectionben mind nyitva van.
+- **Áram:** ami egy generátor 15 cellás körében van (lámpa, kamera, monitor, jelzőfény), az a javításáig legfeljebb pislákol, utána rendesen működik (`MapLife.connect_mains()`); ez minden pályán így van. A távolabbi lámpák maguktól égnek, de köztük is van hibás.
+- **Szintek:** több lépcső, és lyukak a felső padlón, amiken le lehet nézni és ugrani. 4 generátor van lent, 3 fent.
+- A véletlen raktár ugyanezt keveri: más alak és méret (`SHAPES`), más blokkok, ajtók, lépcsők, lyukak. Teszt: `warehouse`, scenario: `rollers`.
 
 ## Lépcsők a rajzokban
 

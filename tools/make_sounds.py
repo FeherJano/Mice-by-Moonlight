@@ -300,4 +300,19 @@ n = length(3.2)
 save("amb_moan", [math.sin(math.pi * i / n) ** 1.5 * (0.3 * math.sin(2 * math.pi * 62 * i / RATE + 1.5 * math.sin(i / RATE * 3.1))
     + 0.16 * math.sin(2 * math.pi * (131 - 9 * i / n) * i / RATE) + 0.13 * math.sin(2 * math.pi * (139 - 14 * i / n) * i / RATE + 2 * math.sin(i / RATE * 4.7))
     + 1.6 * s) for i, s in enumerate(lowpass(lowpass(noise(n), 0.04), 0.06))])
+# A roller door: the relay, a hooter twice, the motor strains and the slats rattle up, a bang at the top.
+n = length(3.3)
+door = [0.0] * n
+for i in range(n):
+    t = i / RATE
+    if t < 0.5:
+        door[i] = 0.22 * math.copysign(1, math.sin(2 * math.pi * 415 * t)) * (1.0 if t % 0.25 < 0.16 else 0.0)
+    elif t < 3.15:
+        run = min((t - 0.5) / 0.4, 1.0)
+        door[i] = 0.2 * run * math.sin(2 * math.pi * (52 + 26 * run) * t + 1.4 * math.sin(2 * math.pi * 104 * t))
+rattle = lowpass(noise(n), 0.35)
+for i in range(length(0.55), length(3.15)):
+    beat = (i / RATE * 15.0) % 1.0
+    door[i] += rattle[i] * (0.55 * math.exp(-beat * 6) + 0.1)
+save("roller", lowpass(mix(door, delay(thump(0.15, 70, 0.05), 3.12), delay(tone(0.17, 310, 0.05, volume=0.4), 3.12)), 0.6))
 print("sounds written to", os.path.abspath(OUT))

@@ -69,7 +69,8 @@ func _option(parent: Control, items: Array, selected: int, action: Callable) -> 
 	var option := OptionButton.new()
 	for item: String in items:
 		option.add_item(item)
-	option.select(maxi(selected, 0))
+	if not items.is_empty():
+		option.select(maxi(selected, 0))
 	option.focus_mode = Control.FOCUS_NONE
 	option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	option.item_selected.connect(action)

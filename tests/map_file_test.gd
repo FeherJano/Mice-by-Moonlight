@@ -5,7 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var failed := 0
-	for pair in [[0, 1], [0, 2], [1, 3], [2, 1], [-1, 4], [-1, 5], [-1, 9], [-1, 47], [MapLayouts.TEST, 1], [MapLayouts.TUTORIAL, 1], [-20, 1], [-22, 1], [-25, 1], [-30, 1], [-31, 1], [-32, 1], [-33, 1], [-34, 1]]:
+	for pair in [[0, 1], [0, 2], [1, 3], [2, 1], [3, 1], [-1, 4], [-1, 5], [-1, 9], [-1, 47], [MapLayouts.TEST, 1], [MapLayouts.TUTORIAL, 1], [-20, 1], [-22, 1], [-25, 1], [-30, 1], [-31, 1], [-32, 1], [-33, 1], [-34, 1]]:
 		var grid := MapGenerator.generate(pair[1], 0, pair[0])
 		var before := _state()
 		var data := MapFile.from_text(MapFile.to_text(MapFile.capture(grid)))

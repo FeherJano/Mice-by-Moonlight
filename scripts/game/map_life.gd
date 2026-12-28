@@ -12,7 +12,7 @@ extends Node2D
 ## what is on top of a thing, which shows above the fog together with that thing.
 
 ## The first ones are the rows of ambient/life.png (tools/ambient_sprites.py).
-enum Kind { FIRE, CANDLE, LANTERN, TUBE, WIRE, SHUTTER, PUFF, EMBERS, STEAM, BULBS, LEDS, BEACON, FAN, SPOTS, SEARCH, SCREEN, CAROUSEL, GLOW, LAMP, HEARTH }
+enum Kind { FIRE, CANDLE, LANTERN, TUBE, WIRE, SHUTTER, PUFF, EMBERS, STEAM, BULBS, LEDS, BEACON, FAN, SPOTS, SEARCH, SCREEN, CAROUSEL, GLOW, LAMP, HEARTH, CAMERA, FUMES }
 ## Lamps of the map (MapGenerator.decor "lamp"): sort -> [radius in pixels, strength].
 const LAMPS := {"street": [150.0, 0.44], "garden": [84.0, 0.4], "room": [118.0, 0.34], "tube": [122.0, 0.36], "candle": [70.0, 0.34], "crack": [96.0, 0.5], "torch": [104.0, 0.46]}
 const CRACK := [2.0, 2.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0, 2.0, 3.0, 2.0, 1.0, 1.0, 0.0] ## A crack from the foot of a basement wall: pixels aside, pixel by pixel.
@@ -70,6 +70,11 @@ const WEATHER := {
 	"outdoor/fair": [14, [Color(0.95, 0.35, 0.4, 0.7), Color(0.35, 0.8, 0.85, 0.7), Color(0.98, 0.82, 0.35, 0.7)], Vector2(7, 12), 16.0, 2.0],
 	"outdoor/junkyard": [22, [Color(0.5, 0.48, 0.46, 0.5), Color(0.34, 0.32, 0.32, 0.6)], Vector2(10, -6), 12.0, 1.0],
 }
+## What the generators of a match feed. Near one (POWER_REACH cells, on its floor) such a lamp only
+## flickers and such a machine stands still until the generator is done; from then on all is well.
+const ELECTRIC := [Kind.TUBE, Kind.BULBS, Kind.LEDS, Kind.BEACON, Kind.FAN, Kind.SPOTS, Kind.SEARCH, Kind.SCREEN, Kind.CAROUSEL, Kind.CAMERA]
+const ELECTRIC_LAMPS := ["street", "garden", "room", "tube"]
+const POWER_REACH := 15.0
 const DRIFT := Vector2(1100, 640) ## The weather repeats itself after so many pixels.
 const BULB_COLORS := [Color(1.0, 0.85, 0.45), Color(1.0, 0.4, 0.36), Color(0.4, 0.85, 0.95), Color(0.6, 0.95, 0.5)]
 
@@ -92,6 +97,8 @@ class Thing extends RefCounted:
 	var color := Color.WHITE ## Of a lamp,
 	var sort := "" ## one of LAMPS,
 	var state := "steady" ## "steady", "faulty" (it flickers and goes out) or "sparking".
+	var mains := -1 ## The generator it needs; -1: it has power anyway.
+	var on := true ## False while that is not done.
 	var shine: Array = [] ## (triangles: indices, points, uvs) What its light falls on, made when it is first near.
 
 	func _init(what: Kind, where: Vector2, toward := Vector2.DOWN) -> void:
@@ -107,9 +114,12 @@ class Thing extends RefCounted:
 
 var ambience: Ambience
 var world: WorldMap
+var objects: MatchObjects
 var fog: FogOfWar
 var things: Array[Thing] = []
 
+var _fed_by := -1
+var _done_for := {} # generator that is done -> for how many seconds
 var _near: Array[Thing] = []
 var _shown: Array[Thing] = []
 var _until_sorted := 0.0
@@ -162,6 +172,7 @@ func _process(frame: float) -> void:
 	if _until_sorted <= 0.0:
 		_until_sorted = 0.4
 		_sort_out()
+	_watch_mains(delta)
 	var view := ambience.view()
 	_shown.clear()
 	var begun := Time.get_ticks_usec() # (a light costs some hundred rays: only a few a step)
@@ -180,6 +191,41 @@ func _is_seen(thing: Thing) -> bool:
 	return fog.shows_piece(thing.piece) if thing.piece >= 0 else fog.shows_top(thing.cell)
 
 
+## Which generator each electric thing hangs on: the nearest one within reach on its floor.
+static func connect_mains(all: Array[Thing], generators: Array) -> void:
+	for thing in all:
+		thing.mains = -1
+		if thing.kind not in ELECTRIC and not (thing.kind == Kind.LAMP and thing.sort in ELECTRIC_LAMPS):
+			continue
+		var nearest := POWER_REACH * Rules.CELL_SIZE
+		for i in generators.size():
+			var center: Vector2 = generators[i]["center"]
+			if center.distance_to(thing.at) < nearest and MapGenerator.same_level(center, thing.at):
+				nearest = center.distance_to(thing.at)
+				thing.mains = i
+
+
+func _watch_mains(delta: float) -> void:
+	if objects == null:
+		return
+	if _fed_by != objects.generators.size(): # (they are known after the first frame, and the editor changes them)
+		_fed_by = objects.generators.size()
+		connect_mains(things, objects.generators)
+	for i in objects.generators.size():
+		if objects.generators[i]["done"]:
+			_done_for[i] = _done_for.get(i, 0.0) + delta
+		else:
+			_done_for.erase(i)
+
+
+## A lamp whose generator is not done: dark, with a weak stutter now and then.
+func _starve(thing: Thing) -> void:
+	thing.lit = 0.05
+	if sin(thing.age * 0.9) + sin(thing.age * 0.37 + thing.at.x) > 0.5 and sin(floorf(thing.age * 13.0) * 12.9898) > 0.0:
+		thing.lit = 0.4
+		_say(thing, "buzz", 4.0, 12.0)
+
+
 func _sort_out() -> void:
 	_near.clear()
 	var camera := get_viewport().get_camera_2d()
@@ -195,6 +241,15 @@ func _sort_out() -> void:
 func _step(thing: Thing, delta: float) -> void:
 	thing.age += delta
 	thing.next -= delta
+	thing.on = thing.mains < 0 or _done_for.has(thing.mains)
+	if not thing.on:
+		_starve(thing)
+		if thing.kind in [Kind.FAN, Kind.BEACON, Kind.CAMERA]: # (it stands still)
+			thing.age -= delta
+		return
+	if thing.mains >= 0 and thing.kind in [Kind.LAMP, Kind.TUBE]: # on at last, for good
+		thing.lit = GeneratorLights.brightness(_done_for[thing.mains], fposmod(thing.at.x * 0.013, 0.7))
+		return
 	var wave := sin(thing.age * 9.0) * 0.5 + sin(thing.age * 14.3 + 1.0) * 0.5
 	match thing.kind:
 		Kind.FIRE, Kind.EMBERS, Kind.CANDLE:
@@ -224,6 +279,8 @@ func _step(thing: Thing, delta: float) -> void:
 			thing.lit = 0.6 + 0.4 * absf(sin(floorf(thing.age * 2.6) * 12.9))
 		Kind.BEACON:
 			_say(thing, "clank", 9.0, 20.0)
+		Kind.FUMES:
+			_say(thing, "hiss", 12.0, 30.0)
 		Kind.CAROUSEL:
 			_say(thing, "tune", 14.0, 26.0)
 		Kind.BULBS:
@@ -277,10 +334,12 @@ func _say(thing: Thing, sound: String, least: float, most: float) -> bool:
 
 func _draw_light() -> void:
 	for thing in _shown:
+		if not thing.on and thing.kind not in [Kind.LAMP, Kind.TUBE]:
+			continue
 		match thing.kind:
 			Kind.BEACON: # two beams that go round
 				for k in 2:
-					_glow(thing.at + Vector2.from_angle(thing.age * 2.6 + k * PI) * 26.0, Color(1.0, 0.6, 0.15), 30.0, 0.3)
+					_glow(thing.at + Vector2.from_angle(thing.age * 2.6 + k * PI) * 26.0, thing.color, 30.0, 0.3)
 			Kind.SPOTS:
 				for k in 3:
 					var off := Vector2(sin(thing.age * 0.9 + k * 2.1) * 52.0, cos(thing.age * 0.7 + k * 1.3) * 34.0)
@@ -369,7 +428,7 @@ func _draw_thing(canvas: CanvasItem, thing: Thing) -> void:
 			match thing.kind:
 				Kind.SCREEN:
 					canvas.draw_rect(Rect2(-6, -3, 12, 4), Color(0.08, 0.08, 0.1))
-					canvas.draw_rect(Rect2(-5, 0, 10, 1), Color(0.5, 0.7, 1.0).lerp(Color.WHITE, thing.lit - 0.6))
+					canvas.draw_rect(Rect2(-5, 0, 10, 1), Color(0.5, 0.7, 1.0).lerp(Color.WHITE, maxf(thing.lit - 0.6, 0.0)) if thing.on else Color(0.13, 0.15, 0.19))
 				Kind.TUBE:
 					_frame(canvas, thing.kind, 0 if thing.lit > 0.5 else 1, Vector2.ZERO)
 				_:
@@ -384,14 +443,33 @@ func _draw_thing(canvas: CanvasItem, thing: Thing) -> void:
 		Kind.STEAM:
 			_draw_puffs(canvas, thing, 0.3, 24.0)
 		Kind.BULBS:
-			_draw_bulbs(canvas, thing)
+			if thing.on:
+				_draw_bulbs(canvas, thing)
 		Kind.LEDS:
 			for k in 6:
-				var on := fmod(thing.age * (0.7 + 0.37 * k), 1.0) < 0.5
+				var on := thing.on and fmod(thing.age * (0.7 + 0.37 * k), 1.0) < 0.5
 				var place := Vector2((k % 3 - 1) * 5.0, (k / 3) * 5.0 - 2.0).rotated(thing.turn)
 				canvas.draw_rect(Rect2((thing.at + place).round(), Vector2.ONE), [Color(0.4, 1.0, 0.5), Color(1.0, 0.45, 0.3), Color(0.45, 0.8, 1.0)][k % 3] if on else Color(0.1, 0.14, 0.14))
 		Kind.BEACON:
-			canvas.draw_rect(Rect2((thing.at - Vector2(2, 2)).round(), Vector2(4, 4)), Color(1.0, 0.6, 0.15) if fmod(thing.age * 2.6, PI) < 1.2 else Color(0.6, 0.3, 0.1))
+			canvas.draw_rect(Rect2((thing.at - Vector2(3, 3)).round(), Vector2(6, 6)), Color(0.08, 0.08, 0.09))
+			canvas.draw_rect(Rect2((thing.at - Vector2(2, 2)).round(), Vector2(4, 4)), thing.color if thing.on and fmod(thing.age * 2.6, PI) < 1.2 else thing.color.darkened(0.55))
+			if thing.on: # the mirror that goes round in it
+				canvas.draw_rect(Rect2((thing.at + Vector2.from_angle(thing.age * 2.6) * 1.5 - Vector2.ONE * 0.5).round(), Vector2.ONE), Color(1.0, 0.95, 0.85))
+		Kind.CAMERA: # it looks from side to side
+			canvas.draw_set_transform(thing.at.round(), thing.way.angle() + 0.7 * sin(thing.age * 0.5))
+			canvas.draw_rect(Rect2(-3, -3, 10, 6), Color(0.07, 0.07, 0.09))
+			canvas.draw_rect(Rect2(-2, -2, 7, 4), Color(0.56, 0.58, 0.62))
+			canvas.draw_rect(Rect2(5, -2, 2, 4), Color(0.12, 0.16, 0.22))
+			if thing.on and fmod(thing.age, 1.6) < 0.9:
+				canvas.draw_rect(Rect2(-1, -1, 1, 1), Color(1.0, 0.2, 0.15))
+			canvas.draw_set_transform(Vector2.ZERO)
+		Kind.FUMES: # out of a drain or a spill, in its colour
+			for k in 4:
+				var share := fposmod(thing.age * 0.24 + k / 4.0, 1.0)
+				var where := thing.at + Vector2(sin(thing.age * 0.8 + k * 1.7) * 5.0 + (k - 1.5) * thing.size.x * 0.25, (k % 2 - 0.5) * thing.size.y * 0.5 - 22.0 * share)
+				var side := 3.0 + roundf(share * 6.0)
+				canvas.draw_rect(Rect2((where - Vector2.ONE * side / 2.0).round(), Vector2.ONE * side), Color(thing.color, 0.2 * (1.0 - share) * minf(share * 6.0, 1.0)))
+				canvas.draw_rect(Rect2((where - Vector2(side * 0.3, side * 0.8)).round(), Vector2.ONE * side * 0.7), Color(thing.color.lightened(0.3), 0.16 * (1.0 - share) * minf(share * 6.0, 1.0)))
 		Kind.FAN:
 			for k in 4:
 				canvas.draw_set_transform(thing.at.round(), thing.age * 1.7 + k * PI / 2.0)
@@ -525,6 +603,8 @@ static func find(of: WorldMap) -> Array[Thing]:
 			thing.piece = -1 if thing.kind == Kind.GLOW else k # (that is on the ground before it)
 			thing.size = piece["half"] * 2.0
 			thing.turn = piece["rotation"]
+			if thing.kind == Kind.BEACON:
+				thing.color = Color(1.0, 0.6, 0.15)
 			found.append(thing)
 	for item: Array in MapGenerator.decor:
 		match item[0]:
@@ -534,6 +614,21 @@ static func find(of: WorldMap) -> Array[Thing]:
 				lamp.sort = item[3]
 				lamp.state = item[4]
 				found.append(lamp)
+			"beacon":
+				var beacon := Thing.new(Kind.BEACON, item[1])
+				beacon.color = item[2]
+				found.append(beacon)
+			"camera", "screen":
+				found.append(Thing.new(Kind.CAMERA if item[0] == "camera" else Kind.SCREEN, item[1], item[2]))
+			"leds":
+				found.append(Thing.new(Kind.LEDS, item[1]))
+			"wire":
+				found.append(Thing.new(Kind.WIRE, item[1], item[2]))
+			"fumes":
+				var fumes := Thing.new(Kind.FUMES, item[1])
+				fumes.color = item[2]
+				fumes.size = item[3]
+				found.append(fumes)
 			"hearth":
 				found.append(Thing.new(Kind.HEARTH, item[1], item[2]))
 			"embers":

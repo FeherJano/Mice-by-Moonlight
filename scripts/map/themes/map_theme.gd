@@ -460,6 +460,11 @@ func build_floor(_canvas: MapCanvas, _area: Rect2i, _kind: String) -> void:
 	pass
 
 
+## After every level is built: what goes across them.
+func finish_levels(_canvas: MapCanvas, _options: Dictionary) -> void:
+	pass
+
+
 ## Solid kind used to fill pockets that can't be reached.
 func filler_kind() -> int:
 	return WallKind.SHED

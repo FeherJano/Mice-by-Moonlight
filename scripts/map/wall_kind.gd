@@ -59,9 +59,10 @@ enum {
 	HILL,
 	HILL_TOP,
 	THICKET,
+	ROLLER,
 }
 ## Kinds that change during a match; MatchObjects draws them and gives them collision.
-const DYNAMIC := [GATE, EXIT, PALLET, PALLET_DOWN, HATCH]
+const DYNAMIC := [GATE, EXIT, PALLET, PALLET_DOWN, HATCH, ROLLER]
 
 ## Flag bit on a grid value: this wall cell runs diagonally and joins its diagonal
 ## neighbours instead of the straight ones.
@@ -128,6 +129,7 @@ const _DATA := {
 	HILL: ["hill", false, false, 2, false, Color(0.36, 0.42, 0.26)],
 	HILL_TOP: ["hill top", true, true, 0, false, Color(0.36, 0.42, 0.26)],
 	THICKET: ["thicket", false, false, 2, false, Color(0.3, 0.34, 0.18)], # thorns: seen through like a bush, but nobody gets in
+	ROLLER: ["roller door", false, false, 3, false, Color(0.5, 0.52, 0.56)], # without power it stays shut (MatchObjects.rollers)
 }
 
 

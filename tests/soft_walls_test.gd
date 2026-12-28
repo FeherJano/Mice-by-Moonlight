@@ -12,7 +12,7 @@ var _failed := 0
 func _init() -> void:
 	_rows()
 	_in_a_bush()
-	for pair in [[0, 1], [0, 2], [1, 3], [2, 1], [1, 4], [MapLayouts.TEST, 1], [MapLayouts.TUTORIAL, 1], [-1, 4], [-1, 5], [-1, 9], [-1, 24], [-1, 25], [-1, 31], [-20, 1], [-22, 1], [-23, 1]]:
+	for pair in [[0, 1], [0, 2], [1, 3], [2, 1], [3, 1], [1, 4], [MapLayouts.TEST, 1], [MapLayouts.TUTORIAL, 1], [-1, 4], [-1, 5], [-1, 9], [-1, 24], [-1, 25], [-1, 31], [-20, 1], [-22, 1], [-23, 1]]:
 		_supports(pair[0], pair[1])
 	print("soft_walls_test: %d checks failed" % _failed)
 	quit(1 if _failed else 0)

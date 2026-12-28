@@ -165,6 +165,7 @@ const GENERATOR_KICK_TIME := 2.0 * 0.7
 const GENERATOR_KICK_LOSS := 0.05
 const GENERATOR_REGRESS := 0.003
 const GATE_OPEN_TIME := 20.0 * 0.7
+const ROLLER_TIME := 3.2 ## Seconds a powered roller door takes to go up.
 const GATE_WIDTH := 5
 const COLLAPSE_TIME := 120.0 * 0.7 ## Endgame collapse, from the first gate opening.
 const HEAL_TIME := 16.0 * 0.7

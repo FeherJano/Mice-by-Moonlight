@@ -46,6 +46,7 @@ const SOUNDS := {
 	"hatch": preload("res://assets/sounds/hatch.wav"),
 	"crows": preload("res://assets/sounds/crows.wav"),
 	"gate": preload("res://assets/sounds/gate.wav"),
+	"roller": preload("res://assets/sounds/roller.wav"),
 	"item": preload("res://assets/sounds/item.wav"),
 	"squeak": preload("res://assets/sounds/squeak.wav"),
 	"transform": preload("res://assets/sounds/transform.wav"),

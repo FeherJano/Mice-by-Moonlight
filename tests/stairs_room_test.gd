@@ -8,7 +8,7 @@ var _failed := 0
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	var maps: Array = [[0, 1], [0, 2], [1, 1], [1, 2], [2, 1], [2, 2], [1, 3], [1, 4], [MapLayouts.TEST, 1], [MapLayouts.TUTORIAL, 1], [-1, 4], [-1, 5], [-1, 9], [-1, 24], [-1, 126], [-20, 1], [-21, 1], [-22, 1], [-23, 1], [-24, 1], [-25, 1], [-30, 1], [-31, 1], [-32, 1], [-33, 1], [-34, 1]]
+	var maps: Array = [[0, 1], [0, 2], [1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [1, 3], [1, 4], [MapLayouts.TEST, 1], [MapLayouts.TUTORIAL, 1], [-1, 4], [-1, 5], [-1, 9], [-1, 24], [-1, 126], [-20, 1], [-21, 1], [-22, 1], [-23, 1], [-24, 1], [-25, 1], [-30, 1], [-31, 1], [-32, 1], [-33, 1], [-34, 1]]
 	if args.size() >= 2:
 		maps = Array(args.slice(1)).map(func(text: String) -> Array: return [int(args[0]), int(text)])
 	for pair: Array in maps:

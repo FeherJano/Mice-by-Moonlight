@@ -50,7 +50,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `auras.gd` | ami a falon át izzik: társak (kampón, földön) és a jelzett dolgok |
 | `pointers.gd` | kinek mi van jelezve (generátor, kapu, kampó, térkép): nyíl vagy aura |
 | `cheats.gd` | a sandbox cheatek a szerveren |
-| `map_life.gd` | a helyek hangulata: tűz, gyertya, lámpás, szikra, spaletta, égősor, hóesés; csak látvány és halk hang |
+| `map_life.gd` | a helyek hangulata: tűz, gyertya, lámpás, szikra, spaletta, égősor, hóesés, kamera, gőz; a generátorhoz kötött lámpák a javításáig pislákolnak; csak látvány és halk hang |
 | `critter.gd` | egy-egy ilyen apróság viselkedése és rajza |
 | `flashlights.gd` | a zseblámpák fénye és a macska elvakítása |
 | `fog_of_war.gd` | köd és látóvonal a saját karakter szemszögéből |
@@ -152,8 +152,9 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `neighborhood_theme.gd` | kertváros (és Sycamore Street) utcákkal, házakkal, kertekkel |
 | `woodland_theme.gd` | erdő (és Pine Hollow): táborok, tó, erdészház, farakodó |
 | `farm_theme.gd` | farm (és Harrow Farm): parcellák, termés, tanya, pajta, istálló |
+| `warehouse_theme.gd` | raktár (és Black Paw Depot): két szint, blokkok, görgős kapuk, garázsok |
 | `style_theme.gd` | kültéri stílusok: havas falu, tábor, vásár, roncstelep |
-| `indoor_theme.gd` | beltéri pályák: raktár, garázs, labor, társasház, iskola, börtön, mind udvarral |
+| `indoor_theme.gd` | beltéri pályák: garázs, labor, társasház, iskola, börtön, mind udvarral |
 | `test_theme.gd` | a Test map |
 | `tutorial_theme.gd` | a tutorial pályája |
 
@@ -243,6 +244,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `suburb_sprites.py` | a kertváros tárgyai, bútorai, autói, lépcsői (a make_sprites.py is futtatja) |
 | `nature_sprites.py` | fák, bokrok, tábori tárgyak, víz, talaj, aljnövényzet (a make_sprites.py is futtatja) |
 | `farm_sprites.py` | a farm gépei, bálái, bútorai, falmintái, növényei, földjei |
+| `warehouse_sprites.py` | a raktár árui, gépei, bútorai, padlói, falai (a make_sprites.py is futtatja) |
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |

@@ -18,7 +18,7 @@ func _init() -> void:
 	for map: Array in maps:
 		_map(map[0], map[1], map[2])
 	if args.is_empty():
-		for layout in MapLayouts.LAYOUTS.size():
+		for layout in 3: # (the fourth is a building: warehouse_test)
 			_preset(layout)
 	print("%d checks failed" % _failed)
 	quit(1 if _failed else 0)

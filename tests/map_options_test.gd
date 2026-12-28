@@ -114,12 +114,12 @@ func _buildings() -> void:
 					yard += 5
 			for y in range(0, MapGenerator.height, 7):
 				for x in range(0, MapGenerator.width, 7):
-					if MapGenerator.kind_in(grid, Vector2i(x, y)) != WallKind.BORDER and MapGenerator.floor_at(Vector2i(x, y)) == "":
+					if MapGenerator.kind_in(grid, Vector2i(x, y)) not in [WallKind.BORDER, WallKind.AIR] and MapGenerator.floor_at(Vector2i(x, y)) == "":
 						bare += 1
 			if map_seed == 0:
 				same = grid == MapGenerator.generate(0, MapGenerator.MapType.SUBURB, MapLayouts.INDOOR - k)
 		_check("%s: at least %.1f pallets and %.2f windows a tile, %d cells of yard, %d of things that grow elsewhere, %d without a floor" % [
-			MapGenerator.layout_name, fewest, windows, yard, grown, bare], yard > 1000 and fewest >= 1.0 and windows > 0.0 and windows < fewest and grown == 0 and bare == 0 and same)
+			MapGenerator.layout_name, fewest, windows, yard, grown, bare], (yard > 1000 or MapGenerator.building == "warehouse") and fewest >= 1.0 and windows > 0.0 and windows < fewest and grown == 0 and bare == 0 and same)
 	MapGenerator.generate(1, MapGenerator.MapType.SUBURB, 0)
 	_check("outdoors no building is left", MapGenerator.building == "" and MapGenerator.floor_marks.is_empty())
 

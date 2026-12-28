@@ -50,6 +50,14 @@ const LAYOUTS := [
 		"ground": [Color(0.3, 0.29, 0.15), Color(0.29, 0.29, 0.155), Color(0.31, 0.29, 0.15)],
 		"walls": [],
 	},
+	{ # (see WarehouseTheme: the lower floor and the upper, a letter for each tile)
+		"name": "Black Paw Depot",
+		"theme": MapGenerator.MapType.WAREHOUSE, "building": "warehouse", "random": true, "plan": 1,
+		"rows": ["tttt", "tttt", "tttt", "tttt"],
+		"floors": [["cddf", "eoof", "goom", "shsw"], ["apkk", "rooE", "Wool", "btsv"]],
+		"stairs": [Vector2i(1, 0), Vector2i(3, 0), Vector2i(1, 1), Vector2i(2, 1), Vector2i(2, 3)],
+		"holes": [[Rect2i(1, 2, 2, 1), Vector2i(10, 8)], [Rect2i(3, 2, 1, 1), Vector2i(4, 6)], [Rect2i(0, 3, 1, 1), Vector2i(5, 5)]],
+	},
 ]
 
 ## The shapes of the random maps (MapGenerator.random_layout()): only their rows and

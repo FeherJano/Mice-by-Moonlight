@@ -172,6 +172,7 @@ func _add_things_on_the_map() -> void:
 	life.name = "MapLife"
 	life.ambience = ambience
 	life.world = _world_map
+	life.objects = _objects
 	life.fog = _fog
 	add_child(life)
 	move_child(life, _characters.get_index() + 1)

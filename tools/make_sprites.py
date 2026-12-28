@@ -1377,6 +1377,8 @@ def main():
     nature_sprites.main(preview)
     import farm_sprites # (machines, hay, fences and crops of the farm)
     farm_sprites.main(preview)
+    import warehouse_sprites # (goods, machines and floors of the warehouse)
+    warehouse_sprites.main(preview)
     print("sprites written to", os.path.abspath(OUT))
 
 

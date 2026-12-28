@@ -2,6 +2,13 @@
 
 Ötletek későbbre. Ami kész, azt innen töröljük.
 
+## Következő
+
+- **Dev Test pálya frissítése:** kerüljön rá minden, ami az elkészülte óta új (például görgős kapu generátorral, áramra váró lámpák).
+- **Tutorial pálya és leckék frissítése** az új dolgokhoz. Elsőként a kampós lecke: a leugrás csak B terv, vészhelyzetre. Kicsi az esélye (4%, `Rules.SELF_UNHOOK_CHANCE`), és minden próba sokat levesz a kampó-szakasz idejéből (`SELF_UNHOOK_COST`), de ha már senki sem jön, jobb megpróbálni, mint semmit sem tenni.
+- **Második kampó-szakasz jelzése:** ha egy egér végig a kampón marad, és az első szakaszból átlép a másodikba, azt hang (valamilyen sikítás) és animáció jelezze.
+- **Felépülés a földön:** a haldokló egér maga is töltheti a gyógyulását, legfeljebb 95%-ig; onnan egy társnak már csak egy kevés kell, hogy felsegítse. Egyedül nem tud felállni: arra később külön perk lesz.
+
 ## Korábbról
 - Chase mód: a két pálya (Lumber Camp, Back Yards) kipróbálása emberrel, finomítás; esetleg több pálya.
 - Botok kipróbálása emberrel (nehézségi szintek: `BotSkill`). Bot az egy bot ellen a hard egér alig bírja tovább, mint az easy; a hard macska viszont kb. feleannyi idő alatt elkapja az egeret.
@@ -17,7 +24,7 @@
 ## Nagyobb ötletek
 - **Áttörhető fal:** a macska betöri, utána nyitva marad. Ez kell a Western Gymhez (most rendes fal van a helyén) és a Sandwich Gymhez (két áttörhető fal, köztük ablak; ehhez még hiányzik a rajz).
 - **Kihívások:** például "szökj meg kampó nélkül", új kinézettel jutalomként. Még nincs eldöntve, hol és milyenek legyenek; a számok már megvannak hozzá (`PlayerStats`).
-- **A pályastílusok finomítása, stílusonként:** nem csak a tárgyak adják a stílust, hanem az elrendezésük is: a szobák és folyosók kialakítása, az elágazások, hogy mi mi mellett áll. Kész: kertváros, erdő, farm. Következik a mocsár, a kastély vagy dungeon és a többi, ahogy a leírásuk megvan. A havas falu még a régi tile-kiosztást használja.
+- **A pályastílusok finomítása, stílusonként:** nem csak a tárgyak adják a stílust, hanem az elrendezésük is: a szobák és folyosók kialakítása, az elágazások, hogy mi mi mellett áll. Kész: kertváros, erdő, farm, raktár. Következik a mocsár, a kastély vagy dungeon és a többi, ahogy a leírásuk megvan. A havas falu még a régi tile-kiosztást használja.
 - **Barlang** (az erdőbe, később más stílusokba is): úgy viselkedik, mint egy épület (fala, teteje, több bejárata van, belül körbe lehet futni), de sziklából, szabálytalan alakkal. Belül cseppkövek, denevérek, víz, fáklya; lehet benne generátor, láda vagy a pince lejárata.
 - **További pályatípusok:** kórház (új épület az `IndoorTheme`-ben). A stílusokból később presetek készülnek. A beltéri pályák emelete még hiányzik (galéria a nagy terem fölött).
 - **Többféle macska:** eltérő magassággal és képességekkel.

@@ -7,7 +7,7 @@ extends RefCounted
 ## so they cost even more) and has to break a dropped pallet (it walks up and
 ## presses Space). These are links across the opening, for mice (navigation layer
 ## 1) or the cat (layer 2); each pallet gap also has a link to walk through it while
-## its pallet stands or is broken. A path comes back as points about a cell apart,
+## its pallet stands or is broken, and each roller door once it is open. A path comes back as points about a cell apart,
 ## with the middle of each vault on it (PathFollower presses Space there). Stairs
 ## between levels are handled by path(): a path to another level leads onto the
 ## stairs that go there.
@@ -123,7 +123,7 @@ func _build_mesh() -> void:
 				air_from = -1
 			if WallKind.is_vault(kind) and not world.is_diagonal(Vector2i(x, y)) and world.vault_axis(Vector2i(x, y)) != Vector2i.ZERO:
 				_vaults.append(Vector2i(x, y))
-			if (kind == WallKind.PALLET or kind == WallKind.PALLET_DOWN) and not MapGenerator.free_piece_cells.has(Vector2i(x, y)):
+			if kind in [WallKind.PALLET, WallKind.PALLET_DOWN, WallKind.ROLLER] and not MapGenerator.free_piece_cells.has(Vector2i(x, y)):
 				gaps.append(Vector2i(x, y))
 				source.add_obstruction_outline(_rect_outline(Rect2(Vector2(x, y) * size, Vector2.ONE * size)))
 	for opening: Dictionary in world.openings: # (a window's body is among the obstacles)
@@ -223,8 +223,7 @@ func _use_mesh() -> void:
 		_link(cell, world.vault_axis(cell), CAT_LAYER, CAT_VAULT_COST)
 	# Pallet gaps: through it, or over (the mouse) / breaking (the cat) a dropped pallet.
 	for cell in gaps:
-		var across := Vector2i.DOWN if world.kind_at(cell + Vector2i.LEFT) in [WallKind.PALLET, WallKind.PALLET_DOWN] \
-			or world.kind_at(cell + Vector2i.RIGHT) in [WallKind.PALLET, WallKind.PALLET_DOWN] else Vector2i.RIGHT
+		var across := Vector2i.DOWN if cell + Vector2i.LEFT in gaps or cell + Vector2i.RIGHT in gaps else Vector2i.RIGHT
 		_pallet_links[cell] = [_link(cell, across, MOUSE_LAYER | CAT_LAYER, 1.0), _link(cell, across, MOUSE_LAYER, MOUSE_VAULT_COST),
 			_link(cell, across, CAT_LAYER, CAT_PALLET_COST)]
 		_refresh_links(cell)
@@ -297,7 +296,7 @@ func _refresh_links(cell: Vector2i) -> void:
 		return
 	var down := world.kind_at(cell) == WallKind.PALLET_DOWN
 	var links: Array = _pallet_links[cell]
-	NavigationServer2D.link_set_enabled(links[0], not down)
+	NavigationServer2D.link_set_enabled(links[0], not down and world.kind_at(cell) != WallKind.ROLLER)
 	NavigationServer2D.link_set_enabled(links[1], down)
 	NavigationServer2D.link_set_enabled(links[2], down)
 

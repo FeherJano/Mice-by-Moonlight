@@ -103,6 +103,7 @@ Hold {interact} beside one to repair it. Alone it takes {repair}; two at one are
 
 Now and then a [b]skill check[/b] comes. If you fail, you lose {fail}% of the work and the noise shows the cat where you are. Which kind of skill check you get can be chosen in the settings.
 
+A generator also feeds what hangs on it: lamps around it stop flickering, and in a warehouse the shut roller doors of its block roll up and stay open.
 When enough generators run, hold {interact} at the switch beside a gate for {gate} until it opens, then run out.
 
 From the first open gate on the [b]collapse[/b] begins: whoever is still on the map after {collapse} dies.

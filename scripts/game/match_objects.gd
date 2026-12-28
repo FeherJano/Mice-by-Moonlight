@@ -39,6 +39,9 @@ var chests: Array = []
 var vaults: Array = []
 ## {cells: Array[Vector2i], switch: Vector2i, progress: float 0..1, open: bool}
 var gates: Array = []
+## Wide doors that open when their generator is done: {cells: Array[Vector2i], generator: index, center,
+## across: Vector2 (the way through), half: pixels, rolled: 0 shut .. 1 up}. Each peer rolls them up by itself.
+var rollers: Array = []
 var required_generators := 0
 var powered := false
 ## Seconds left of the endgame collapse, or -1 before it starts.
@@ -64,7 +67,7 @@ func clear() -> void:
 		body.queue_free()
 	_bodies.clear()
 	_dirty.clear()
-	for list: Array in [pallets, generators, hooks, lockers, chests, vaults, gates]:
+	for list: Array in [pallets, generators, hooks, lockers, chests, vaults, gates, rollers]:
 		list.clear()
 	powered = false
 	collapse_left = -1.0
@@ -129,6 +132,14 @@ func setup(map: WorldMap) -> void:
 			_add_pallet(piece["on"], piece["position"], facing.y != 0, facing, piece["turn"], piece["half"].x)
 	for i in gates.size():
 		_set_body("gate %d" % i, gates[i]["cells"])
+	for door: Dictionary in MapGenerator.rollers:
+		var powered_by := generators.find_custom(func(one: Dictionary) -> bool: return one["rect"].has_point(door["generator"]))
+		if powered_by < 0 or world.kind_at(door["cells"][0]) != WallKind.ROLLER:
+			continue
+		var cells: Array = door["cells"]
+		rollers.append({"cells": cells, "generator": powered_by, "center": (Vector2(cells[0]) + Vector2(cells[-1]) + Vector2.ONE) / 2.0 * Rules.CELL_SIZE,
+			"across": Vector2(cells[-1] - cells[0]).normalized().orthogonal().abs(), "half": cells.size() * Rules.CELL_SIZE / 2.0, "rolled": 0.0})
+		_set_body("roller %d" % (rollers.size() - 1), cells)
 	for i in pallets.size():
 		_set_pallet_body(i)
 	queue_redraw()
@@ -518,6 +529,7 @@ func set_collapse(seconds: float) -> void:
 func _physics_process(delta: float) -> void:
 	if collapse_left > 0.0:
 		collapse_left = maxf(collapse_left - delta, 0.0) # every peer counts down for the HUD
+	_roll_doors(delta)
 	if not multiplayer.is_server():
 		return
 	_regress(delta)
@@ -534,6 +546,31 @@ func _physics_process(delta: float) -> void:
 		else:
 			_gate_state.rpc(index, gates[index]["progress"], gates[index]["open"])
 	_dirty.clear()
+
+
+## A door whose generator is done rolls up, on every peer by itself; all the way up one can pass.
+func _roll_doors(delta: float) -> void:
+	for i in rollers.size():
+		var door: Dictionary = rollers[i]
+		var done: bool = generators[door["generator"]]["done"]
+		if done and door["rolled"] < 1.0:
+			if door["rolled"] == 0.0:
+				var board := get_tree().get_first_node_in_group(SoundBoard.GROUP) as SoundBoard
+				if board:
+					board.play_at("roller", door["center"])
+			door["rolled"] = minf(door["rolled"] + delta / Rules.ROLLER_TIME, 1.0)
+			if door["rolled"] == 1.0:
+				_set_roller(i, WallKind.EMPTY)
+			queue_redraw()
+		elif not done and door["rolled"] > 0.0: # (a dev test put the generator back)
+			door["rolled"] = 0.0
+			_set_roller(i, WallKind.ROLLER)
+			queue_redraw()
+
+
+func _set_roller(index: int, kind: int) -> void:
+	world.set_cells(rollers[index]["cells"], kind)
+	_set_body("roller %d" % index, rollers[index]["cells"])
 
 
 # --- Dev test (offline: this peer is the only one) ------------------------------
@@ -806,9 +843,37 @@ func _draw() -> void:
 				draw_texture_rect_region(tiles, rect, SpriteBank.tile_region(mask))
 			if not gate["open"] and powered: # powered: a green glow along it
 				draw_rect(rect.grow(-6.0), Color(color, 0.6))
+	for door: Dictionary in rollers:
+		if door["rolled"] < 1.0:
+			_draw_roller(door)
 	if hatch_state != HatchState.HIDDEN:
 		var center := (Vector2(hatch_cell) + Vector2(0.5, 0.5)) * size
 		SpriteBank.draw_object(self, "hatch_open" if hatch_state == HatchState.OPEN else "hatch_closed", center, Vector2i.DOWN)
+
+
+## A roller door from above: its slats, less and less of them as they wind up onto the drum on one
+## side; a red lamp at both ends, an orange one flashing while it moves.
+func _draw_roller(door: Dictionary) -> void:
+	var half: float = door["half"]
+	var moving: bool = door["rolled"] > 0.0
+	var rolled := smoothstep(0.12, 1.0, door["rolled"])
+	draw_set_transform(door["center"] + (Vector2(0, randf_range(-0.6, 0.6)) if moving else Vector2.ZERO), 0.0 if door["across"].y != 0.0 else PI / 2.0)
+	var deep := roundf(lerpf(14.0, 3.0, rolled))
+	draw_rect(Rect2(-half, -8, half * 2.0, deep + 2.0), Color(0.07, 0.07, 0.09))
+	draw_rect(Rect2(-half, -7, half * 2.0, deep), Color(0.44, 0.47, 0.52))
+	var y := fposmod(rolled * 60.0, 4.0)
+	while y < deep:
+		draw_rect(Rect2(-half, -7 + floorf(y), half * 2.0, 1), Color(0.62, 0.66, 0.72))
+		if y + 1.0 < deep:
+			draw_rect(Rect2(-half, -6 + floorf(y), half * 2.0, 1), Color(0.28, 0.3, 0.34))
+		y += 4.0
+	for k in ceili(half * 2.0 / 8.0): # the rubber at its lower edge, striped
+		draw_rect(Rect2(-half + k * 8.0, -9 + deep, 8, 2), Color(0.86, 0.68, 0.16) if k % 2 == 0 else Color(0.12, 0.11, 0.12))
+	var lamp := Color(0.75, 0.1, 0.08) if not moving else Color(1.0, 0.62, 0.12) if fmod(door["rolled"] * 12.0, 1.0) < 0.5 else Color(0.4, 0.2, 0.05)
+	for side: float in [-1.0, 1.0]:
+		draw_rect(Rect2(side * (half - 4.0) - 2.0, -9, 4, 4), Color(0.05, 0.05, 0.06))
+		draw_rect(Rect2(side * (half - 4.0) - 1.0, -8, 2, 2), lamp)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The map draws opened chests and running generators (green lights) with their

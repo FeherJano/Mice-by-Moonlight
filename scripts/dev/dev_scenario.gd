@@ -132,6 +132,8 @@ func _play_scenario() -> void:
 			await _free_map()
 		"hud":
 			await _hud()
+		"rollers":
+			await _roller_doors()
 		"generator":
 			await _generator_works()
 		"poses":
@@ -1789,6 +1791,48 @@ func _kick() -> void:
 
 ## A generator shows how far it is: pistons, sound, and lamps when it is done. With
 ## --shot=PATH pictures of one at work, and of every generator's lamps.
+func _roller_doors() -> void:
+	_check("%d roller doors shut" % _objects.rollers.size(), _objects.rollers.size() >= 6)
+	if "--fog" not in OS.get_cmdline_user_args():
+		_game.set_fog(false)
+	_cat.position = Vector2.ONE * Rules.CELL_SIZE * 2.0
+	var world: WorldMap = _game._world_map
+	var nav := NavGrid.of(world)
+	await _seconds(1.0)
+	var life: MapLife = _game.get_children().filter(func(node: Node) -> bool: return node is MapLife)[0]
+	var fed := life.things.filter(func(thing: MapLife.Thing) -> bool: return thing.mains >= 0)
+	_check("%d of %d things hang on a generator, all waiting" % [fed.size(), life.things.size()], fed.size() >= 7
+		and life._shown.all(func(thing: MapLife.Thing) -> bool: return thing.mains < 0 or not thing.on and thing.lit <= 0.41))
+	var tried: Array = []
+	for k in _objects.rollers.size():
+		var door: Dictionary = _objects.rollers[k]
+		if tried.size() >= 3 or door["generator"] in tried: # (that one is open by now)
+			continue
+		tried.append(door["generator"])
+		var before: Vector2 = door["center"] - door["across"] * 30.0
+		var behind: Vector2 = door["center"] + door["across"] * 30.0
+		_mouse.position = before
+		await _seconds(0.3)
+		var around := nav.way_length(before, behind, false)
+		_check("door %d: shut, nothing seen through, the way round is %.0f cells" % [k, around],
+			world.kind_at(door["cells"][0]) == WallKind.ROLLER and around > 8.0 and not nav.clear_line(before, behind))
+		await _hud_shot("door%d_shut" % k)
+		_objects.add_generator_progress(door["generator"], 1.0)
+		await _seconds(Rules.ROLLER_TIME * 0.5)
+		_check("door %d: half up, not to be passed yet: %.2f" % [k, door["rolled"]], door["rolled"] > 0.2 and door["rolled"] < 1.0 and world.kind_at(door["cells"][0]) == WallKind.ROLLER)
+		await _hud_shot("door%d_moving" % k)
+		await _seconds(Rules.ROLLER_TIME * 0.7)
+		_check("door %d: open, %.0f cells through it" % [k, nav.way_length(before, behind, false)],
+			world.kind_at(door["cells"][0]) == WallKind.EMPTY and nav.way_length(before, behind, false) < 5.0 and nav.clear_line(before, behind))
+		await _hud_shot("door%d_open" % k)
+		var own := life._shown.filter(func(thing: MapLife.Thing) -> bool: return thing.mains == door["generator"])
+		_check("its %d things in sight run" % own.size(), own.all(func(thing: MapLife.Thing) -> bool: return thing.on and (thing.kind != MapLife.Kind.LAMP or thing.lit > 0.9)))
+	_objects.dev_reset("generators")
+	await _frames(4)
+	_check("put back, they are shut again", _objects.rollers.all(func(door: Dictionary) -> bool:
+		return door["rolled"] == 0.0 and door["cells"].all(func(cell: Vector2i) -> bool: return world.kind_at(cell) == WallKind.ROLLER)))
+
+
 func _generator_works() -> void:
 	var counts := [0.0, 0.01, 0.3, 0.6, 0.8, 1.0].map(ObjectHighlights.pistons_pumping)
 	_check("more and more pistons %s" % [counts], counts == [0, 1, 2, 3, 4, 4])
@@ -3024,7 +3068,8 @@ func _indoor() -> void:
 				outdoors += 0 if world.is_indoor(cell) else 1
 				roofed += 1 if world.is_indoor(cell) else 0
 				grounds[board.ground_at(NavGrid.center_of(cell))] = true
-	_check("nearly everywhere indoors (%d cells of yard, %d not), steps on %s" % [outdoors, roofed, grounds.keys()], outdoors > 300 and outdoors < roofed / 4)
+	_check("nearly everywhere indoors (%d cells of yard, %d not), steps on %s" % [outdoors, roofed, grounds.keys()],
+		outdoors == 0 if MapGenerator.building == "warehouse" else outdoors > 300 and outdoors < roofed / 4)
 	await _life_checks(_game.get_node("MapLife"))
 	var nav := NavGrid.of(world)
 	var far: Array = []
@@ -5297,7 +5342,7 @@ func _edge() -> void:
 					break
 				rock = rock or solid and MapGenerator.is_inside(at)
 		_check("%s: sees %.1f cells into the cliff, and nothing behind it (%d)" % [spot[0], deepest, leaks],
-			deepest <= MapEdge.DEPTH + 0.5 and (deepest > 3.0 or spot[0] != "north") and leaks == 0)
+			deepest <= MapEdge.DEPTH + 0.5 and (deepest > 3.0 or spot[0] != "north" or MapGenerator.building == "warehouse") and leaks == 0) # (its outer wall hides what is behind)
 		await _hud_shot(spot[0], 0.0)
 	var camera: Camera2D = _mouse.get_node("Camera2D")
 	_check("the camera shows the cliff", camera.limit_left == -MapEdge.DEPTH * Rules.CELL_SIZE and camera.limit_bottom == (size.y + MapEdge.DEPTH) * Rules.CELL_SIZE)

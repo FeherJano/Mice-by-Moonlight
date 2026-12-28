@@ -1282,7 +1282,7 @@ def write(things, flat):
         else:
             ys, xs = np.where(solid)
             rects = [[float(xs.min() + 1 - image.width / 2), float(ys.min() + 1 - image.height / 2), float(xs.max() - xs.min() - 1), float(ys.max() - ys.min() - 1)]]
-            if solid[ys.min():ys.max() + 1, xs.min():xs.max() + 1].mean() < ROUND:                  # its shadow would be a square
+            if solid[ys.min():ys.max() + 1, xs.min():xs.max() + 1].mean() < ROUND and how != "box":                  # its shadow would be a square
                 rects = [[r[0] - image.width / 2, r[1] - image.height / 2, r[2], r[3]] for r in _coarse_rects(_hull(image))]
         table[name] = {"size": list(cells), "solid": rects}
         if how == "tall":
