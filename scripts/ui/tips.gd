@@ -32,7 +32,7 @@ const STYLES := {
 	"Suburb": "Streets with cars and lamps, furnished family houses, gardens, sheds and playgrounds.",
 	"Forest": "Oaks, pines, birches and willows, thickets, a log yard, camps of tents and cabins, and often a lake with a jetty.",
 	"Snowy village": "Log cabins, igloos, a snow fort and frozen ponds. It keeps snowing.",
-	"Farm": "A barn, a stable, ploughed fields of maize, machines and hay.",
+	"Farm": "Fields of wheat, maize and sunflowers to hide in, bales, machines, and by the muddy road a farmhouse with an upper floor, a barn and a stable.",
 	"Warehouse": "Long rows of racks full of boxes, a loading bay and store rooms. Containers in the yard.",
 	"Laboratory": "White rooms with benches, server racks, scanners and a hall of glowing tanks. A garden with pools.",
 	"School": "Classrooms, a library, a canteen, a big gym and a playground.",
@@ -41,6 +41,7 @@ const STYLES := {
 const MAPS := {
 	"Pine Hollow": "A dark forest. Always the same places: the hunter's house, a log shack with the basement under it, a row of cabins, a log yard, and a camp with tents by a lake with a jetty. Trails join them; open glades lie between the woods.",
 	"Sycamore Street": "A crossroads in the suburbs. Always the same places: family houses with gardens along the streets, some with an upper floor, one with the basement, a brick shack, and a park with a playground at the corner.",
+	"Harrow Farm": "A big farm. Always the same places: the big white farmhouse in the middle, its door to the south and holes in its upper floor; barns, a stable, pens and silos among the fields of wheat, maize and sunflowers all around. The shack with the basement stands in a corner.",
 	"Lumber Camp": "A small chase map in the forest: a shack, a hut, logs and fences to run around.",
 	"Back Yards": "A small chase map in the suburbs: fences, laundry and a log yard to run around.",
 	"Random": "A new map every time. Under \"Advanced settings\" you can set how it should be.",

@@ -167,11 +167,78 @@ const LOG_HOUSES := {
 		" pppppppp               ",
 		" pppppppp               "],
 		"door": Vector2(4, 21), "up": 0.0, "floors": {"h0": "wood_floor", "m0": "wood_floor", "x0": "wood_floor", "n0": "wood_floor", "p0": "deck"}},
+	# (The farmhouse, FarmTheme: boards painted white, a porch as wide as the house.)
+	"ranch": {"rows": [
+		"####ww#######++#######ww#####",
+		"#eeeeeeeeeeihhhhhhiuuuuuuuuu#",
+		"#eeeeeeeeeeihhhhhh+uuuuuuuuu#",
+		"#eeeeeeeeee+hhhhhh+uuuuuuuuu#",
+		"#eeeeeeeeee+hhhhhhiuuuuuuuuu#",
+		"#eeeeeeeeeeihhhh88iuuuuuuuuu#",
+		"#eeeeeeeeeeihhhh88iuuuu>>>>>#",
+		"#eeeeeeeeeeihhhh88iuuuu>>>>>#",
+		"#eeeeeeeeeeihhhh88ii++iiiiii#",
+		"#iiii++iiiiihhhh88ibbbbbbbbb#",
+		"#llllllllllihhhh88ibbbbbbbbb#",
+		"#llllllllllihhhhhhibbbbbbbbb#",
+		"#llllllllllihhhhhhibbbbbbbbb#",
+		"wllllllllll+hhhhhh+bbbbbbbbb#",
+		"wllllllllll+hhhhhh+bbbbbbbbb#",
+		"#llllllllllihhhhhhibbbbbbbbb#",
+		"#llllllllllihhhhhhibbbbbbbbbw",
+		"#llllllllllihhhhhhibbbbbbbbbw",
+		"#llllllllllihhhhhhibbbbbbbbb#",
+		"####ww#######++##############",
+		" rpppppppppppppppppppppppppr ",
+		" rpppppppppppppppppppppppppr ",
+		" rrrrppppppppppppppppppprrrr "],
+		"door": Vector2(14, 19), "up": 1.0, "paint": Color(0.93, 0.92, 0.86),
+		"floors": {"h0": "wood_floor", "l0": "wood_floor", "b0": "wood_floor", "e0": "vinyl", "u0": "wood_floor", "p0": "deck",
+			"h1": "wood_floor", "b1": "wood_floor", "c1": "wood_floor", "x1": "wood_floor"}},
+	# (The one in the middle of Harrow Farm: a parlour to sit round in, a study, a dining room.)
+	"homestead": {"rows": [
+		"#####ww###############++##################",
+		"#eeeeeeeeeeeeeeeeeihhhhhhhhiuuuuuuuuuuuuu#",
+		"#eeeeeeeeeeeeeeeee+hhhhhhhhiuuuuuuuuuuuuu#",
+		"#eeeeeeeeeeeeeeeee+hhhhhhhh+uuuuuuuuuuuuu#",
+		"#eeeeeeeeeeeeeeeeeihhhhhhhh+uuuuuuuuuuuuu#",
+		"#eeeeeeeeeeeeeeeeeihhhhhhhhiuuuuuuuuuuuuu#",
+		"#eeeeeeeeeeeeeeeeei88hhhhhhiuuuuuuuuuuuuu#",
+		"#eeeeeeeeeeeeeeeeei88hhhhhhiiiiii++iiiiii#",
+		"#eeeeeeeeeeeeeeeeei88hhhhhhiooooooooooooo#",
+		"#eeeeeeeeeeeeeeeeei88hhhhhhiooooooooooooo#",
+		"#eeeeeeeeeeeeeeeeei88hhhhhh+ooooooooooooow",
+		"#iiiiiii++iiiiiiiii88hhhhhh+ooooooooooooow",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiooooooooooooo#",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiooooooooooooo#",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiooooooooooooo#",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiiii++iiiiiiii#",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiddddddddddddd#",
+		"waaaaaaaaaaaaaaaaaihhhhhhhhiddddddddddddd#",
+		"waaaaaaaaaaaaaaaaa+hhhhhhhhiddddddddddddd#",
+		"#aaaaaaaaaaaaaaaaa+hhhhhhhh+dddddddddddddw",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhh+dddddddddddddw",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiddddddddddddd#",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiddddddddddddd#",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiddddddddddddd#",
+		"#aaaaaaaaaaaaaaaaaihhhhhhhhiddddddddddddd#",
+		"######################++##################",
+		" rppppppppppppppppppppppppppppppppppppppr ",
+		" rppppppppppppppppppppppppppppppppppppppr ",
+		" rrrrpppppppppppppppppppppppppppppppprrrr "],
+		"door": Vector2(23, 25), "up": 1.0, "paint": Color(0.93, 0.92, 0.86),
+		"floors": {"h0": "wood_floor", "a0": "parquet", "o0": "wood_floor", "d0": "parquet", "e0": "vinyl", "u0": "wood_floor", "p0": "deck",
+			"h1": "wood_floor", "f1": "wood_floor", "j1": "parquet", "s1": "wood_floor", "z1": "wood_floor"}},
 }
+## Houses whose upper floor is always broken through -> at least so many holes.
+const OLD_FLOORS := {"ranch": 1, "homestead": 3}
+const SECOND_HOLE := 0.35 ## How often there is one more.
+const BROKEN_OUT := 0.5 ## How often a walled up window of an upper floor is a gap in the wall instead.
 const SHACK_BASEMENT := 0.6 ## Chance that the basement is under the shack; else under the map's main building.
 const WEATHERED := Color(0.52, 0.47, 0.42)
-## The floors above, over the same walls: the stairs come up where they left. O: a hole in the
-## floor, over the hall; G: a window of glass.
+## The floors above, over the same walls: the stairs come up where they left. G: a window of glass, v: one
+## to vault that is always there; a doorway (+) in an outer wall is broken out: one steps through it and falls.
+## (Holes in the floor: _with_holes().)
 const UPPER := {
 	"family": [
 		"####ww#############ww#####",
@@ -189,9 +256,9 @@ const UPPER := {
 		"#ccccccccc+hhhhhibbbbbbbbw",
 		"#ccccccccc+hhhhh+bbbbbbbbw",
 		"#cccccccccihhhhh+bbbbbbbb#",
-		"#cccccccccihOOOhibbbbbbbb#",
-		"#cccccccccihOOOhibbbbbbbb#",
-		"#cccccccccihOOOhibbbbbbbb#",
+		"#cccccccccihhhhhibbbbbbbb#",
+		"#cccccccccihhhhhibbbbbbbb#",
+		"#cccccccccihhhhhibbbbbbbb#",
 		"#cccccccccihhhhhibbbbbbbb#",
 		"####ww######GG############"],
 	"garage": [
@@ -209,9 +276,9 @@ const UPPER := {
 		"#ccccccccccci88hhhibbbbbbbbbbw",
 		"#cccccccccccihhhhhibbbbbbbbbbw",
 		"#ccccccccccc+hhhhh+bbbbbbbbbb#",
-		"#ccccccccccc+hOOOh+bbbbbbbbbb#",
-		"#cccccccccccihOOOhibbbbbbbbbb#",
-		"#cccccccccccihOOOhibbbbbbbbbb#",
+		"#ccccccccccc+hhhhh+bbbbbbbbbb#",
+		"#cccccccccccihhhhhibbbbbbbbbb#",
+		"#cccccccccccihhhhhibbbbbbbbbb#",
 		"#cccccccccccihhhhhibbbbbbbbbb#",
 		"####ww########GG######ww######"],
 	"gallery": [
@@ -227,12 +294,60 @@ const UPPER := {
 		"#ccccccccc+hhhh+bbbbbbbbb#",
 		"#cccccccccihhhh+bbbbbbbbb#",
 		"#cccccccccihhhhibbbbbbbbb#",
-		"#cccccccccihOOhibbbbbbbbb#",
-		"#cccccccccihOOhibbbbbbbbb#",
-		"#cccccccccihOOhibbbbbbbbb#",
+		"#cccccccccihhhhibbbbbbbbb#",
+		"#cccccccccihhhhibbbbbbbbb#",
+		"#cccccccccihhhhibbbbbbbbb#",
 		"#cccccccccihhhhibbbbbbbbb#",
 		"#cccccccccihhhhibbbbbbbbb#",
 		"####ww######GG#####ww#####"],
+	"ranch": [
+		"####ww################ww#####",
+		"#bbbbbbbbbbihhhhhhixxxxxxxxx#",
+		"#bbbbbbbbbb+hhhhhh+xxxxxxxxx#",
+		"#bbbbbbbbbb+hhhhhh+xxxxxxxxx#",
+		"#bbbbbbbbbbihhhhhhixxxxxxxxx#",
+		"#bbbbbbbbbbihhhh88ixxxxxxxxx#",
+		"#bbbbbbbbbbihhhh88ixxxxxxxxx#",
+		"#bbbbbbbbbbihhhh88ixxxxxxxxx#",
+		"#bbbbbbbbbbihhhh88iiii++iiii#",
+		"#iiii++iiiiihhhh88iccccccccc#",
+		"#ccccccccccihhhh88iccccccccc#",
+		"#ccccccccccihhhhhhiccccccccc#",
+		"#cccccccccc+hhhhhh+ccccccccc#",
+		"#cccccccccc+hhhhhh+ccccccccc#",
+		"#ccccccccccihhhhhhiccccccccc#",
+		"#ccccccccccihhhhhhiccccccccc#",
+		"#ccccccccccihhhhhhiccccccccc#",
+		"#ccccccccccihhhhhhiccccccccc#",
+		"#ccccccccccihhhhhhiccccccccc#",
+		"####ww#######GG#######ww#####"],
+	"homestead": [
+		"##########################################",
+		"#fffffffffffffffffihhhhhhhhisssssssssssss#",
+		"#fffffffffffffffff+hhhhhhhhisssssssssssss#",
+		"#fffffffffffffffff+hhhhhhhh+sssssssssssss#",
+		"vfffffffffffffffffihhhhhhhh+sssssssssssss#",
+		"vfffffffffffffffffihhhhhhhhisssssssssssss#",
+		"#fffffffffffffffffi88hhhhhhisssssssssssss#",
+		"#fffffffffffffffffi88hhhhhhisssssssssssss+",
+		"#fffffffffffffffffi88hhhhhhisssssssssssss+",
+		"#fffffffffffffffffi88hhhhhhisssssssssssss#",
+		"#fffffffffffffffffi88hhhhhhisssssssssssss#",
+		"#iiiii++iiiiiiiiiii88hhhhhhisssssssssssss#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhhisssssssssssss#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhhiiiiii++iiiiii#",
+		"#jjjjjjjjjjjjjjjjj+hhhhhhhhizzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjj+hhhhhhhhizzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhh+zzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhh+zzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhhizzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhhizzzzzzzzzzzzzv",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhhizzzzzzzzzzzzzv",
+		"#jjjjjjjjjjjjjjjjj+hhhhhhhh+zzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjj+hhhhhhhh+zzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhhizzzzzzzzzzzzz#",
+		"#jjjjjjjjjjjjjjjjjihhhhhhhhizzzzzzzzzzzzz#",
+		"#########++###########GG##################"],
 }
 ## Letter -> [room, the pictures its floor may have].
 const ROOMS := {
@@ -240,7 +355,8 @@ const ROOMS := {
 	"h": ["hall", ["hall_tiles", "wood_floor"]], "k": ["kitchen", ["checker", "vinyl", "linoleum"]], "e": ["kitchen diner", ["checker", "hall_tiles", "linoleum"]],
 	"d": ["dining room", ["parquet", "wood_floor"]], "l": ["living room", ["wood_floor", "parquet"]], "b": ["bedroom", ["bedroom_carpet", "wood_floor", "carpet"]],
 	"c": ["kids' room", ["kids_carpet", "wood_floor"]], "t": ["bathroom", ["bathroom"]], "u": ["laundry", ["bathroom", "vinyl"]], "g": ["garage", ["concrete"]],
-	"p": ["terrace", ["terrace", "deck"]],
+	"p": ["terrace", ["terrace", "deck"]], "a": ["parlour", ["parquet"]], "o": ["study", ["wood_floor", "parquet"]],
+	"f": ["bedroom", ["wood_floor"]], "j": ["billiard room", ["parquet"]], "s": ["studio", ["wood_floor"]], "z": ["playroom", ["wood_floor"]],
 }
 const STEPS := {"8": Vector2.UP, "6": Vector2.RIGHT, "4": Vector2.LEFT, "2": Vector2.DOWN, ">": Vector2.RIGHT}
 const GARAGE := [
@@ -1641,7 +1757,7 @@ func _draw_plan(c: MapCanvas, frame: Frame, rows: Array, outer := true) -> Dicti
 					rails.append(cell)
 				"G":
 					c.set_kind(cell, WallKind.GLASS)
-				"w":
+				"w", "v":
 					c.set_kind(cell, WallKind.WINDOW)
 					doors.append(cell)
 				"q":
@@ -1688,10 +1804,13 @@ func _with_few_vaults(c: MapCanvas, rows: Array, outer: bool) -> Array:
 		kept.append(windows[0])
 	var made := rows.duplicate()
 	var solid := "W" if "W" in rows[0] else "#"
-	for window: Array in windows:
-		if window not in kept:
-			for cell: Vector2i in window:
-				made[cell.y] = (made[cell.y] as String).substr(0, cell.x) + solid + (made[cell.y] as String).substr(cell.x + 1)
+	var walled := windows.filter(func(window: Array) -> bool: return window not in kept)
+	var dice := RandomNumberGenerator.new() # (see _with_holes())
+	dice.seed = hash([c.rng.state, rows])
+	var out: Array = walled[dice.randi() % walled.size()] if not outer and not walled.is_empty() and dice.randf() < BROKEN_OUT else []
+	for window: Array in walled:
+		for cell: Vector2i in window:
+			made[cell.y] = (made[cell.y] as String).substr(0, cell.x) + ("+" if window == out else solid) + (made[cell.y] as String).substr(cell.x + 1)
 	return made
 
 
@@ -1752,7 +1871,7 @@ func _house_at(c: MapCanvas, frame: Frame, kind: String) -> Dictionary:
 	var plan := _draw_plan(c, frame, house["rows"])
 	var walls: int = (house["rows"] as Array).filter(func(row: String) -> bool: return "#" in row or "W" in row).size()
 	var building := frame.rect(Rect2i(Vector2i.ZERO, Vector2i(frame.size.x, walls)))
-	var own := {"paint": c.pick(PAINTS), "sofa": c.pick(SOFAS), "fire": c.chance(0.45), "beds": 0, "building": building, "floors": house.get("floors", {}).duplicate(), "kind": kind}
+	var own := {"paint": house.get("paint", c.pick(PAINTS)), "sofa": c.pick(SOFAS), "fire": c.chance(0.45), "beds": 0, "building": building, "floors": house.get("floors", {}).duplicate(), "kind": kind}
 	_houses += 1
 	MapGenerator.coats.append([building, own["paint"]])
 	for letter: String in plan["rooms"]:
@@ -1772,11 +1891,11 @@ func _house_at(c: MapCanvas, frame: Frame, kind: String) -> Dictionary:
 		var along := frame.way(STEPS[key])
 		var goes := "upper" if key != ">" else ""
 		if key == ">":
-			goes = "basement" if not _basement_done else "cellar" if not _cellar_done and kind != "forester" and c.chance(0.8) else "" # (the forester's end at the outer wall)
+			goes = "basement" if not _basement_done else "cellar" if not _cellar_done and kind not in LOG_HOUSES and c.chance(0.8) else "" # (theirs end at the outer wall)
 		elif not c.chance(house["up"]):
 			goes = ""
 		if goes == "":
-			plan["rooms"][{"gallery": "l", "forester": "m"}.get(kind, "h")].append_array(cells)
+			plan["rooms"][{"gallery": "l", "forester": "m", "ranch": "u"}.get(kind, "h")].append_array(cells)
 			for cell: Vector2i in cells:
 				c.mark_indoor(Rect2i(cell, Vector2i.ONE))
 			continue
@@ -1790,15 +1909,19 @@ func _house_at(c: MapCanvas, frame: Frame, kind: String) -> Dictionary:
 				c.mark_indoor(Rect2i(cell, Vector2i.ONE))
 		match goes:
 			"upper":
-				var hole := c.chance(0.45)
-				if hole: # (nothing under it)
-					for y in UPPER[kind].size():
-						for x in (UPPER[kind][y] as String).length():
-							if UPPER[kind][y][x] == "O":
-								c.kept_clear[frame.cell(Vector2i(x, y))] = true
-								under_hole.append(frame.cell(Vector2i(x, y)))
+				var broken := c.chance(0.45) or kind in OLD_FLOORS
+				var above: Array = _with_holes(c, house, UPPER[kind], frame, OLD_FLOORS.get(kind, 1)) if broken else UPPER[kind]
+				for y in above.size():
+					for x in (above[y] as String).length():
+						if above[y][x] == "O": # (nothing under it)
+							c.kept_clear[frame.cell(Vector2i(x, y))] = true
+							under_hole.append(frame.cell(Vector2i(x, y)))
+						elif above[y][x] in ["+", "v"] and (x == 0 or y == 0 or x == (above[y] as String).length() - 1 or y == above.size() - 1): # (where one lands)
+							var out := Vector2i(signi(x) - 1 + (1 if x == (above[y] as String).length() - 1 else 0), signi(y) - 1 + (1 if y == above.size() - 1 else 0))
+							for far in [1, 2]:
+								c.kept_clear[frame.cell(Vector2i(x, y) + out * far)] = true
 				c.request_level("upper", building, shape)
-				_requests[c.level_requests[-1]["stairs"]] = {"kind": kind, "frame": Frame.new(frame.origin, frame.size, frame.turns, frame.mirror), "own": own, "hole": hole,
+				_requests[c.level_requests[-1]["stairs"]] = {"kind": kind, "frame": Frame.new(frame.origin, frame.size, frame.turns, frame.mirror), "own": own, "rows": above,
 					"generator": _wants_generator(c, 0.4)}
 			"basement":
 				_basement_done = true
@@ -1818,16 +1941,45 @@ func _house_at(c: MapCanvas, frame: Frame, kind: String) -> Dictionary:
 	return own
 
 
-## The broken edge of the hole `cells` in an upper floor, or what lies on the ground under it.
+## The plan `rows` of an upper floor with holes ("O") broken through it, at least `least`, each in
+## another room: there is floor all round them, away from doors and stairs, and a room below, not a wall. (Nor the parlour: its middle is full;
+## nor the front door: everybody would look for the hole there.)
+func _with_holes(c: MapCanvas, house: Dictionary, rows: Array, frame: Frame, least: int) -> Array:
+	var below: Array = house["rows"]
+	var dice := RandomNumberGenerator.new() # (its own: the rest of a fixed place stays as it was)
+	dice.seed = hash([c.rng.state, frame.origin])
+	var wanted := least + (1 if dice.randf() < SECOND_HOLE else 0)
+	var made := rows.duplicate()
+	var places: Array = [] # [cells, its room's letter]
+	for size: Vector2i in [Vector2i(3, 3), Vector2i(2, 3), Vector2i(3, 2)]:
+		for y in range(2, rows.size() - size.y - 1):
+			for x in range(2, (rows[y] as String).length() - size.x - 1):
+				var hole := Rect2i(x, y, size.x, size.y)
+				var room: String = rows[y][x]
+				if ROOMS.has(room) and (Vector2(hole.position) + Vector2(hole.size) / 2.0).distance_to(house["door"]) > 7.0 and MapPieces.rect_cells(hole.grow(1)).all(func(cell: Vector2i) -> bool: return rows[cell.y][cell.x] == room) \
+						and MapPieces.rect_cells(hole).all(func(cell: Vector2i) -> bool: return ROOMS.has(below[cell.y][cell.x]) and below[cell.y][cell.x] not in ["p", "a", "d"]) \
+						and MapPieces.rect_cells(hole.grow(2)).all(func(cell: Vector2i) -> bool: return rows[cell.y][cell.x] != "+" and not STEPS.has(rows[cell.y][cell.x])):
+					places.append([hole, room])
+	while wanted > 0 and not places.is_empty():
+		var rooms := {}
+		for place: Array in places: # (every room alike, however big it is)
+			rooms[place[1]] = true
+		var room: String = rooms.keys()[dice.randi() % rooms.size()]
+		var here := places.filter(func(place: Array) -> bool: return place[1] == room)
+		var hole: Rect2i = here[dice.randi() % here.size()][0]
+		for cell in MapPieces.rect_cells(hole):
+			made[cell.y] = (made[cell.y] as String).substr(0, cell.x) + "O" + (made[cell.y] as String).substr(cell.x + 1)
+		places = places.filter(func(place: Array) -> bool: return place[1] != room and (place[0] as Rect2i).get_center().distance_to(hole.get_center()) > 8.0)
+		wanted -= 1
+	return made
+
+
+## The broken edges of the holes `cells` in an upper floor, or what lies on the ground under them.
 func _around_hole(c: MapCanvas, look: String, cells: Array) -> void:
-	if cells.is_empty():
-		return
-	var area := Rect2i(cells[0], Vector2i.ONE)
-	for cell: Vector2i in cells:
-		area = area.merge(Rect2i(cell, Vector2i.ONE))
-	var lying := area.size.x > area.size.y
-	var size := Vector2i(area.size.y, area.size.x) if lying else area.size
-	MapGenerator.add_thing(c, "%s_%dx%d" % [look, size.x, size.y], (Vector2(area.position) + Vector2(area.size) / 2.0) * Rules.CELL_SIZE, PI / 2.0 if lying else 0.0)
+	for area in _parts(cells):
+		var lying := area.size.x > area.size.y
+		var size := Vector2i(area.size.y, area.size.x) if lying else area.size
+		MapGenerator.add_thing(c, "%s_%dx%d" % [look, size.x, size.y], (Vector2(area.position) + Vector2(area.size) / 2.0) * Rules.CELL_SIZE, PI / 2.0 if lying else 0.0)
 
 
 func _wants_generator(c: MapCanvas, chance: float) -> bool:
@@ -2323,20 +2475,16 @@ func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector
 	c.fill(building, WallKind.EMPTY)
 	if request["kind"] == "upper":
 		var ground: Frame = known["frame"]
-		var rows: Array = UPPER[known["kind"]]
+		var rows: Array = known["rows"]
 		var frame := Frame.new(building.position, Vector2i(rows[0].length(), rows.size()), ground.turns, ground.mirror)
 		var plan := _draw_plan(c, frame, rows, false)
 		c.mark_indoor(building.grow(-1))
 		MapGenerator.coats.append([building, own["paint"]])
-		if known["hole"]:
-			for cell: Vector2i in plan["rooms"]["O"]:
-				c.set_kind(cell, WallKind.AIR)
-				c.kept_clear[cell] = true
-				for step in MapCanvas.DIRECTIONS + MapCanvas.DIAGONALS:
-					c.kept_clear[cell + step] = true
-		else:
-			plan["rooms"]["h"].append_array(plan["rooms"]["O"])
-			plan["rooms"].erase("O")
+		for cell: Vector2i in plan["rooms"].get("O", []):
+			c.set_kind(cell, WallKind.AIR)
+			c.kept_clear[cell] = true
+			for step in MapCanvas.DIRECTIONS + MapCanvas.DIAGONALS:
+				c.kept_clear[cell + step] = true
 		var steps: Array = []
 		for key: String in plan["steps"]:
 			steps.append_array(plan["steps"][key])
@@ -2345,8 +2493,7 @@ func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector
 		var before := MapCanvas._bounds(MapCanvas.landing(shape, true))
 		_reserve(c, Rect2i(before.position + offset, before.size).grow(1))
 		_floors_of(c, plan["rooms"], own, 1)
-		if known["hole"]:
-			_around_hole(c, "hole_rim", plan["rooms"]["O"])
+		_around_hole(c, "hole_rim", plan["rooms"].get("O", []))
 		_keep_doors(c, plan["doors"])
 		_rooms_of(c, plan["rooms"], own, 1)
 	else:

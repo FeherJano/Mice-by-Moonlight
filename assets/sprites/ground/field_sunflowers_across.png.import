@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ub8ud8plhb5y"
-path="res://.godot/imported/brick_wall.png-0fea66c2b6088efca017bf17956a626e.ctex"
+uid="uid://b1n0bvb0lxx51"
+path="res://.godot/imported/field_sunflowers_across.png-f3b14a6510760c76f7f84dcf1da945ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/outdoor/farm/tiles/brick_wall.png"
-dest_files=["res://.godot/imported/brick_wall.png-0fea66c2b6088efca017bf17956a626e.ctex"]
+source_file="res://assets/sprites/ground/field_sunflowers_across.png"
+dest_files=["res://.godot/imported/field_sunflowers_across.png-f3b14a6510760c76f7f84dcf1da945ae.ctex"]
 
 [params]
 

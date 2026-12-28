@@ -12,7 +12,7 @@ extends RefCounted
 ## tiles with its own objects, through MapCanvas; then MapCanvas.finish() repairs
 ## vaults and makes sure every walkable area is reachable.
 
-enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND }
+enum MapType { SUBURB, TEST, CHASE, TUTORIAL, INDOOR, STYLE, NEIGHBORHOOD, WOODLAND, FARM }
 
 const THEME_SCRIPTS := {
 	MapType.SUBURB: preload("res://scripts/map/themes/suburb_theme.gd"),
@@ -23,6 +23,7 @@ const THEME_SCRIPTS := {
 	MapType.STYLE: preload("res://scripts/map/themes/style_theme.gd"),
 	MapType.NEIGHBORHOOD: preload("res://scripts/map/themes/neighborhood_theme.gd"),
 	MapType.WOODLAND: preload("res://scripts/map/themes/woodland_theme.gd"),
+	MapType.FARM: preload("res://scripts/map/themes/farm_theme.gd"),
 }
 const MAX_ATTEMPTS := 200
 

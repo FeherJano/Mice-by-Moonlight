@@ -1227,6 +1227,25 @@ def white_gaps():
     ms.PALETTE.update(kept)
 
 
+ROUND = 0.93  # A thing whose picture fills less of its box than this gets a shape of its own.
+
+
+def _hull(image):
+    """The picture without its notches: what lies between its solid pixels both across and down. (Nobody
+    is caught between two chairs, but a round thing is round.)"""
+    solid = np.array(image)[:, :, 3] > 200
+    across, down = np.zeros_like(solid), np.zeros_like(solid)
+    for y in np.where(solid.any(axis=1))[0]:
+        xs = np.where(solid[y])[0]
+        across[y, xs.min():xs.max() + 1] = True
+    for x in np.where(solid.any(axis=0))[0]:
+        ys = np.where(solid[:, x])[0]
+        down[ys.min():ys.max() + 1, x] = True
+    whole = np.zeros((*solid.shape, 4), dtype=np.uint8)
+    whole[across & down] = 255
+    return Image.fromarray(whole)
+
+
 def _coarse_rects(image):
     """The solid part of a picture as few rectangles: blocks of a few pixels that are at least half
     full. (What sees and walks past it has to try each of them.)"""
@@ -1263,6 +1282,8 @@ def write(things, flat):
         else:
             ys, xs = np.where(solid)
             rects = [[float(xs.min() + 1 - image.width / 2), float(ys.min() + 1 - image.height / 2), float(xs.max() - xs.min() - 1), float(ys.max() - ys.min() - 1)]]
+            if solid[ys.min():ys.max() + 1, xs.min():xs.max() + 1].mean() < ROUND:                  # its shadow would be a square
+                rects = [[r[0] - image.width / 2, r[1] - image.height / 2, r[2], r[3]] for r in _coarse_rects(_hull(image))]
         table[name] = {"size": list(cells), "solid": rects}
         if how == "tall":
             table[name]["tall"] = True

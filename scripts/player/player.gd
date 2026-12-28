@@ -798,6 +798,7 @@ func _apply_wall_friction(desired: Vector2, delta: float) -> Vector2:
 	var hit := KinematicCollision2D.new()
 	if desired.is_zero_approx() or not test_move(global_transform, desired * delta, hit):
 		_going_round = Vector2.ZERO
+		_turned_back = 0
 		return desired
 	var normal := hit.get_normal()
 	var push := -desired.dot(normal)
@@ -825,6 +826,7 @@ const LEDGE_PUSH := 0.4
 
 const LEDGE_STEPS: Array[float] = [2.0, 4.0, 5.5, Rules.LEDGE] ## Tried in this order.
 var _going_round := Vector2.ZERO # the way it is going round something (_round_ledge())
+var _turned_back := 0 # how often it has changed sides there
 
 ## Free `off` pixels to the `side`, and ahead of there (far enough to tell a flat wall
 ## from an edge, and not only the wall a window sill sticks out of)?
@@ -852,6 +854,19 @@ func _along_wall_round_ledge(desired: Vector2, delta: float) -> Vector2:
 	return Vector2.ZERO
 
 
+## Head-on against the corner where a wall ends: the velocity past it on one side, zero if both
+## sides are blocked (a flat wall).
+func _off_corner(desired: Vector2) -> Vector2:
+	var ways: Array[Vector2] = [desired.rotated(PI / 4.0), desired.rotated(-PI / 4.0)]
+	if ways[1].dot(_going_round) > ways[0].dot(_going_round): # (it stays on the side it has begun with)
+		ways.reverse()
+	for way in ways:
+		if not test_move(global_transform, way.normalized() * LEDGE_STEPS[2]):
+			_going_round = way.normalized()
+			return way * cos(PI / 4.0)
+	return Vector2.ZERO
+
+
 ## Going `desired` ran into something (its surface faces `normal`): the velocity to go
 ## round it with, if it is in the way by no more than Rules.LEDGE, else zero.
 func _round_ledge(desired: Vector2, normal: Vector2) -> Vector2:
@@ -860,6 +875,10 @@ func _round_ledge(desired: Vector2, normal: Vector2) -> Vector2:
 	if _going_round != Vector2.ZERO: # it stays on the side it has begun to go round
 		var kept := sides[0] if sides[0].dot(_going_round) > 0.0 else sides[1]
 		if not LEDGE_STEPS.any(func(off: float) -> bool: return _is_way_round(ahead, kept, off)):
+			_turned_back += 1
+			var past := _off_corner(desired) if _turned_back > 1 else Vector2.ZERO # (else it would turn back and back again, for ever)
+			if past != Vector2.ZERO:
+				return past
 			_going_round = Vector2.ZERO
 		else:
 			sides = [kept]

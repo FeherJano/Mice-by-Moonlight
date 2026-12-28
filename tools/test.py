@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LOGS = os.path.join(tempfile.gettempdir(), "topview_dbd_tests")
-MAPS = ["0", "1", "-1", "test"]
+MAPS = ["0", "1", "2", "-1", "test"]
 INDOOR = ["-20", "-21", "-22", "-23", "-24", "-25"]  # (MapLayouts.INDOOR)
 STYLED = ["-30", "-31", "-32", "-33", "-34", "-35"]  # (MapLayouts.STYLED)
 TIMEOUT = 400

@@ -43,6 +43,13 @@ const LAYOUTS := [
 		"rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"],
 		"walls": [],
 	},
+	{
+		"name": "Harrow Farm",
+		"theme": MapGenerator.MapType.FARM, "style": "farm", "random": true, "plan": 3, "farmhouse": "middle", "shack": "corner",
+		"rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"],
+		"ground": [Color(0.3, 0.29, 0.15), Color(0.29, 0.29, 0.155), Color(0.31, 0.29, 0.15)],
+		"walls": [],
+	},
 ]
 
 ## The shapes of the random maps (MapGenerator.random_layout()): only their rows and

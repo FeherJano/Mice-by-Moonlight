@@ -151,7 +151,8 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `maze_tiles.gd` | a nagy loopok és a shack alaprajzai (`MazeTiles`) |
 | `neighborhood_theme.gd` | kertváros (és Sycamore Street) utcákkal, házakkal, kertekkel |
 | `woodland_theme.gd` | erdő (és Pine Hollow): táborok, tó, erdészház, farakodó |
-| `style_theme.gd` | kültéri stílusok: havas falu, tábor, farm, vásár, roncstelep |
+| `farm_theme.gd` | farm (és Harrow Farm): parcellák, termés, tanya, pajta, istálló |
+| `style_theme.gd` | kültéri stílusok: havas falu, tábor, vásár, roncstelep |
 | `indoor_theme.gd` | beltéri pályák: raktár, garázs, labor, társasház, iskola, börtön, mind udvarral |
 | `test_theme.gd` | a Test map |
 | `tutorial_theme.gd` | a tutorial pályája |
@@ -217,7 +218,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `map_options_test.gd` | a véletlen pályák beállításai |
 | `map_preview.gd` | pályák képei és statisztikái (nem teszt) |
 | `menus_test.gd` | Controls oldal, szabálykönyv, kinézetek |
-| `outdoor_test.gd` | kertváros és erdő sok seeddel: rések, elérhetőség, generátorok, berendezés (`-- suburb\|forest MÉRET SEED ...`) |
+| `outdoor_test.gd` | kertváros, erdő és farm sok seeddel: rések, elérhetőség, generátorok, berendezés (`-- suburb\|forest\|farm MÉRET SEED ...`) |
 | `sight_test.gd` | látás faltípusonként, állva és guggolva, falhoz bújva, 3 magas macskával |
 | `soft_walls_test.gd` | áthatolható falak |
 | `stairs_room_test.gd` | 4 szabad cella minden lépcső mindkét vége előtt (--script tests/stairs_room_test.gd) |
@@ -241,6 +242,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `licenses.gd` | a kiadás LICENSES.txt fájlja |
 | `suburb_sprites.py` | a kertváros tárgyai, bútorai, autói, lépcsői (a make_sprites.py is futtatja) |
 | `nature_sprites.py` | fák, bokrok, tábori tárgyak, víz, talaj, aljnövényzet (a make_sprites.py is futtatja) |
+| `farm_sprites.py` | a farm gépei, bálái, bútorai, falmintái, növényei, földjei |
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |

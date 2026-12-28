@@ -11,7 +11,7 @@ const LOOKS := {
 	"outdoor/forest": [0.42, 0.14, Color(0.7, 0.68, 0.66), Color(0.62, 0.62, 0.58)],
 	"outdoor/snow": [0.0, 0.0, Color.WHITE, Color.WHITE],
 	"outdoor/camp": [0.42, 0.22, Color(0.55, 0.54, 0.52), Color(0.52, 0.52, 0.5)],
-	"outdoor/farm": [0.08, 0.4, Color(0.55, 0.55, 0.5), Color(0.56, 0.52, 0.46)],
+	"outdoor/farm": [0.0, 0.3, Color.WHITE, Color(0.78, 0.72, 0.64)],
 	"outdoor/fair": [0.1, 0.4, Color(0.5, 0.5, 0.5), Color(0.54, 0.52, 0.48)],
 	"outdoor/junkyard": [0.05, 0.6, Color(0.44, 0.44, 0.46), Color(0.46, 0.45, 0.46)],
 }

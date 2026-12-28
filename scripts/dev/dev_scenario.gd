@@ -2309,17 +2309,23 @@ func _opens_and_hides() -> void:
 	var far := -1.0
 	for one: Dictionary in _objects.chests:
 		var away: float = _objects.generators.map(func(gen: Dictionary) -> float: return gen["center"].distance_to(one["center"])).min()
-		if away > far:
+		if away > far and MapGenerator.level_at(NavGrid.cell_of(one["center"]))["level"] == 0: # (upstairs and below, far on the map is not far)
 			far = away
 			chest = one
 	_mouse.position = MatchObjects.front_spot(chest)
+	_cat.position = _far_corner(_mouse.position)
 	_give(Rules.Item.NONE)
 	var brain := _wake(_mouse, MouseBrain.Style.CHASER) # (the others may rather go to a generator, if one is near)
-	for k in 40:
+	for k in 60:
+		if k % 20 == 0 and k > 0 and not chest["opened"]: # (now and then one prefers a generator: another mind)
+			_put_to_sleep(_mouse)
+			_give(Rules.Item.NONE)
+			_mouse.position = MatchObjects.front_spot(chest)
+			brain = _wake(_mouse, MouseBrain.Style.CHASER)
 		await _seconds(0.5)
-		if _mouse.item != Rules.Item.NONE:
+		if _mouse.item != Rules.Item.NONE and chest["opened"]:
 			break
-	_check("opened a chest and took a %s (%s)" % [Rules.item_name(_mouse.item), brain.reason], chest["opened"]
+	_check("opened a chest and took a %s (%s, %.1f cells off, %s)" % [Rules.item_name(_mouse.item), brain.reason, _mouse.position.distance_to(MatchObjects.front_spot(chest)) / Rules.CELL_SIZE, chest["opened"]], chest["opened"]
 		and (_mouse.item != Rules.Item.NONE or brain._goal.get("kind", "") != "chest"))
 	var hurt := BotHabits.for_item(Rules.Item.MEDKIT).worth(brain)
 	_mouse.health = Rules.Health.INJURED
@@ -2327,16 +2333,20 @@ func _opens_and_hides() -> void:
 	_put_to_sleep(_mouse)
 	var locker: Dictionary = _objects.lockers[0]
 	_mouse.position = MatchObjects.front_spot(locker)
+	_cat.position = _far_corner(_mouse.position) # (the real one out of sight: it runs from the one it is told of below)
 	brain = _wake(_mouse)
-	for k in 90:
+	for k in 240: # (getting in takes 80 of them)
 		brain._cat = _cat
 		brain._cat_at = _mouse.position + Vector2(15, 0) * Rules.CELL_SIZE
 		brain._cat_time = brain._clock - 1.0
+		brain._threat_since = brain._clock # (else it rolls anew when the threat begins, and may run)
 		brain._hide_roll = 0.0
+		brain._hide_roll_until = INF
 		await _frames(1)
 		if _mouse.locker_index >= 0:
 			break
-	_check("into a locker while the cat does not see it", _mouse.locker_index >= 0)
+	_check("into a locker while the cat does not see it (%s, %s, threatened %s, chase %s, cat %.1f, near %d)" % [brain.reason, _mouse.action_name, brain._threatened(), _mouse.in_chase,
+		brain._cat_distance(), _objects.locker_near(_mouse.position)], _mouse.locker_index >= 0)
 	await _seconds(3.0)
 	_put_to_sleep(_mouse)
 
@@ -3053,6 +3063,8 @@ func _ambience() -> void:
 			break
 	_check("a bird lives here, under the sky", bird != null or MapGenerator.building != "")
 	if bird:
+		bird.at = bird.home # (it may have been scared off when the match began)
+		bird._do("", 0.0)
 		var markers: WorldMarkers = _game._markers
 		var board := get_tree().get_first_node_in_group(SoundBoard.GROUP) as SoundBoard
 		_game.set_fog(true)
@@ -3073,6 +3085,7 @@ func _ambience() -> void:
 		await _seconds(1.5)
 		_check("and is gone for a while", bird.is_away())
 		_check("which tells nobody anything", markers.noise_count() == 0 and markers.crow_count() == 0 and board._last_event == "")
+	await _hens_go_round(ambience)
 	for critter in ambience.critters:
 		critter._call = 0.0
 	ambience._sort_out()
@@ -3082,6 +3095,30 @@ func _ambience() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shot="):
 			await _picture_ambience(ambience, arg.trim_prefix("--shot="))
+
+
+## The mouse drives the hens about: they run from it, but never onto the coop or through a wall.
+func _hens_go_round(ambience: Ambience) -> void:
+	var hens := ambience.critters.filter(func(critter: Critter) -> bool: return critter.kind == Critter.Kind.HEN)
+	if hens.is_empty():
+		return
+	_game.control(_mouse.peer_id)
+	_mouse.position = hens[0].home + Vector2(120, 0)
+	await _seconds(1.0) # (they wake up when somebody is about, and come out from under the coop)
+	var on_things := 0
+	var moved := {}
+	for k in 12:
+		var hen: Critter = hens[k % 4]
+		var before := hen.at
+		_mouse.position = hen.at + Vector2.from_angle(k * TAU / 8.0) * 24.0
+		for i in 12:
+			await _seconds(0.05)
+			for one: Critter in hens.slice(0, 4):
+				on_things += int(ambience._is_solid(one.at))
+		if hen.at.distance_to(before) > 6.0:
+			moved[k % 4] = true
+	_check("hens never stand on things (%d)" % on_things, on_things == 0)
+	_check("but run from a mouse (%d of 4)" % moved.size(), moved.size() >= 3)
 
 
 func _characters_hidden(hidden: bool) -> void:

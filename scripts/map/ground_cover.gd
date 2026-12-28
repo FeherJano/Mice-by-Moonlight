@@ -5,11 +5,11 @@ extends RefCounted
 ## Only drawn; where each lies follows from the map, the same for everyone. They grow in drifts: a kind is
 ## thick in one place and rare in another. Those in SWAY bend when someone goes through (SoftWalls.material()).
 
-enum Kind { TUFT, TALL, LEAVES, STICKS, DAISIES, WILDFLOWERS, PEBBLES, MUSHROOMS, CLOVER, FERNS, DRY, BRANCH, DUST, DAMP, CRACK, RUBBLE }
+enum Kind { TUFT, TALL, LEAVES, STICKS, DAISIES, WILDFLOWERS, PEBBLES, MUSHROOMS, CLOVER, FERNS, DRY, BRANCH, DUST, DAMP, CRACK, RUBBLE, PRAIRIE, STRAW, SEEDS }
 const SIDE := 16
 const VARIANTS := 8
 const STEP := 2 ## Cells between two places something may lie.
-const SWAY := [Kind.TUFT, Kind.TALL, Kind.DAISIES, Kind.WILDFLOWERS, Kind.FERNS, Kind.DRY]
+const SWAY := [Kind.TUFT, Kind.TALL, Kind.DAISIES, Kind.WILDFLOWERS, Kind.FERNS, Kind.DRY, Kind.PRAIRIE, Kind.STRAW, Kind.SEEDS]
 ## Look -> [how full the ground is (0..1), tint, {kind: how often}]. "": the suburb.
 const LOOKS := {
 	"": [0.4, Color(0.62, 0.66, 0.6), {Kind.TUFT: 5.0, Kind.TALL: 1.6, Kind.DAISIES: 1.5, Kind.WILDFLOWERS: 0.8, Kind.CLOVER: 2.6, Kind.LEAVES: 1.4, Kind.PEBBLES: 0.8, Kind.STICKS: 0.5}],
@@ -17,7 +17,7 @@ const LOOKS := {
 		Kind.CLOVER: 1.4, Kind.WILDFLOWERS: 0.7}],
 	"outdoor/snow": [0.16, Color(0.8, 0.84, 0.9), {Kind.DRY: 3.0, Kind.STICKS: 1.2, Kind.BRANCH: 0.4, Kind.PEBBLES: 0.8}],
 	"outdoor/camp": [0.5, Color(0.62, 0.64, 0.58), {Kind.TUFT: 4.0, Kind.TALL: 1.5, Kind.LEAVES: 2.4, Kind.STICKS: 2.0, Kind.FERNS: 1.0, Kind.DAISIES: 1.0, Kind.PEBBLES: 1.0, Kind.MUSHROOMS: 0.5}],
-	"outdoor/farm": [0.36, Color(0.66, 0.64, 0.56), {Kind.TUFT: 3.0, Kind.DRY: 3.0, Kind.TALL: 1.5, Kind.WILDFLOWERS: 0.8, Kind.PEBBLES: 1.2, Kind.CLOVER: 1.0}],
+	"outdoor/farm": [1.5, Color(0.66, 0.64, 0.56), {Kind.PRAIRIE: 5.0, Kind.STRAW: 2.4, Kind.SEEDS: 2.0, Kind.TALL: 0.8, Kind.WILDFLOWERS: 0.5}], # (long grass everywhere)
 	"outdoor/fair": [0.3, Color(0.62, 0.62, 0.56), {Kind.TUFT: 4.0, Kind.DRY: 1.5, Kind.CLOVER: 1.5, Kind.PEBBLES: 1.2, Kind.LEAVES: 0.6}],
 	"outdoor/junkyard": [0.3, Color(0.56, 0.56, 0.52), {Kind.DRY: 4.0, Kind.TUFT: 1.0, Kind.PEBBLES: 2.4, Kind.STICKS: 0.8}],
 }

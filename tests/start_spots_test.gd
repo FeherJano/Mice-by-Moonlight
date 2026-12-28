@@ -12,7 +12,7 @@ func _init() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var sizes := {} # the largest group -> how often
-	for pair: Array in [[0, 1], [1, 1], [-1, 4], [-1, 5], [-21, 1], [-25, 1], [-30, 1], [-31, 1], [-32, 1], [-33, 1], [-34, 1]]:
+	for pair: Array in [[0, 1], [1, 1], [2, 1], [-1, 4], [-1, 5], [-21, 1], [-25, 1], [-30, 1], [-31, 1], [-32, 1], [-33, 1], [-34, 1]]:
 		var grid := MapGenerator.generate(pair[1], 0, pair[0])
 		var least := INF
 		var spread := 0.0

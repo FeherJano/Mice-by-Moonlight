@@ -48,6 +48,7 @@ ms.PALETTE.update({
     "wheat_stem": ((104, 82, 36), (150, 122, 58), (184, 156, 86)),
     "maize_leaf": ((38, 66, 28), (64, 102, 42), (108, 146, 64)),
     "maize_dry": ((108, 98, 48), (150, 138, 70), (188, 176, 104)),
+    "oxblood": ((58, 22, 20), (98, 38, 32), (142, 66, 52)),
     "sun_petal": ((168, 110, 14), (226, 168, 30), (252, 214, 84)),
     "sun_heart": ((44, 26, 16), (70, 44, 26), (102, 68, 40)),
     "sun_leaf": ((36, 62, 30), (58, 94, 44), (92, 132, 64)),
@@ -591,6 +592,226 @@ def longhorn(c, hw, hl):
         c.ellipse(side * 2.4, 0.6, 1.1, 1.1, "black", 10.0, False)
 
 
+def chesterfield(c, hw, hl):
+    """A sofa of buttoned leather: the arms as high as the back, rolled outwards."""
+    sub.rbox(c, -hw, -hl, hw, hl, 4, "oxblood", 5.0, True)
+    c.capsule([(-hw + 4, -hl + 4), (hw - 4, -hl + 4)], 4.4, "oxblood", 10.0)
+    for side in (-1, 1):
+        c.capsule([(side * (hw - 4), -hl + 4), (side * (hw - 4), hl - 4)], 4.2, "oxblood", 9.4)
+        c.ellipse(side * (hw - 4), hl - 3, 1.5, 1.5, "brass", 10.6, False)
+    count = max(int(hw * 2 - 18) // 22, 1)
+    wide = (hw * 2 - 18.0) / count
+    for k in range(count):
+        x = -hw + 9 + k * wide
+        sub.rbox(c, x + 0.7, -hl + 10, x + wide - 0.7, hl - 1.5, 2, "oxblood", 6.8, True)
+        for dx in (0.25, 0.75):                                                                    # the buttons of the back
+            c.ellipse(x + wide * dx, -hl + 5.4, 0.9, 0.9, "black", 11.0, False)
+
+
+def writing_desk(c, hw, hl):
+    """Of walnut with a top of green leather: papers, an open book, an inkpot, an oil lamp."""
+    sub.rbox(c, -hw, -hl, hw, hl, 1.5, "walnut", 8.0)
+    c.box(-hw + 4, -hl + 4, hw - 4, hl - 4, "quilt_green", 8.6)
+    for side in (-1, 1):
+        c.box(side * 5 - 4.6, -4, side * 5 + 4.6, 6, "linen", 9.4)
+        for y in (-1.5, 1, 3.5):
+            c.box(side * 5 - 3, y, side * 5 + 3, y + 0.7, "grey_board", 9.6)
+    c.box(-hw + 6, -2, -hw + 14, 7, "bone", 9.0)
+    c.capsule([(-hw + 8, 6), (-hw + 13, -1)], 0.6, "black", 9.8)
+    c.ellipse(-hw + 18, -hl + 7, 1.8, 1.8, "black", 11.0)
+    c.ellipse(hw - 9, -hl + 9, 4, 4, "brass", 11.0)
+    c.ellipse(hw - 9, -hl + 9, 2.4, 2.4, "wheat_ear", 14.0)
+
+
+def globe(c, hw, hl):
+    c.ellipse(0, 0, hw, hl, "walnut", 5.0, False)
+    c.ellipse(0, 0, hw - 1.6, hl - 1.6, "quilt_blue", 12.0)
+    c.ellipse(-1.6, -1, 2.4, 1.9, "quilt_green", 12.6)
+    c.ellipse(2, 2, 1.6, 1.3, "quilt_green", 12.4)
+    c.capsule([(-hw + 1, 0), (hw - 1, 0)], 0.5, "brass", 12.8)
+
+
+def four_poster(c, hw, hl):
+    """A great bed with carved posts, its curtains drawn back to the head."""
+    c.box(-hw + 2, -hl + 2, hw - 2, hl - 2, "walnut", 5.0)
+    sub.rbox(c, -hw + 4, -hl + 5, hw - 4, hl - 4, 3, "linen", 6.4, True)
+    sub.rbox(c, -hw + 4, -hl + 24, hw - 4, hl - 4, 2, "oxblood", 7.4, True)
+    c.box(-hw + 4, -hl + 24, hw - 4, -hl + 29, "bone", 7.9)
+    for y in range(int(-hl + 36), int(hl - 8), 9):
+        for x in range(int(-hw + 11), int(hw - 7), 10):
+            c.ellipse(x, y, 1.5, 1.5, "book_gold", 8.0, False)
+    for side in (-1, 1):
+        sub.rbox(c, side * 12 - 10, -hl + 8, side * 12 + 10, -hl + 19, 3, "linen", 8.4, True)
+        c.capsule([(side * (hw - 4), -hl + 5), (side * (hw - 4), -hl + 21)], 3.2, "oxblood", 11.0)
+        for y in (-hl + 3.4, hl - 3.4):
+            c.ellipse(side * (hw - 3.4), y, 3.2, 3.2, "walnut", 14.0)
+            c.ellipse(side * (hw - 3.4), y, 1.4, 1.4, "brass", 15.0, False)
+
+
+def folding_screen(c, hw, hl):
+    """Three painted leaves, set in a zigzag."""
+    points = [(-hw + 1, 3), (-hw / 3, -3), (hw / 3, 3), (hw - 1, -3)]
+    for k in range(3):
+        c.capsule([points[k], points[k + 1]], 2.6, "walnut", 11.0)
+        c.capsule([points[k], points[k + 1]], 1.2, ("quilt_green", "bone", "quilt_rose")[k], 11.8)
+
+
+def billiard_table(c, hw, hl):
+    sub.rbox(c, -hw, -hl, hw, hl, 4, "walnut", 9.0)
+    c.box(-hw + 5, -hl + 5, hw - 5, hl - 5, "farm_green", 9.8)
+    c.box(-hw + 7, -hl + 7, hw - 7, hl - 7, "quilt_green", 10.0)
+    for x in (-hw + 5, 0, hw - 5):
+        for y in (-hl + 5, hl - 5):
+            c.ellipse(x, y, 2.6, 2.6, "black", 10.4, False)
+    n = 0
+    for k in range(4):                                                                             # the balls, still in their triangle
+        for j in range(k + 1):
+            c.ellipse(16 + k * 3.6, (j - k / 2) * 4, 1.8, 1.8, ("farm_red", "farm_yellow", "farm_blue", "farm_orange", "black")[n % 5], 10.4)
+            n += 1
+    c.ellipse(-20, 3, 1.8, 1.8, "linen", 10.4)
+    c.capsule([(-hw + 12, 14), (-23, 4.6)], 0.8, "wood_light", 11.0)
+
+
+def cue_rack(c, hw, hl):
+    c.box(-hw, -hl, hw, hl - 4, "walnut", 11.0)
+    c.box(-hw + 1, -hl + 1, hw - 1, -hl + 3, "oak", 13.0)
+    for k in range(6):
+        x = -hw + 5 + k * (hw * 2 - 10) / 5
+        c.capsule([(x, -hl + 2), (x, hl - 3)], 1.0, "wood_light", 13.6)
+        c.ellipse(x, hl - 3, 1.5, 1.5, "oxblood", 14.0, False)
+
+
+def easel(paints):
+    def draw(c, hw, hl):
+        for side in (-1, 1):
+            c.capsule([(side * 3, -hl + 3), (side * (hw - 3), hl - 2)], 1.2, "oak", 4.0)
+        c.capsule([(0, -hl + 8), (0, -hl + 1)], 1.2, "oak", 5.0)
+        c.box(-hw + 2, -4, hw - 2, 5, "bone", 12.0)
+        for k, tone in enumerate(paints):                                                          # sky, hills, field
+            c.box(-hw + 3.4, -2.8 + k * 2.3, hw - 3.4, -0.5 + k * 2.3, tone, 12.4)
+        c.box(-hw + 1, 5, hw - 1, 7, "oak", 11.0)
+    return draw
+
+
+def paint_table(c, hw, hl):
+    sub.grained(c, -hw, -hl, hw, hl, "oak", "wood", 7.0, True, 4)
+    for k, tone in enumerate(("farm_red", "farm_yellow", "farm_blue", "farm_green", "linen")):
+        c.ellipse(-hw + 6 + k * 5.4, -2 + (k % 2) * 3.4, 2.2, 2.2, "zinc", 9.0)
+        c.ellipse(-hw + 6 + k * 5.4, -2 + (k % 2) * 3.4, 1.5, 1.5, tone, 9.6, False)
+    c.ellipse(hw - 9, 0, 6, 4.4, "wood_light", 8.4)                                                # the palette
+    for k, tone in enumerate(("farm_red", "sun_petal", "farm_blue", "linen")):
+        c.ellipse(hw - 13 + k * 2.8, -1.6 + (k % 2) * 2.6, 1.1, 1.1, tone, 9.0, False)
+
+
+def canvases(c, hw, hl):
+    """Finished pictures leaning on the wall, one before the other."""
+    for k, tone in enumerate(("quilt_blue", "quilt_rose", "book_gold")):
+        x = -hw + 1 + k * 7
+        c.box(x, -hl + k * 3.4, x + 15, -hl + 3 + k * 3.4, "oak", 9.0 + k)
+        c.box(x + 1, -hl + 1.4 + k * 3.4, x + 14, -hl + 3 + k * 3.4, tone, 9.4 + k)
+
+
+def telescope(c, hw, hl):
+    for angle in (0.5, 2.6, 4.7):
+        c.capsule([(0, 2), (math.cos(angle) * 11, 2 + math.sin(angle) * 11)], 1.2, "walnut", 4.0)
+    c.capsule([(3, 8), (-2, -8)], 3.0, "brass", 13.0)
+    c.capsule([(-2, -8), (-3.4, -12)], 4.0, "brass", 14.0)
+    c.ellipse(-3.6, -12.6, 2.6, 2.0, "quilt_blue", 15.0, False)
+    c.capsule([(3, 8), (4.4, 12)], 1.6, "black", 12.0)
+
+
+def rocking_horse(c, hw, hl):
+    for side in (-1, 1):
+        c.capsule([(side * 6, -hl + 3), (side * 6.6, 0), (side * 6, hl - 2)], 1.4, "farm_red", 3.0)
+    c.capsule([(0, -5), (0, 8)], 4.4, "whitewash", 8.0)
+    c.box(-4.6, -1, 4.6, 5, "farm_blue", 9.6)
+    c.capsule([(0, -6), (0, -11)], 2.8, "whitewash", 11.0)
+    c.capsule([(0, -5), (0, -9)], 1.0, "walnut", 13.0)
+    c.capsule([(-6, -7), (6, -7)], 0.9, "oak", 12.0)
+    c.capsule([(0, 9), (0, 13)], 1.4, "walnut", 8.0)
+
+
+def doll_house(c, hw, hl):
+    c.box(-hw + 1, -hl + 1, hw - 1, hl - 3, "whitewash", 8.0)
+    c.box(-hw, -hl, hw, -1, "farm_red", 12.0)
+    c.box(-hw, -1, hw, hl - 7, "terracotta", 10.0)
+    c.box(-hw, -1.6, hw, -0.4, "oxblood", 14.0)
+    c.box(4, -hl + 3, 8, -hl + 7, "brick", 15.0)
+    for x in (-8, 0, 8):
+        c.box(x - 2, hl - 6, x + 2, hl - 3.4, "quilt_blue", 9.0)
+
+
+def toy_railway():
+    """An oval of rails on a green rug, a little train on it: flat, one walks over it."""
+    image = rug_of((62, 84, 56), 7, 5)
+    w, h = image.size
+    middle, a, b = (w / 2, h / 2), w / 2 - 14, h / 2 - 13
+    for n in range(1100):
+        angle = n / 1100 * math.tau
+        for far in (-2, 2):
+            x, y = middle[0] + math.cos(angle) * (a + far), middle[1] + math.sin(angle) * (b + far)
+            image.putpixel((int(x), int(y)), (168, 172, 176, 255))
+        if n % 22 < 5:
+            for far in range(-4, 5):
+                image.putpixel((int(middle[0] + math.cos(angle) * (a + far)), int(middle[1] + math.sin(angle) * (b + far))), (96, 66, 42, 255))
+    for k, tone in enumerate(((150, 40, 32), (44, 84, 140), (206, 156, 50), (56, 110, 58))):
+        angle = -1.1 - k * 0.27
+        x, y = middle[0] + math.cos(angle) * a, middle[1] + math.sin(angle) * b
+        way = math.atan2(math.cos(angle) * b, -math.sin(angle) * a)
+        for u in range(-5, 6):
+            for v in range(-3, 4):
+                edge = abs(u) == 5 or abs(v) == 3
+                image.putpixel((int(x + u * math.cos(way) - v * math.sin(way)), int(y + u * math.sin(way) + v * math.cos(way))),
+                    (*(int(t * (0.55 if edge else 1.0)) for t in tone), 255))
+    for x, y, tone in ((40, 36, (190, 60, 48)), (62, 44, (210, 164, 58)), (56, 30, (70, 110, 170))):      # building blocks
+        for dy in range(7):
+            for dx in range(7):
+                image.putpixel((x + dx, y + dy), (*(int(t * (0.6 if dx in (0, 6) or dy in (0, 6) else 1.0)) for t in tone), 255))
+    return image
+
+
+def rug_of(tone, wide, high):
+    image = Image.new("RGBA", (wide * 16, high * 16))
+    for y in range(image.height):
+        for x in range(image.width):
+            edge = min(x, y, image.width - 1 - x, image.height - 1 - y)
+            light = 0.6 if edge < 2 else 1.25 if edge < 4 else 1.0
+            grain = int((_noise(x % 64, y % 64, 811, 64) - 0.5) * 16)
+            image.putpixel((x, y), (*(max(0, min(255, int(t * light) + grain)) for t in tone), 255))
+    return image
+
+
+def persian_rug(wide, high):
+    """Deep red, a border of blue between lines of gold, a medallion and flowers in the field."""
+    def make():
+        image = Image.new("RGBA", (wide * 16, high * 16))
+        w, h = image.size
+        red, blue, gold, cream = (112, 34, 32), (38, 46, 78), (170, 130, 66), (190, 172, 134)
+        for y in range(h):
+            for x in range(w):
+                edge = min(x - 3, w - 4 - x, y, h - 1 - y)
+                if edge < 0:
+                    if y % 2 == 0 and 0 < y < h - 1:
+                        image.putpixel((x, y), (*cream, 255))
+                    continue
+                dx, dy = abs(x + 0.5 - w / 2), abs(y + 0.5 - h / 2)
+                far = dx / (w * 0.26) + dy / (h * 0.34)
+                if edge < 2 or edge in (9, 10):
+                    tone = gold
+                elif edge < 9:
+                    tone = cream if (x + y) % 8 < 2 and edge in (4, 5, 6) else blue
+                elif far < 1:
+                    tone = gold if 0.88 < far or 0.5 < far < 0.58 else cream if far < 0.2 else blue if far < 0.5 else (138, 52, 42)
+                elif dx / (w / 2) + dy / (h / 2) > 1.42:
+                    tone = blue
+                else:
+                    tone = gold if int(dx) % 12 in (5, 6) and int(dy) % 12 in (5, 6) else cream if int(dx + 6) % 12 == 5 and int(dy + 6) % 12 == 5 else red
+                grain = int((_noise(x % 64, y % 64, 755, 64) - 0.5) * 14)
+                image.putpixel((x, y), tuple(max(0, min(255, v + grain)) for v in tone) + (255,))
+        return image
+    return make
+
+
 def rag_rug(wide, high):
     """Braided in rings of all colours."""
     def make():
@@ -631,8 +852,8 @@ def puddle(wide, high, seed):
                 n = int((_noise(x, y, 711 + seed, 128) - 0.5) * 8)
                 if far < 0.6:
                     sky = nat._clouds(x + 40, y * 2 + seed * 7, 712)
-                    tone = (112, 116, 112) if sky > 0.64 else (82, 84, 80) if sky > 0.55 else (60, 56, 48)
-                    image.putpixel((x, y), (*[v + n // 2 for v in tone], 235))
+                    tone = (96, 92, 80) if abs(sky - 0.56) < 0.012 and y % 5 < 2 else (50, 42, 33) if sky > 0.5 else (43, 35, 27)
+                    image.putpixel((x, y), (*[v + n // 2 for v in tone], 225))
                 elif far < 0.68:
                     image.putpixel((x, y), (38 + n, 29 + n, 21 + n, 235))
                 elif far < 0.86:
@@ -685,8 +906,14 @@ THINGS = {
     "iron_stove": ((2, 2), iron_stove, "low"), "pump_sink": ((2, 1), pump_sink, "low"), "sideboard": ((3, 1), sideboard, "tall"), "old_clock": ((1, 1), clock, "tall"),
     "rocking_chair": ((2, 2), rocking_chair, "low"), "sewing_machine": ((2, 1), sewing_machine, "low"), "gramophone": ((1, 1), gramophone, "low"),
     "farm_table": ((6, 4), farm_table, "low"), "bed_quilt": ((3, 4), quilt_bed, "low"), "washtub": ((2, 2), washtub, "low"), "longhorn": ((3, 1), longhorn, "low"),
+    "chesterfield": ((6, 2), chesterfield, "low"), "chesterfield_small": ((4, 2), chesterfield, "low"), "chesterfield_chair": ((2, 2), chesterfield, "low"),
+    "writing_desk": ((4, 2), writing_desk, "low"), "globe": ((1, 1), globe, "low"),
+    "four_poster": ((4, 5), four_poster, "low"), "folding_screen": ((4, 1), folding_screen, "tall"), "billiard_table": ((6, 4), billiard_table, "low"), "cue_rack": ((3, 1), cue_rack, "low"),
+    "easel_field": ((2, 2), easel(("quilt_blue", "quilt_green", "book_gold")), "low"), "easel_dusk": ((2, 2), easel(("farm_orange", "quilt_rose", "oxblood")), "low"),
+    "paint_table": ((3, 1), paint_table, "low"), "canvases": ((2, 1), canvases, "low"), "telescope": ((2, 2), telescope, "low"),
+    "rocking_horse": ((2, 2), rocking_horse, "low"), "doll_house": ((2, 2), doll_house, "low"),
 }
-FLAT = {"rug_rag": rag_rug(5, 4), "rug_rag_small": rag_rug(3, 2), "cowhide": cowhide, "puddle_1": puddle(3, 2, 1), "puddle_2": puddle(4, 3, 2), "puddle_3": puddle(2, 2, 3),
+FLAT = {"rug_rag": rag_rug(5, 4), "rug_rag_small": rag_rug(3, 2), "cowhide": cowhide, "rug_railway": toy_railway, "rug_persian": persian_rug(9, 7), "rug_persian_small": persian_rug(6, 5), "puddle_1": puddle(3, 2, 1), "puddle_2": puddle(4, 3, 2), "puddle_3": puddle(2, 2, 3),
         "ruts_1": ruts(1), "ruts_2": ruts(2)}
 
 
@@ -806,8 +1033,14 @@ def gaps_of(name, wood):
 
 def _low_bales(c, half):
     """One low layer of bales to jump over."""
+    south = ms.Canvas((c.w, c.h))
     for k in range(max(half * 2 // 16, 1)):
-        _bale(c, -half + 8 + k * 16, 0, 7.8, 7.4, 4.0, False, k + 30)
+        _bale(south, -half + 8 + k * 16, 0, 7.8, 7.4, 4.0, False, k + 30)
+    for y in range(c.h):                                       # (paint() knows no turns: turned here)
+        for x in range(c.w):
+            lx, ly = c._local(x, y)
+            sx, sy = int(lx + c.w / 2), int(ly + c.h / 2)
+            c.material[y][x], c.height[y, x] = south.material[sy][sx], south.height[sy, sx]
     for k in range(half):
         x, y = -half + 1 + _hash(k, 1, 751) * (half * 2 - 2), -7 + _hash(k, 2, 751) * 14
         c.capsule([(x, y), (x + 2, y + _hash(k, 3, 751) * 3 - 1.5)], 0.7, "wheat_ear", 5.6)
@@ -883,9 +1116,9 @@ def field(kind):
     for y in range(SIDE):
         for x in range(SIDE):
             image[y, x] = _soil(x, y, 780)
-    if kind == "wheat":                                                                             # sown thick: hardly any earth shows
-        _strands(image, 2300, 782, (172, 134, 58), 7, 0.5)
-        _strands(image, 900, 783, (208, 170, 84), 8, 0.7)
+    if kind == "wheat":                                                                             # darker than the rows that stand on it
+        _strands(image, 1500, 782, (118, 92, 46), 6, 0.5)
+        _strands(image, 260, 783, (156, 124, 62), 7, 0.7)
     elif kind == "stubble":
         for k in range(1500):
             x, y = _hash(k, 1, 784) * SIDE, (int(_hash(k, 2, 784) * 32) * 4 + _hash(k, 3, 784) * 1.5)
@@ -897,6 +1130,69 @@ def field(kind):
         _strands(image, 330, 786, tone, 6, 1.0)
         _strands(image, 120, 787, (150, 134, 74), 6, 1.4)
     return Image.fromarray(np.clip(image, 0, 255).astype(np.uint8))
+
+
+PLANT = 22
+
+
+def plants(kind):
+    """Four plants of a crop as one looks down on them, PLANT pixels each (SoftWalls draws the rows of them)."""
+    sheet = np.zeros((PLANT, PLANT * 4, 4), dtype=np.uint8)
+    for k in range(4):
+        cell = np.zeros((PLANT, PLANT, 4), dtype=np.uint8)
+        h = lambda n, m=0: _hash(k * 47 + n, m, 790 + len(kind))
+        mid = (PLANT - 1) / 2
+
+        def dot(x, y, tone):
+            if 1 <= x < PLANT - 1 and 1 <= y < PLANT - 1:
+                cell[int(y), int(x)] = (*[max(0, min(255, int(c))) for c in tone], 255)
+
+        def leaf(angle, long, wide, dark, light, bend=0.0):
+            for s in range(int(long * 2)):
+                t = s / (long * 2)
+                a = angle + bend * t
+                x, y = mid + math.cos(a) * long * t, mid + math.sin(a) * long * t
+                half = wide * math.sin(math.pi * min(t * 0.8 + 0.2, 1.0))
+                for w in np.arange(-half, half + 0.1, 0.5):
+                    tone = np.array(light if w < 0 else dark) * (0.72 + 0.4 * t)
+                    dot(x - math.sin(a) * w, y + math.cos(a) * w, tone)
+
+        if kind == "wheat":
+            for n in range(30): # ears leaning out of the clump
+                a, r = h(n) * math.tau, 1.5 + h(n, 1) * 7.0
+                x, y, light = mid + math.cos(a) * r, mid + math.sin(a) * r, 0.7 + h(n, 2) * 0.42
+                for s in range(5):
+                    tone = (150, 112, 48) if s == 0 else (226, 184, 92) if s % 2 else (198, 152, 66)
+                    dot(x + math.cos(a) * s * 0.8, y + math.sin(a) * s * 0.8 - s * 0.25, np.array(tone) * light)
+                    dot(x + math.cos(a) * s * 0.8 + 1, y + math.sin(a) * s * 0.8 - s * 0.25, np.array(tone) * light * 0.84)
+        elif kind == "maize":
+            for n in range(8):
+                leaf(n / 8 * math.tau + h(n) * 0.5, 8.0 + h(n, 1) * 2.4, 1.3, (52, 86, 34), (104, 142, 56), (h(n, 2) - 0.5) * 1.3)
+            for n in range(5):
+                a = n / 5 * math.tau + h(9)
+                for s in range(4):
+                    dot(mid + math.cos(a) * s, mid + math.sin(a) * s, (224, 194, 110) if s % 2 else (190, 150, 74))
+            leaf(h(11) * math.tau, 6.0, 1.2, (206, 156, 48), (240, 204, 92))
+        else: # sunflowers
+            for n in range(5):
+                leaf(n / 5 * math.tau + h(n), 9.4, 2.0, (44, 78, 34), (86, 124, 52))
+            cx, cy = mid + (h(20) - 0.5) * 2, mid + (h(21) - 0.5) * 2
+            for y in range(PLANT):
+                for x in range(PLANT):
+                    d, a = math.hypot(x - cx, y - cy), math.atan2(y - cy, x - cx)
+                    if d < 3.4:
+                        dot(x, y, np.array((96, 58, 30)) * (1.25 if (x + y) % 2 else 0.8) * (0.8 + d * 0.1))
+                    elif d < 5.8 + 1.3 * math.cos(a * 11 + k):
+                        dot(x, y, np.array((240, 186, 48)) * (1.06 if x + y < cx + cy else 0.86) * (0.82 + d * 0.03))
+        solid = cell[:, :, 3] > 0
+        near = np.zeros_like(solid)
+        near[1:] |= solid[:-1]
+        near[:-1] |= solid[1:]
+        near[:, 1:] |= solid[:, :-1]
+        near[:, :-1] |= solid[:, 1:]
+        cell[near & ~solid] = (26, 22, 14, 255)
+        sheet[:, k * PLANT:(k + 1) * PLANT] = cell
+    return Image.fromarray(sheet)
 
 
 def main(preview=None):
@@ -916,6 +1212,10 @@ def main(preview=None):
     for kind in ("wheat", "maize", "sunflowers", "stubble"):
         images["field " + kind] = image = field(kind)
         image.save(os.path.join(ms.OUT, "ground", "field_%s.png" % kind))
+        image.transpose(Image.Transpose.TRANSPOSE).save(os.path.join(ms.OUT, "ground", "field_%s_across.png" % kind))
+    for kind in ("wheat", "maize", "sunflowers"):
+        images["plants " + kind] = image = plants(kind)
+        image.save(os.path.join(ms.OUT, "fills", "plants_%s.png" % kind))
     if preview:
         os.makedirs(preview, exist_ok=True)
         sub._preview(images, os.path.join(preview, "farm.png"))

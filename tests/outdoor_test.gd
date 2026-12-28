@@ -2,7 +2,7 @@ extends SceneTree
 ## The random suburb (NeighborhoodTheme) and the forest (WoodlandTheme), in every size: streets and
 ## furnished houses; trees of many kinds, a camp, a forester's house; stairs and the basement, everything
 ## a match needs, all of it reachable, no gap too narrow; the flowers can be trampled down.
-## Run: godot --headless --path . --script tests/outdoor_test.gd [-- suburb|forest size seed ...]
+## Run: godot --headless --path . --script tests/outdoor_test.gd [-- suburb|forest|farm size seed ...]
 
 const GENERATORS_AT_MOST_BELOW := 2
 
@@ -12,7 +12,7 @@ var _failed := 0
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	_maze_tiles()
-	var maps: Array = [["suburb", 0, 1], ["suburb", 1, 3], ["suburb", 2, 5], ["forest", 0, 1], ["forest", 1, 2], ["forest", 1, 3], ["forest", 2, 4]]
+	var maps: Array = [["suburb", 0, 1], ["suburb", 1, 3], ["suburb", 2, 5], ["forest", 0, 1], ["forest", 1, 2], ["forest", 1, 3], ["forest", 2, 4], ["farm", 0, 1], ["farm", 1, 2], ["farm", 1, 3], ["farm", 2, 4]]
 	if args.size() >= 3:
 		maps = Array(args.slice(2)).map(func(text: String) -> Array: return [args[0], int(args[1]), int(text)])
 	for map: Array in maps:
@@ -44,6 +44,16 @@ func _map(style: String, size: int, map_seed: int) -> void:
 		_check("%s: furnished %s" % [name, things], ["counter", "bed", "street"].all(func(kind: String) -> bool: return things.has(kind)) \
 			and ["wardrobe", "sofa", "dining", "bathtub", "fireplace"].filter(func(kind: String) -> bool: return things.has(kind)).size() >= 3)
 		_check("%s: %d streets" % [name, MapGenerator.surfaces.size()], MapGenerator.surfaces.any(func(surface: Dictionary) -> bool: return surface["kind"] == "road"))
+	elif style == "farm":
+		var fields: Array = MapGenerator.floors.filter(func(floor_here: Dictionary) -> bool: return floor_here["kind"].begins_with("field_")).map(
+			func(floor_here: Dictionary) -> String: return floor_here["kind"])
+		var sown := 0
+		for i in grid.size():
+			sown += 1 if grid[i] & WallKind.KIND_MASK == WallKind.WHEAT else 0
+		_check("%s: made in %d ms, fields %s, %d cells of crops" % [name, took, fields, sown], fields.size() >= 4 and fields.any(func(kind: String) -> bool: return kind.begins_with("field_wheat"))
+			and sown > MapGenerator.ground_size.x * MapGenerator.ground_size.y * 0.025)
+		_check("%s: a farmyard %s" % [name, things], ["silo", "pump", "bed", "strawman", "tractor"].all(func(kind: String) -> bool: return things.has(kind)) and things.has("hay"))
+		_check("%s: a floor above the farmhouse" % name, MapGenerator.levels.any(func(level: Dictionary) -> bool: return level["level"] == 1))
 	else:
 		var trees: Array = things.keys().filter(func(kind: String) -> bool: return kind in ["oak", "maple", "willow", "pine", "birch", "dead"])
 		_check("%s: made in %d ms, trees %s" % [name, took, trees], trees.size() >= 3)
@@ -119,10 +129,12 @@ func _map(style: String, size: int, map_seed: int) -> void:
 	var labelled: Array = canvas._label_regions()
 	canvas._leave_corners(labelled[0], labelled[1]) # (behind a locker across a corner)
 	var regions := []
-	for region in labelled[1].size(): # (the air round an upper floor is one of its own)
-		var first: int = (labelled[0] as PackedInt32Array).find(region)
-		if first >= 0 and grid[first] & WallKind.KIND_MASK != WallKind.AIR:
-			regions.append(labelled[1][region])
+	var floors := {} # (the air round an upper floor is a region of its own, or joined to it where the wall is broken out)
+	for i in grid.size():
+		if labelled[0][i] >= 0 and grid[i] & WallKind.KIND_MASK != WallKind.AIR:
+			floors[labelled[0][i]] = true
+	for region: int in floors:
+		regions.append(labelled[1][region])
 	_check("%s: everything can be reached %s" % [name, regions], regions.size() == levels.size())
 
 
@@ -184,6 +196,21 @@ func _preset(layout: int) -> void:
 			if level["level"] < 0:
 				var floor_kind := MapGenerator.floor_at(level["area"].get_center())
 				_check("%s: %s in the %s" % [MapGenerator.layout_name, floor_kind, level["name"]], floor_kind == "cellar_floor")
+		if MapLayouts.LAYOUTS[layout].get("farmhouse", "") == "middle":
+			var size := MapGenerator.ground_size
+			var house: Array = MapGenerator.coats.filter(func(coat: Array) -> bool: return (coat[0] as Rect2i).grow(3).has_point(size / 2))
+			_check("%s: the farmhouse is in the middle" % MapGenerator.layout_name, not house.is_empty())
+			var porch: Array = MapGenerator.floors.filter(func(on: Dictionary) -> bool: return on["kind"] == "deck" and (on["rect"] as Rect2i).grow(30).has_point(size / 2))
+			_check("%s: its porch is on the south side" % MapGenerator.layout_name, not porch.is_empty() and porch.all(func(on: Dictionary) -> bool: return on["rect"].position.y > size.y / 2))
+			var holes := MapGenerator.flats.filter(func(thing: Dictionary) -> bool: return (thing["look"] as String).begins_with("hole_rim"))
+			_check("%s: %d holes in the upper floor" % [MapGenerator.layout_name, holes.size()], holes.size() >= 3)
+			var barns := MapGenerator.floors.filter(func(on: Dictionary) -> bool: return on["kind"] == "straw")
+			_check("%s: %d barns and stables, none by the house" % [MapGenerator.layout_name, barns.size()], barns.size() >= 4
+				and barns.all(func(on: Dictionary) -> bool: return not (on["rect"] as Rect2i).intersects(Rect2i(size / 2, Vector2i.ZERO).grow_individual(31, 22, 31, 22))))
+			var shack: Array = MapGenerator.floors.filter(func(on: Dictionary) -> bool: return on.has("shack"))
+			var at: Vector2i = shack[0]["rect"].get_center() if shack else size / 2
+			_check("%s: the shack is in a corner, over the basement" % MapGenerator.layout_name,
+				from == "shack" and mini(at.x, size.x - at.x) < 30 and mini(at.y, size.y - at.y) < 30)
 		var world := WorldMap.new()
 		root.add_child(world)
 		world.build(grid)

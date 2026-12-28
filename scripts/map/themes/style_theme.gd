@@ -29,14 +29,9 @@ const STYLES := {
 		"landmarks": {"cave": 1.0}, "open": {"campfire": 1.0, "": 1.5},
 		"parked": [Vector2i(3, 6)], "trees": 2.6,
 		"props": {Vector2i(2, 2): 2.0, Vector2i(3, 6): 1.0, Vector2i(2, 4): 1.5, Vector2i(4, 5): 1.0, "picnic": 1.5, "logs": 1.5}},
-	"farm": {"name": "Farm", "ground": [Color(0.22, 0.22, 0.14), Color(0.21, 0.22, 0.14), Color(0.23, 0.22, 0.145)],
-		"cliff": Color(0.38, 0.33, 0.27), "path": "mud", "house": "wood_floor", "main": "straw", "rooms": [16, 30],
-		"tiles": {"field": 3.0, "stable": 1.6, "hay": 2.0, "pumpkins": 1.0, "hens": 1.4, "parked": 1.2, "house": 0.8, "fence_l": 1.0, "fence_t": 1.0,
-			"fence_pen": 0.6, "trees": 1.2, "hedges": 0.5, "hill": 1.8},
-		"landmarks": {"stable": 1.0, "big_wheat_field": 1.0}, "open": {"hay": 1.0, "field": 1.0, "": 1.0},
-		"parked": [Vector2i(3, 6), Vector2i(5, 7), Vector2i(3, 4), Vector2i(3, 8)], "trees": 0.8,
-		"lanes": [Vector2i(3, 8), Vector2i(2, 3), Vector2i(3, 6)], "tall": Vector2i(4, 3),
-		"props": {Vector2i(2, 3): 2.5, Vector2i(2, 2): 1.0, Vector2i(3, 3): 0.8, Vector2i(3, 6): 1.0, Vector2i(3, 4): 0.8, "logs": 1.0}},
+	# (Built by map types of their own: FarmTheme, and WoodlandTheme at the end. The order is that of the layouts.)
+	"farm": {"name": "Farm", "theme": MapGenerator.MapType.FARM, "ground": [Color(0.3, 0.29, 0.15), Color(0.29, 0.29, 0.155), Color(0.31, 0.29, 0.15)],
+		"cliff": Color(0.38, 0.33, 0.27)},
 	"fair": {"name": "Fair", "ground": [Color(0.26, 0.22, 0.17), Color(0.25, 0.22, 0.18), Color(0.27, 0.22, 0.17)],
 		"cliff": Color(0.35, 0.31, 0.37), "path": "sawdust", "house": "deck", "main": "sawdust", "rooms": [16, 30],
 		"tiles": {"stalls": 4.0, "stage": 1.0, "carousel": 1.0, "fence_l": 0.8, "fence_t": 0.8, "fence_pen": 0.8, "house": 0.6,
@@ -53,7 +48,6 @@ const STYLES := {
 		"parked": [Vector2i(3, 6), Vector2i(3, 5), Vector2i(4, 10), Vector2i(3, 4)], "trees": 0.4,
 		"lanes": [Vector2i(3, 6), Vector2i(3, 5), Vector2i(3, 6), Vector2i(3, 4)], "tall": Vector2i(3, 5),
 		"props": {Vector2i(2, 2): 2.5, Vector2i(3, 3): 0.8, Vector2i(2, 3): 1.5, Vector2i(3, 4): 1.0, Vector2i(3, 5): 1.5, "dumpster": 1.0, "logs": 1.0}},
-	# (Built by a map type of its own: WoodlandTheme.)
 	"forest": {"name": "Forest", "theme": MapGenerator.MapType.WOODLAND, "ground": [Color(0.17, 0.2, 0.135), Color(0.165, 0.2, 0.14), Color(0.175, 0.2, 0.13)],
 		"cliff": Color(0.34, 0.35, 0.33)},
 }

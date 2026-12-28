@@ -724,7 +724,7 @@ def dirt():
 
 
 # What covers the ground here and there, 8 of each, 16 x 16 pixels (GroundCover.Kind, in this order).
-COVER = ("tuft", "tall", "leaves", "sticks", "daisies", "wildflowers", "pebbles", "mushrooms", "clover", "ferns", "dry", "branch", "dust", "damp", "crack", "rubble")
+COVER = ("tuft", "tall", "leaves", "sticks", "daisies", "wildflowers", "pebbles", "mushrooms", "clover", "ferns", "dry", "branch", "dust", "damp", "crack", "rubble", "prairie", "straw", "seeds")
 
 
 def cover():
@@ -744,6 +744,16 @@ def cover():
                 count, high = (7, 5) if kind != "tall" else (13, 10)
                 for n in range(count):
                     blade(3.5 + n * 9 / count + h(n) * 1.5, 13 - int(h(n, 1) * 3), int(high * (0.6 + 0.6 * h(n, 2))), (n / count - 0.5) * 1.5 + h(n, 3) * 0.4, [c * (0.8 + h(n, 4) * 0.4) for c in tone])
+            elif kind in ("prairie", "straw", "seeds"): # long grass, laid over by the wind
+                tone = {"prairie": (134, 138, 66), "straw": (186, 160, 88), "seeds": (156, 146, 74)}[kind]
+                for n in range(17 if kind != "seeds" else 12):
+                    x, high, lean = 1.0 + n * 12 / 17 + h(n) * 1.5, int(8 + h(n, 2) * 7), 0.5 + h(n, 3) * 0.7
+                    y = 15 - int(h(n, 1) * 4)
+                    blade(x, y, high, lean, [c * (0.74 + h(n, 4) * 0.46) for c in tone])
+                    if kind == "seeds" and n % 2:
+                        tip = x + lean * (high - 1) ** 2 / high * 0.5
+                        for s in range(3):
+                            dot(tip + s * 0.4, y - high + 1 - s, (206, 176, 112) if s % 2 else (168, 132, 78))
             elif kind == "leaves":
                 for n in range(3 + int(h(9) * 4)):
                     cx, cy, a = 2 + h(n) * 12, 2 + h(n, 1) * 12, h(n, 2) * math.pi

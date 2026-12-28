@@ -19,6 +19,7 @@ const TUFTS := {
 	WallKind.LAUNDRY: [12.0, 20.0, 2.5, 4.0, 7.0],
 	WallKind.CURTAIN: [7.0, 11.0, 2.0, 3.0, 8.0],
 }
+const PLANT_STEP := 11.0 ## Pixels from one plant of a crop to the next.
 ## The alpha of what bends when someone goes through (SoftSway draws it opaque).
 const BENDS := 0.98
 ## Bends what is drawn with the alpha BENDS around some places (set by SoftSway).
@@ -168,6 +169,10 @@ static func drawings(segment: Dictionary) -> Array:
 	var dir: Vector2 = segment["dir"]
 	var texture := SpriteBank.fill_of(segment)
 	var draws: Array = []
+	if kind == WallKind.WHEAT and not segment["cells"].is_empty():
+		var look := MapGenerator.wall_look(kind, segment["cells"][segment["cells"].size() / 2])
+		if look.begins_with("crop_"):
+			return _plants(segment, SpriteBank.texture("fills/%s.png" % look.replace("crop_", "plants_")))
 	for tuft: Array in tufts_of(segment):
 		var seed_ := hash(Vector2i(tuft[0].round()))
 		var tint := Color.WHITE.darkened(_chance(seed_, 9) * 0.12)
@@ -181,6 +186,28 @@ static func drawings(segment: Dictionary) -> Array:
 		edge.a = BENDS
 		draws.append([_tuft_polygon(tuft, dir, TUFTS[kind][4], 0.8, ragged, seed_), polygon,
 			MapWalls.uvs(segment, polygon), texture, tint, edge, (tuft[0] + tuft[1]) / 2.0])
+	return draws
+
+
+## A row of plants seen from above (the four pictures side by side in `sheet`, tools/farm_sprites.py), as drawings().
+static func _plants(segment: Dictionary, sheet: Texture2D) -> Array:
+	var side := float(sheet.get_height())
+	var dir: Vector2 = segment["dir"]
+	var from: Vector2 = segment["a"] - dir * 2.0
+	var length: float = segment["a"].distance_to(segment["b"]) + 4.0
+	var count := maxi(roundi(length / PLANT_STEP), 1)
+	var seed_ := hash(Vector2i(from.round()))
+	var draws: Array = []
+	for k in count + 1:
+		var off := Vector2(_chance(seed_, k * 3) - 0.5, _chance(seed_, k * 3 + 1) - 0.5) * 4.0
+		var middle := (from + dir * length * k / count + off).round()
+		var which := hash(Vector2i(seed_, k * 3 + 2)) & 3
+		var polygon := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			polygon.append(middle + (corner - Vector2(0.5, 0.5)) * side)
+			uvs.append(Vector2((which + corner.x) / 4.0, corner.y))
+		draws.append([polygon, polygon, uvs, sheet, Color(Color.WHITE.darkened(_chance(seed_, k + 90) * 0.14), BENDS), Color.TRANSPARENT, middle])
 	return draws
 
 

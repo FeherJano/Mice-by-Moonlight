@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://be8p2wtvg7mph"
-path="res://.godot/imported/brick_wall.png-c251b4b69bd1c9eb5b0c0e471247774b.ctex"
+uid="uid://cfxelmg27xuvy"
+path="res://.godot/imported/globe.png-d61c94aebf02868a84725be3baf2fbe1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/outdoor/farm/fills/brick_wall.png"
-dest_files=["res://.godot/imported/brick_wall.png-c251b4b69bd1c9eb5b0c0e471247774b.ctex"]
+source_file="res://assets/sprites/things/globe.png"
+dest_files=["res://.godot/imported/globe.png-d61c94aebf02868a84725be3baf2fbe1.ctex"]
 
 [params]
 

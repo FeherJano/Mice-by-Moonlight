@@ -85,9 +85,7 @@ func _styles() -> void:
 		building[MapGenerator.building] = true
 	_check("and the building one asks for %s" % [building.keys()], building.size() == MapGenerator.INDOOR_STYLES.size() and not building.has(""))
 	var names: Array = MatchSetup.layouts(MatchSetup.Mode.MATCH).map(func(choice: Array) -> String: return choice[0])
-	_check("no style is in the list of maps %s" % [names], not names.any(func(name: String) -> bool:
-		return StyleTheme.STYLES.values().any(func(style: Dictionary) -> bool: return style["name"] in name) \
-			or IndoorTheme.BUILDINGS.values().any(func(kind: Dictionary) -> bool: return kind["name"] in name)))
+	_check("the maps on offer are the random one and the presets %s" % [names], names.size() == 1 + MapLayouts.LAYOUTS.size())
 
 
 ## Every kind of building: a floor everywhere, nothing that grows but in the yard, enough to run around,

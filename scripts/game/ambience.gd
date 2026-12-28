@@ -91,6 +91,9 @@ var _crowns: Node2D # over the trees that stick out of the fog
 func _ready() -> void:
 	_sheet = SpriteBank.texture("ambient/critters.png")
 	critters = find(world)
+	for critter in critters:
+		if critter.kind == Critter.Kind.HEN:
+			critter.solid = _is_solid
 	var forest: AudioStreamOggVorbis = load("res://assets/sounds/%s.ogg" % ("amb_forest" if MapGenerator.building == "" else "amb_indoor"))
 	forest.loop = true
 	_forest.stream = forest
@@ -168,6 +171,11 @@ func _draw() -> void:
 func _draw_on(canvas: CanvasItem, layer: int) -> void:
 	for critter: Critter in _shown[layer]:
 		critter.draw(canvas, _sheet)
+
+
+## True if something with a body stands at `at` (pixels), for a critter on foot.
+func _is_solid(at: Vector2) -> bool:
+	return not world.has_room(at)
 
 
 ## What is on the screen, and a little more; upstairs the view is as if from the ground too.

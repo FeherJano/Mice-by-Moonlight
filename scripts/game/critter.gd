@@ -25,6 +25,7 @@ var home := Vector2.ZERO
 var way := Vector2.RIGHT ## Where the water, the wall or the end of the ants' road is.
 var piece := -1 ## The tree the owl sits in (index of WorldMap's pieces).
 var at := Vector2.ZERO
+var solid := Callable() ## (at) -> true if a thing stands there; those on foot go round it.
 var sound := "" ## What it has just begun to say; Ambience plays it and clears it.
 
 var _rng := RandomNumberGenerator.new()
@@ -254,11 +255,39 @@ func _crawler(delta: float) -> void:
 			_frame = int(_age * (16.0 if spider else 7.0)) % 2 if at != before else 0
 
 
+func _is_solid(where: Vector2) -> bool:
+	return solid.is_valid() and solid.call(where)
+
+
+## The nearest place to `where` that is free, in rings round it.
+func _free_near(where: Vector2) -> Vector2:
+	for ring in 16:
+		for k in 8 if ring > 0 else 1:
+			var there := where + Vector2.from_angle(k * TAU / 8.0) * ring * 5.0
+			if not _is_solid(there):
+				return there
+	return where
+
+
+## A step towards `_to`; along whatever stands in the way, or no further.
+func _walk(far: float) -> void:
+	var step_on := at.move_toward(_to, far) - at
+	for way_on: Vector2 in [step_on, Vector2(signf(step_on.x) * far, 0), Vector2(0, signf(step_on.y) * far)]:
+		if absf(way_on.x) + absf(way_on.y) > 0.01 and not _is_solid(at + way_on) and (at + way_on).distance_to(_to) < at.distance_to(_to):
+			at += way_on
+			return
+	_to = at
+
+
 ## Struts about, pecks, and runs from whom it sees.
 func _hen(delta: float) -> void:
 	_say("cluck", 6.0, 16.0)
+	if _is_solid(at): # (its place may be under the coop, or a pallet fell on it)
+		at = _free_near(at)
+		_to = at
 	var before := at
-	at = at.move_toward(_to, (55.0 if _doing == "run" else 9.0) * delta) if _to != Vector2.ZERO else at
+	if _to != Vector2.ZERO:
+		_walk((55.0 if _doing == "run" else 9.0) * delta)
 	if at != before:
 		_frame = int(_age * (14.0 if _doing == "run" else 6.0)) % 2 * 2
 	elif _next > 0.0:

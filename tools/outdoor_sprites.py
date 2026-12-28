@@ -341,7 +341,7 @@ STYLES = {
              "low rock": snow_drift, "log pile": _snowed(_of("logs"), 0.5), "water": ice, "wheat": reeds},
     "camp": {"brick wall": warm_logs, "log wall": warm_logs, "interior wall": boards, "furniture": picnic, "shed": tent,
              "rock": mossy, "low rock": mossy, "log pile": firewood, "bush": _of("leaf"), "hedge": _of("leaf_dark")},
-    "farm": {"brick wall": barn, "log wall": barn, "interior wall": boards, "wooden fence": rail_fence, "furniture": hay, "shed": tin,
+    "farm": {"log wall": barn, "interior wall": boards, "wooden fence": rail_fence, "furniture": hay, "shed": tin,
              "low rock": pumpkins, "log pile": trough, "rock": mossy, "wheat": corn, "water": muddy, "bush": _of("leaf")},
     "fair": {"brick wall": painted_planks, "log wall": painted_planks, "interior wall": cream_cloth, "wooden fence": fair_fence,
              "furniture": prizes, "shed": awning, "low rock": loudspeaker, "log pile": fair_bench, "rock": pedestal, "laundry": pennants},
