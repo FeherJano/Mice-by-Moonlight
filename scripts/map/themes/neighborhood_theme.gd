@@ -473,6 +473,13 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	var size := Vector2i(MapGenerator.width, MapGenerator.height)
 	var blocks: Array = [] # [area, sides that lie on a street (directions, the most important first)]
 	var streets := _streets(c, size, blocks)
+	for attempt in 12: # (other streets, if none of the shapes would suit these)
+		if cut_out(c, _spares_streets.bind(streets), attempt):
+			break
+		blocks.clear()
+		streets = _streets(c, size, blocks)
+	if not MapGenerator.outside.is_empty():
+		blocks = _blocks_left(blocks, streets)
 	for street: Array in streets:
 		if _is_bend(street):
 			MapGenerator.surfaces.append({"rect": street[0], "kind": "bend", "axis": street[2], "picture": _pavement})
@@ -560,6 +567,8 @@ func _fill_corners(c: MapCanvas, size: Vector2i) -> void:
 		_reserve(c, street)
 	for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 		var area := Rect2i((size - Vector2i.ONE * CORNER) * corner, Vector2i.ONE * CORNER).grow(-2)
+		if MapShape.share(area) < 0.7:
+			continue
 		var ideas := ["maze", "playground", "beds", "shed", "pavilion", "flowers", "yard"]
 		c.shuffle(ideas)
 		for idea: String in ideas:
@@ -742,6 +751,46 @@ func _streets(c: MapCanvas, size: Vector2i, blocks: Array) -> Array:
 		else:
 			street[1] = frame.way(Vector2(street[1])).abs()
 	return streets
+
+
+## True if a shape without `gone` (half tiles) leaves every street its full width, wherever it leaves it, and most
+## of its length; the bends stay.
+static func _spares_streets(gone: Dictionary, streets: Array) -> bool:
+	var is_gone := func(cell: Vector2i) -> bool: return gone.has(cell / HALF_TILE)
+	for street: Array in streets:
+		var rect: Rect2i = street[0]
+		if _is_bend(street):
+			if MapPieces.rect_cells(rect).any(is_gone):
+				return false
+			continue
+		var along: Vector2i = street[1]
+		var side := Vector2i(along.y, along.x)
+		var length := rect.size.x if along.x != 0 else rect.size.y
+		var open := 0
+		for k in length:
+			var first: Vector2i = rect.position + along * k
+			var lost: bool = is_gone.call(first)
+			for beside in range(1, STREET):
+				if is_gone.call(first + side * beside) != lost:
+					return false
+			open += 0 if lost else 1
+		if open < length * 0.6:
+			return false
+	return true
+
+
+## The blocks between the streets without what is outside the map: in parts, each with the streets it still lies on.
+static func _blocks_left(blocks: Array, streets: Array) -> Array:
+	var left: Array = []
+	for block: Array in blocks:
+		for part in MapShape.parts(block[0]):
+			var sides: Array = (block[1] as Array).filter(func(way: Vector2i) -> bool:
+				var before := Rect2i(part.position + way, part.size) # (its cells and those just outside it on that side)
+				return streets.any(func(street: Array) -> bool:
+					var shared: Rect2i = before.intersection(street[0])
+					return shared.has_area() and MapShape.share(shared) == 1.0 and maxi(shared.size.x, shared.size.y) >= (part.size.x if way.y != 0 else part.size.y) - 1))
+			left.append([part, sides])
+	return left
 
 
 static func _is_bend(street: Array) -> bool:
@@ -1334,7 +1383,7 @@ func place_objectives(c: MapCanvas, tiles: Dictionary) -> void:
 ## More loops and fallen pallets wherever there is room, until there are `wanted` pallets a tile.
 func _top_up_pallets(c: MapCanvas, wanted: float) -> void:
 	var size := Vector2i(layout["rows"][0].length(), layout["rows"].size()) * MapLayouts.TILE_SIZE
-	var goal := roundi(wanted * [0.5, 1.0, 1.5][option("pallets", Amount.NORMAL)] * size.x * size.y / float(MapLayouts.TILE_SIZE * MapLayouts.TILE_SIZE))
+	var goal := roundi(wanted * [0.5, 1.0, 1.5][option("pallets", Amount.NORMAL)] * tiles_here())
 	for attempt in 180:
 		if _pallets(c) >= goal:
 			return

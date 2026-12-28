@@ -114,9 +114,9 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	_boards = c.pick(["brown_rails", "white_boards"])
 	var whole := Rect2i(0, 0, MapGenerator.width, MapGenerator.height)
 	var inner := whole.grow(-3)
-	var tiles := whole.get_area() / 1600.0
 	var corner_shack: Frame = null
 	_divide(c, whole)
+	var tiles := tiles_here()
 	_plan_parcels(c)
 	_farmyard(c)
 	if _is_central():
@@ -174,7 +174,7 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 			sown += _sow(c, parcel, sower)
 	for bare: String in ["stubble", "pasture"]: # (a small farm: these are fields too, there has to be somewhere to hide)
 		for parcel in _parcels:
-			if parcel["kind"] != bare or sown >= whole.get_area() * LEAST_CROPS:
+			if parcel["kind"] != bare or sown >= tiles * 1600.0 * LEAST_CROPS:
 				continue
 			parcel["kind"] = "wheat"
 			var picture := "field_wheat" + ("" if parcel["lying"] else "_across")
@@ -214,13 +214,19 @@ func _divide(c: MapCanvas, whole: Rect2i) -> void:
 	var road := clampi(roundi(land.size.y * c.rng.randf_range(0.5, 0.62)), yard.y + 5, land.size.y - LEAST_PARCEL - MUD_ROAD - 4)
 	if central:
 		road = land.size.y / 2 - HOUSE_IN_YARD.y - 13 + yard.y + 1
-	_way(c, land, Rect2i(0, road, land.size.x, MUD_ROAD))
 	var x := c.rng.randi_range(4, mini(land.size.x - yard.x - 4, 4 + land.size.x / 3))
 	if x < LEAST_PARCEL + TRACK + 3: # (no room for a parcel beside it)
 		x = 4
 	if central:
 		x = (land.size.x - yard.x) / 2
 	_yard = land.inside(Vector2i(x, road - 1 - yard.y), yard)
+	var kept := land.rect(Rect2i(x - 3, road - yard.y - 4, yard.x + 6, yard.y + MUD_ROAD + 6)).intersection(whole)
+	var spares := func(gone: Dictionary) -> bool: # (the farmyard and the road before it stay)
+		return not gone.keys().any(func(unit: Vector2i) -> bool: return Rect2i(unit * HALF_TILE, Vector2i.ONE * HALF_TILE).intersects(kept))
+	for attempt in 5:
+		if cut_out(c, spares, attempt):
+			break
+	_way(c, land, Rect2i(0, road, land.size.x, MUD_ROAD))
 	var left := 3
 	if x > 4:
 		_split(c, land, Rect2i(3, 3, x - TRACK - 4, road - 4))
@@ -259,7 +265,9 @@ func _split(c: MapCanvas, land: Frame, area: Rect2i, depth := 0) -> void:
 	var lying := area.size.x >= area.size.y
 	var long := area.size.x if lying else area.size.y
 	if long < LEAST_PARCEL * 2 + TRACK or long <= PARCEL and (area.get_area() < 1300 or c.chance(0.6)):
-		_parcels.append({"rect": land.rect(area), "kind": "", "lying": c.chance(0.5)})
+		for part in MapShape.parts(land.rect(area)):
+			if mini(part.size.x, part.size.y) >= 8:
+				_parcels.append({"rect": part, "kind": "", "lying": c.chance(0.5)})
 		return
 	var wide := TRACK if depth == 0 or long > 90 else BALK
 	var at := clampi(roundi(long * c.rng.randf_range(0.36, 0.64)), LEAST_PARCEL, long - LEAST_PARCEL - wide)

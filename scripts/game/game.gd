@@ -109,9 +109,13 @@ func _build_map() -> void:
 
 ## What the nodes of game.tscn need to know of each other.
 func _connect_scene_nodes() -> void:
+	Settings.view_zoom_changed.connect(apply_view)
+	get_viewport().size_changed.connect(apply_view)
 	_fog.characters = _characters
+	_fog.objects = _objects
 	_markers.characters = _characters
 	_markers.objects = _objects
+	_markers.fog = _fog
 	_scratches.characters = _characters
 	_scratches.objects = _objects
 	_terror_radius.characters = _characters
@@ -133,6 +137,9 @@ func _add_things_on_the_map() -> void:
 	var lights := GeneratorLights.new()
 	lights.objects = _objects
 	_add_under(_characters, lights, "GeneratorLights")
+	var hatch_glow := HatchGlow.new()
+	hatch_glow.objects = _objects
+	_add_under(_characters, hatch_glow, "HatchGlow")
 	var sway := HookSway.new()
 	sway.objects = _objects
 	sway.fog = _fog
@@ -430,6 +437,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not _in_overview():
+		Settings.view_zoom += Settings.ZOOM_STEP * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)
+		Settings.save_settings()
+		get_viewport().set_input_as_handled()
+		return
 	if not Network.test_mode:
 		if event.is_action_pressed("ui_cancel") and not _game_over:
 			_pause_menu.open()
@@ -505,10 +517,11 @@ func apply_view() -> void:
 
 
 ## Zooms the camera of `character` so that all it may see fits on the screen, whatever the window's
-## shape; not nearer than 2, not in a dev test with a zoom of its own. Names stay readable.
+## shape, not nearer than 2; times the player's own zoom (Settings.view_zoom), but in a dev test with
+## a zoom of its own. Names stay readable.
 func _fit_view(character: PlayerCharacter) -> void:
 	var view := get_viewport().get_visible_rect().size
-	var zoom := minf(minf(view.x, view.y) / (2.0 * Rules.view_range(character.role) * Rules.CELL_SIZE), 2.0)
+	var zoom := minf(minf(view.x, view.y) / (2.0 * Rules.view_range(character.role) * Rules.CELL_SIZE), 2.0) * Settings.view_zoom
 	if Network.test_mode and DevSettings.zoom > 0.0:
 		zoom = DevSettings.zoom
 	(character.get_node("Camera2D") as Camera2D).zoom = Vector2.ONE * zoom

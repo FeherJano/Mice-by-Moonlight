@@ -20,6 +20,7 @@ var _share := {"calm": 0.0, "chase": 0.0} # how far each has come in, 0..1
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	process_mode = PROCESS_MODE_ALWAYS # (a training match stands still in its menu, where one sets the volume)
 	for which: String in LOUDNESS:
 		var stream: AudioStreamOggVorbis = load("res://assets/sounds/music_%s.ogg" % which)
 		stream.loop = true
@@ -32,7 +33,7 @@ func _ready() -> void:
 ## What should play now: "calm", "chase" or "" (nothing).
 func wanted() -> String:
 	var me := characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null
-	if over or me == null or Settings.MUSIC_VOLUMES[Settings.music] <= 0.0:
+	if over or me == null or Settings.music <= 0:
 		return ""
 	if me.role == Rules.Role.MOUSE:
 		return "chase" if me.in_chase and me.can_move() else "calm"
@@ -63,7 +64,7 @@ func _process(delta: float) -> void:
 			if player.playing:
 				player.stop()
 			continue
-		player.volume_db = LOUDNESS[which] + linear_to_db(_share[which] * maxf(Settings.MUSIC_VOLUMES[Settings.music], 0.001))
+		player.volume_db = LOUDNESS[which] + linear_to_db(_share[which] * maxf(Settings.strength(Settings.music), 0.001))
 		if which == "calm":
 			player.volume_db -= HUSHED * _terror()
 		if not player.playing:

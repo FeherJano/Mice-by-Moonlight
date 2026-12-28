@@ -72,7 +72,9 @@ static func from_grid(world: WorldMap) -> Array:
 					var away := _nearest(world, wall, cell)
 					if look != "" and away < nearest: # (walls of several kinds may stand about here)
 						nearest = away
-						piece["sprite"] = "%s_%s" % [piece["base_sprite"], look]
+						var own := "%s_%s" % [piece["base_sprite"], look]
+						# (most looks have no picture of their own for it: the ordinary one, never nothing)
+						piece["sprite"] = own if SpriteBank.skinned("objects/%s.png" % own) else piece["base_sprite"]
 	return pieces
 
 

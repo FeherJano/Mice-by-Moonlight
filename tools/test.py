@@ -34,7 +34,7 @@ ONLY_ON = {"indoor": INDOOR, "rollers": ["3", "-20"], "screens": ["3"], "flights
 
 # Unit test -> how it is started.
 UNITS = {name: ["--script", "tests/%s_test.gd" % name] for name in
-         "eight_directions map_file outdoor start_spots soft_walls stairs_room tight_gaps wall_heights warehouse wall_joints online".split()}
+         "eight_directions map_file map_shape outdoor start_spots soft_walls stairs_room tight_gaps wall_heights warehouse pallets wall_joints online".split()}
 UNITS.update({name: ["res://tests/%s_test.tscn" % name] for name in
               "diagonal infection loadout lobby map_options map_styles menus sight vault wall_speed window_block".split()})
 UNITS.update({"tutorial_" + side: ["res://tests/tutorial_test.tscn", "--", "--only=" + side] for side in ("mouse", "cat")})

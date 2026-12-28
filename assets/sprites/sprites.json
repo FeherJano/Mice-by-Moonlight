@@ -120,17 +120,17 @@
    ]
   },
   "hatch_closed": {
-   "frame": 16,
+   "frame": 68,
    "size": [
-    16,
-    16
+    68,
+    68
    ]
   },
   "hatch_open": {
-   "frame": 16,
+   "frame": 68,
    "size": [
-    16,
-    16
+    68,
+    68
    ]
   },
   "chest_open": {

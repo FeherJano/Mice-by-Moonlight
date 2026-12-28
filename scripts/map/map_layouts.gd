@@ -52,16 +52,14 @@ const LAYOUTS := [
 	},
 	{ # (see WarehouseTheme: the lower floor and the upper, a letter for each tile)
 		"name": "Black Paw Depot",
-		"theme": MapGenerator.MapType.WAREHOUSE, "building": "warehouse", "random": true, "plan": 1,
+		"theme": MapGenerator.MapType.WAREHOUSE, "side": 30, "building": "warehouse", "random": true, "plan": 1,
 		"rows": ["tttt", "tttt", "tttt", "tttt"],
-		"floors": [["cddf", "eoof", "goom", "shsw"], ["apkk", "rooE", "Wool", "btsv"]],
-		"stairs": [Vector2i(1, 0), Vector2i(3, 0), Vector2i(1, 1), Vector2i(2, 1), Vector2i(2, 3)],
-		"holes": [[Rect2i(1, 2, 2, 1), Vector2i(10, 8)], [Rect2i(3, 2, 1, 1), Vector2i(4, 6)], [Rect2i(0, 3, 1, 1), Vector2i(5, 5)]],
+		"floors": [["cdrf", "eoom", "soof", "hgsw"], ["elkp", "rooE", "Woob", "tsva"]], "drawn": true, # (what is in them: MeatPlant)
 	},
 ]
 
-## The shapes of the random maps (MapGenerator.random_layout()): only their rows and
-## dividing walls are used.
+## The shapes the random maps are drawn from (MapGenerator.random_layout()): how many tiles they
+## have; MapShape makes the outline.
 const SHELVED_LAYOUTS := [
 	{
 		"name": "Maple Court",

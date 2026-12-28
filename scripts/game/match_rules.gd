@@ -323,8 +323,8 @@ func _free_side(c: PlayerCharacter, cell: Vector2i) -> Vector2i:
 
 ## At the nearest open side of a one-cell thing (switch, hatch).
 func _snap_to_cell(c: PlayerCharacter, cell: Vector2i) -> bool:
-	var rect := Rect2i(cell, Vector2i.ONE)
-	var side := _free_side(c, cell)
+	var rect := objects.hatch_rect() if cell == objects.hatch_cell else Rect2i(cell, Vector2i.ONE)
+	var side := objects.nearest_free_side(rect, c.position, objects.open_sides(rect), [])
 	if side == Vector2i.ZERO:
 		return false
 	var spot := MatchObjects.side_spot(rect, side)

@@ -58,7 +58,7 @@ func _run() -> void:
 		[WallKind.BUSH, false, 6.0, false],
 	]:
 		world = _world(test_case[0], false)
-		var viewer := _mouse(world, Vector2(32.5, 48.5)) # 11 cells from the wall
+		var viewer := _mouse(world, Vector2(33.5, 48.5)) # 10 cells from the wall
 		var target := _mouse(world, Vector2(GAP) + Vector2(0.5, 0.5) + across * float(test_case[2]))
 		target.name = "2"
 		(target.get_node("Input") as PlayerInput).crouch = test_case[1]

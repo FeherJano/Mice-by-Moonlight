@@ -21,6 +21,7 @@ var characters: Node
 var _noises: Array = [] # [position, seconds left]
 var _crows: Array = [] # [position, seconds left]
 var _squeaks: Array = [] # [position, seconds left, id of the mouse]
+var fog: FogOfWar
 ## MatchObjects of the game scene (for the hatch), set by game.gd.
 var objects: MatchObjects
 
@@ -165,7 +166,8 @@ func _draw() -> void:
 			SpriteBank.draw_object(self, "crow", at, facing)
 	if objects and objects.hatch_state == MatchObjects.HatchState.OPEN and me and me.role == Rules.Role.MOUSE:
 		var center := (Vector2(objects.hatch_cell) + Vector2(0.5, 0.5)) * cell
-		draw_arc(center, cell * 1.2, 0.0, TAU, 24, HATCH_COLOR, 2.0)
+		if fog == null or not fog.sees(center): # (in sight it is there itself, HatchGlow lights it)
+			SpriteBank.draw_object(self, "hatch_open", center, Vector2i.DOWN, Color(0.7, 1.0, 0.86, 0.62))
 	for squeak: Array in squeaks_for(me): # where it was, not where it is
 		var fade := clampf(squeak[1], 0.0, 1.0)
 		for k in 3:

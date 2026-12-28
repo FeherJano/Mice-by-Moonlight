@@ -56,6 +56,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `fog_of_war.gd` | köd és látóvonal a saját karakter szemszögéből |
 | `game.gd` | spawnolás, ütések, győzelmi feltétel |
 | `generator_lights.gd` | a kész generátor környékének lámpái |
+| `hatch_glow.gd` | a hatch fénye: nyitva hideg fény, zárva villogó piros lámpák |
 | `ground_items.gd` | a földön lévő tárgyak |
 | `infection.gd` | az Infection Tag mód: idő, cincogás, átváltozás, befejezés |
 | `level_window.gd` | az emelet alatti földszint élő képe |
@@ -117,6 +118,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `map_hill.gd` | a dombok alakja, feljárója és rajza |
 | `map_layouts.gd` | elrendezés-presetek (alak, M/S/L/t/o helyek, elválasztó falak) |
 | `map_pieces.gd` | a pálya tárgyai: hol állnak, merre néznek, mekkorák |
+| `map_shape.gd` | a véletlen pályák alakja: mi hiányzik a téglalapból |
 | `map_walls.gd` | a falak vonalként: alak, sarkok, ütközés |
 | `sight_shapes.gd` | mi takar a pályán, a valódi formájával |
 | `soft_sway.gd` | az áthatolható falak mozgása, ahol valaki átmegy |
@@ -155,6 +157,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `woodland_theme.gd` | erdő (és Pine Hollow): táborok, tó, erdészház, farakodó |
 | `farm_theme.gd` | farm (és Harrow Farm): parcellák, termés, tanya, pajta, istálló |
 | `warehouse_theme.gd` | raktár (és Black Paw Depot): két szint, blokkok, görgős kapuk, garázsok |
+| `meat_plant.gd` | a Black Paw Depot rajza blokkonként: berendezés, lépcsők, lyukak, a kiugró iroda |
 | `style_theme.gd` | kültéri stílusok: havas falu, tábor, vásár, roncstelep |
 | `indoor_theme.gd` | beltéri pályák: garázs, labor, társasház, iskola, börtön, mind udvarral |
 | `test_theme.gd` | a Test map |
@@ -219,6 +222,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `lobby_test.gd` | a menüből meccsbe és vissza |
 | `map_file_test.gd` | minden pálya elmentve és újraépítve ugyanaz (--script tests/map_file_test.gd) |
 | `map_options_test.gd` | a véletlen pályák beállításai |
+| `map_shape_test.gd` | a véletlen pályák alakja: változatos, egybefüggő, mindenhol berendezett (--script tests/map_shape_test.gd) |
 | `map_preview.gd` | pályák képei és statisztikái (nem teszt) |
 | `menus_test.gd` | Controls oldal, szabálykönyv, kinézetek |
 | `outdoor_test.gd` | kertváros, erdő és farm sok seeddel: rések, elérhetőség, generátorok, berendezés (`-- suburb\|forest\|farm MÉRET SEED ...`) |

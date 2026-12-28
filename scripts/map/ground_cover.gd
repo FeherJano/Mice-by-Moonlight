@@ -1,11 +1,12 @@
 class_name GroundCover
 extends RefCounted
 ## The little things that cover the bare ground outdoors: tufts, fallen leaves, twigs, flowers,
-## pebbles, mushrooms, ferns, and the dirt on the floor of a cellar (ground/cover.png: a row for each Kind, 8 of it, tools/nature_sprites.py).
+## pebbles, mushrooms, ferns, the dirt on the floor of a cellar and the rubbish in a warehouse (ground/cover.png: a row for each Kind, 8 of it, tools/nature_sprites.py).
 ## Only drawn; where each lies follows from the map, the same for everyone. They grow in drifts: a kind is
 ## thick in one place and rare in another. Those in SWAY bend when someone goes through (SoftWalls.material()).
 
-enum Kind { TUFT, TALL, LEAVES, STICKS, DAISIES, WILDFLOWERS, PEBBLES, MUSHROOMS, CLOVER, FERNS, DRY, BRANCH, DUST, DAMP, CRACK, RUBBLE, PRAIRIE, STRAW, SEEDS }
+enum Kind { TUFT, TALL, LEAVES, STICKS, DAISIES, WILDFLOWERS, PEBBLES, MUSHROOMS, CLOVER, FERNS, DRY, BRANCH, DUST, DAMP, CRACK, RUBBLE, PRAIRIE, STRAW, SEEDS,
+	PAPER, SCRAP, SPLINTERS, CARD, WRAP, CANS, BUTTS, RAG, SHARDS, GRIT, SCUFF }
 const SIDE := 16
 const VARIANTS := 8
 const STEP := 2 ## Cells between two places something may lie.
@@ -22,11 +23,29 @@ const LOOKS := {
 	"outdoor/junkyard": [0.3, Color(0.56, 0.56, 0.52), {Kind.DRY: 4.0, Kind.TUFT: 1.0, Kind.PEBBLES: 2.4, Kind.STICKS: 0.8}],
 }
 
+## What lies about in the warehouse: the floor's kind -> {kind: how often}. "": any other floor.
+const RUBBISH := {
+	"": {Kind.PAPER: 1.4, Kind.SCRAP: 2.4, Kind.SPLINTERS: 2.6, Kind.CARD: 1.2, Kind.WRAP: 1.4, Kind.CANS: 0.7, Kind.BUTTS: 1.6, Kind.RAG: 0.4, Kind.SHARDS: 0.6, Kind.CRACK: 0.6},
+	"carpet_blue": {Kind.PAPER: 5.0, Kind.BUTTS: 1.4, Kind.CANS: 1.2, Kind.CARD: 0.6, Kind.WRAP: 0.5},
+	"linoleum": {Kind.PAPER: 3.0, Kind.BUTTS: 3.0, Kind.CANS: 1.6, Kind.RAG: 0.8, Kind.SCRAP: 0.6},
+	"parking": {Kind.SCRAP: 3.4, Kind.BUTTS: 2.4, Kind.CANS: 1.2, Kind.SPLINTERS: 1.4, Kind.CRACK: 1.8, Kind.RUBBLE: 1.6, Kind.RAG: 0.8, Kind.WRAP: 0.8, Kind.PAPER: 0.6},
+	"concrete": {Kind.SPLINTERS: 2.8, Kind.CARD: 1.8, Kind.PAPER: 1.4, Kind.WRAP: 1.8, Kind.CRACK: 1.8, Kind.RUBBLE: 1.2, Kind.BUTTS: 1.4, Kind.SCRAP: 1.4, Kind.CANS: 0.8, Kind.SHARDS: 0.6},
+	"epoxy_red": {Kind.SCRAP: 4.0, Kind.SPLINTERS: 2.2, Kind.PAPER: 1.0, Kind.RAG: 1.0, Kind.BUTTS: 1.6, Kind.WRAP: 0.8},
+	"epoxy_green": {Kind.WRAP: 2.6, Kind.CARD: 2.0, Kind.PAPER: 2.2, Kind.SPLINTERS: 1.6, Kind.SHARDS: 1.4, Kind.RAG: 0.8, Kind.SCRAP: 0.8},
+	"lab_tiles": {Kind.SHARDS: 3.0, Kind.PAPER: 1.8, Kind.WRAP: 2.4, Kind.RAG: 0.8, Kind.BUTTS: 1.2, Kind.CANS: 0.4},
+	"meat_tiles": {Kind.WRAP: 2.6, Kind.RAG: 1.6, Kind.SCRAP: 1.0, Kind.CARD: 0.8, Kind.PAPER: 0.8, Kind.BUTTS: 0.6},
+	"cold_floor": {Kind.WRAP: 3.0, Kind.CARD: 1.4, Kind.SHARDS: 1.4, Kind.PAPER: 0.8},
+	"tread_plate": {Kind.SCRAP: 5.0, Kind.RAG: 1.8, Kind.CANS: 1.0, Kind.BUTTS: 1.8, Kind.SPLINTERS: 0.8},
+	"bathroom": {Kind.PAPER: 2.2, Kind.SHARDS: 1.0, Kind.BUTTS: 1.6, Kind.RAG: 1.2, Kind.CRACK: 1.6, Kind.CANS: 0.5},
+}
+
 
 ## What lies where on `world`: [rect, region of the sheet, colour] each.
 static func find(world: WorldMap) -> Array:
 	var found: Array = []
 	_find_below(world, found)
+	if MapGenerator.building == "warehouse":
+		_find_rubbish(world, found)
 	if MapGenerator.building != "":
 		return found
 	var on_floors := {} # (nothing grows out of a pavilion or a jetty)
@@ -83,6 +102,40 @@ static func _find_below(world: WorldMap, found: Array) -> void:
 				var kind: int = Kind.DUST if pick < 0.5 else Kind.DAMP if pick < 0.75 else Kind.CRACK if pick < 0.9 else Kind.RUBBLE
 				found.append([Rect2(Vector2(x, y) * Rules.CELL_SIZE + Vector2(int(_luck(x, y, 7) * 12), int(_luck(x, y, 8) * 12)), Vector2.ONE * SIDE),
 					Rect2(int(_luck(x, y, 9) * VARIANTS) * SIDE, kind * SIDE, SIDE, SIDE), Color.WHITE])
+
+
+## The rubbish on the floors of the warehouse: dust and scratches nearly everywhere, and in heaps, most
+## of it swept against the walls and the goods, what suits the block.
+static func _find_rubbish(world: WorldMap, found: Array) -> void:
+	for level: Dictionary in MapGenerator.levels:
+		if level["level"] < 0:
+			continue
+		var area: Rect2i = level["area"]
+		for y in range(area.position.y, area.end.y, STEP):
+			LoadTick.tick()
+			for x in range(area.position.x, area.end.x, STEP):
+				var cell := Vector2i(x + int(_luck(x, y, 31) * STEP), y + int(_luck(x, y, 32) * STEP))
+				if not world.is_open_floor(cell) or world.kind_at(cell) == WallKind.AIR:
+					continue
+				if _luck(x, y, 33) < 0.42:
+					_lay(found, x, y, cell, Kind.GRIT if _luck(x, y, 34) < 0.66 else Kind.SCUFF, 40, 1.0)
+				var full := 0.12 + 0.42 * pow(_drift(x / 8.0, y / 8.0, 35), 2.0)
+				if MapCanvas.DIRECTIONS.any(func(way: Vector2i) -> bool: return not world.is_open_floor(cell + way)):
+					full += 0.16
+				if _luck(x, y, 36) > full:
+					continue
+				var weights: Dictionary = RUBBISH.get(MapGenerator.floor_at(cell), RUBBISH[""])
+				var pick := _luck(x, y, 37) * float(weights.values().reduce(func(sum: float, weight: float) -> float: return sum + weight, 0.0))
+				for kind: int in weights:
+					pick -= weights[kind]
+					if pick <= 0.0:
+						_lay(found, x, y, cell, kind, 50, 0.62 + 0.24 * _luck(x, y, 38))
+						break
+
+
+static func _lay(found: Array, x: int, y: int, cell: Vector2i, kind: int, salt: int, light: float) -> void:
+	var at := Vector2(cell) * Rules.CELL_SIZE + Vector2(_luck(x, y, salt), _luck(x, y, salt + 1)) * 6.0 - Vector2(3, 3)
+	found.append([Rect2(at.round(), Vector2.ONE * SIDE), Rect2(int(_luck(x, y, salt + 2) * VARIANTS) * SIDE, kind * SIDE, SIDE, SIDE), Color(Color.WHITE * light, 1.0)])
 
 
 static func _luck(x: int, y: int, salt: int) -> float:

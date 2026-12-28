@@ -43,6 +43,8 @@ const REFRESH := 6
 
 ## Characters node of the game scene, set by game.gd.
 var characters: Node
+## The match's objects, set by game.gd: the roller doors in sight are drawn above the fog.
+var objects: MatchObjects
 ## Dev switch: off shows the whole map and every character.
 var enabled := true:
 	set(value):
@@ -74,8 +76,11 @@ var _scraps := PackedFloat32Array() # and how far scraps show beyond that
 ## The seen tops, and the tufts of hedges and wheat, are drawn above the fog by nodes
 ## of their own; the tops only again when there are others.
 var _tops_layer: Node2D
+var _doors_layer: Node2D
 var _tufts_layer: Node2D
 var _branches_layer: Node2D # bare trees and street lamps, over the characters: one walks under them
+var _doors := {} # cell -> true: of the roller doors in sight
+var _shown_doors := {}
 var _shown_tops := {}
 var _shown_pieces := {}
 var _shown_version := -1
@@ -91,6 +96,11 @@ func _ready() -> void:
 			_world.draw_tops(_tops_layer, _shown_tops, _shown_pieces))
 	_tops_layer.material = SoftWalls.material()
 	add_child(_tops_layer)
+	_doors_layer = Node2D.new()
+	_doors_layer.draw.connect(func() -> void:
+		if objects and not _view_points.is_empty():
+			objects.draw_seen_rollers(_doors_layer, _shown_doors))
+	add_child(_doors_layer)
 	_tufts_layer = Node2D.new()
 	_tufts_layer.draw.connect(_draw_front_tufts)
 	_tufts_layer.material = SoftWalls.material()
@@ -115,12 +125,15 @@ func _process(_delta: float) -> void:
 	if Engine.get_physics_frames() == _last_step:
 		return # (nothing has moved since)
 	_last_step = Engine.get_physics_frames()
+	if objects and not _shown_doors.is_empty() and objects.is_rolling(_shown_doors):
+		_doors_layer.queue_redraw()
 	_viewer = characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter if characters else null
 	if not enabled or _viewer == null:
 		if not _view_points.is_empty():
 			_view_points.clear()
 			queue_redraw()
 			_tops_layer.queue_redraw()
+			_doors_layer.queue_redraw()
 			_tufts_layer.queue_redraw()
 			_branches_layer.queue_redraw()
 		return
@@ -165,6 +178,7 @@ func _cast_view() -> void:
 	var shadows_now := _frame % 2 == 0 or _still > 0 or _shadows.size() != RAY_COUNT
 	if shadows_now:
 		_tops.clear()
+		_doors.clear()
 	_view_points.resize(RAY_COUNT)
 	_distances.resize(RAY_COUNT)
 	_scraps.resize(RAY_COUNT)
@@ -197,6 +211,8 @@ func _cast_view() -> void:
 				if cell != last_cell:
 					last_cell = cell
 					_world.add_seen_tops(cell, height, TOP_RADIUS, _tops)
+					if _world.kind_at(cell) == WallKind.ROLLER:
+						_doors[cell] = true
 		_scraps[i] = distance
 		if not soft.is_empty() and soft[i].x < distance: # a hedge: clear up to it, scraps behind
 			_scraps[i] = minf(soft[i].y, distance)
@@ -253,6 +269,9 @@ func _shadows_along(direction: Vector2, walls: Array, height: int, distance: flo
 func _update_tops() -> void:
 	if _world == null:
 		return
+	if _doors != _shown_doors:
+		_shown_doors = _doors.duplicate()
+		_doors_layer.queue_redraw()
 	var pieces := _world.pieces_to_show(_tops, _sees_past, _origin, _viewer.height())
 	if _shown_world == _world and _shown_version == _world.drawn_version and _tops == _shown_tops and pieces == _shown_pieces:
 		return

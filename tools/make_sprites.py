@@ -76,6 +76,8 @@ PALETTE = {
     "timber_cut": ((66, 48, 36), (100, 76, 56), (132, 104, 78)),
     "band": ((34, 34, 38), (60, 58, 60), (112, 104, 100)),
     "hook_steel": ((72, 74, 84), (142, 146, 154), (226, 228, 226)),
+    "hatch_deep": ((16, 46, 48), (22, 66, 66), (30, 88, 84)),               # (light from far below)
+    "hatch_glow": ((62, 150, 138), (112, 214, 190), (190, 250, 228)),
     "hook_blood": ((92, 6, 12), (160, 16, 22), (232, 62, 56)),
 }
 OUTLINE = (12, 10, 14, 255)
@@ -993,16 +995,67 @@ def pole(c):
     c.capsule([(-5, 0), (5, 0)], 0.7, "wood", 12.0)     # cross arm
 
 
+def hatch_frame(c):
+    """What the hatch is set in, three cells wide: a raised steel collar, striped yellow and black all
+    round, a bolt in every corner. Nothing else on a floor looks like it."""
+    c.shape(lambda x, y: 0.5 if 14.5 < max(abs(x), abs(y)) <= 23 else -1, "metal_dark", 2.4, False)
+    for k in range(-24, 24, 8):                                             # the stripes
+        for side in (-1, 1):
+            c.shape(lambda x, y, k=k, side=side: 0.5 if 17 < side * y < 22 and abs(x) < 22 and 0 <= x - k + y * side * 0.8 - 14 < 4.4 else -1, "hazard", 3.0, False)
+            c.shape(lambda x, y, k=k, side=side: 0.5 if 17 < side * x < 22 and abs(y) < 22 and 0 <= y - k + x * side * 0.8 - 14 < 4.4 else -1, "hazard", 3.0, False)
+    for x in (-19.5, 19.5):
+        for y in (-19.5, 19.5):
+            c.box(x - 3.4, y - 3.4, x + 3.4, y + 3.4, "metal_dark", 3.6)
+            c.ellipse(x, y, 2.4, 2.4, "metal", 5.2)
+
+
+def hatch_door(c, y0, y1, top, back=False):
+    """The lid, seen from above between y0 and y1 (its hinge at y0): plates, rivets, the wheel that
+    locks it, or its ribbed inside."""
+    deep = y1 - y0
+    c.box(-15.5, y0, 15.5, y1, "metal", top)
+    c.box(-13, y0 + deep * 0.08, 13, y1 - deep * 0.08, "metal_dark", top + 0.6)
+    if back:
+        for k in (0.3, 0.7):
+            c.box(-13, y0 + deep * k - 1, 13, y0 + deep * k + 1, "metal", top + 1.6)
+        return
+    middle, high = (y0 + y1) / 2, deep / 31.0
+    c.ellipse(0, middle, 9.4, 9.4 * high, "red", top + 3.0)
+    c.ellipse(0, middle, 6.4, 6.4 * high, "black", top + 3.2, False)
+    c.capsule([(-7, middle), (7, middle)], 1.3, "red", top + 4.4)
+    c.capsule([(0, middle - 7 * high), (0, middle + 7 * high)], 1.3, "red", top + 4.4)
+    c.ellipse(0, middle, 2.6, 2.6 * high, "hook_steel", top + 6.0)
+    for x in (-13.6, 13.6):
+        for k in (0.1, 0.36, 0.64, 0.9):
+            c.ellipse(x, y0 + deep * k, 0.9, 0.9, "hook_steel", top + 2.0)
+
+
+def hatch_shaft(c):
+    """The way down: a dark well with light far below, and the ladder on its near side."""
+    c.box(-15.5, -15.5, 15.5, 15.5, "black", 1.0, False)
+    c.box(-13, -11, 13, 14, "void", 1.1, False)
+    c.box(-9, -5, 9, 9, "hatch_deep", 1.2, False)
+    c.box(-5.5, -1, 5.5, 5.5, "hatch_glow", 1.3, False)
+    for x in (-5.4, 5.4):
+        c.capsule([(x, 15), (x * 0.72, 1)], 1.0, "metal", 3.4)
+    for k in range(4):
+        y, half = 13.4 - k * 3.6, 5.2 - k * 0.42
+        c.capsule([(-half, y), (half, y)], 0.8, "hook_steel" if k < 2 else "metal", 3.8 - k * 0.3)
+
+
 def hatch_closed(c):
-    c.box(-6, -6, 6, 6, "metal_dark", 1.5)
-    for y in (-4, -1, 2):
-        c.box(-5, y, 5, y + 1, "metal", 1.8)
-    c.ellipse(0, 4, 1.2, 1.2, "hazard", 2.0)
+    hatch_frame(c)
+    hatch_door(c, -15.5, 15.5, 4.0)
+    for x in (-9, 9):
+        c.box(x - 3, -18, x + 3, -14, "hook_steel", 6.0)                    # hinges
 
 
 def hatch_open(c):
-    c.box(-6, -6, 6, 6, "black", 0.6)
-    c.box(-6, -7, 6, -5, "metal", 2.5)                  # the lid, flipped back
+    hatch_frame(c)
+    hatch_shaft(c)
+    hatch_door(c, -30.5, -16, 8.0, True)                                    # the lid, flipped back
+    for x in (-9, 9):
+        c.box(x - 3, -18, x + 3, -14, "hook_steel", 9.5)
 
 
 def chest_open(c):
@@ -1055,8 +1108,8 @@ OBJECTS.update({
     "crow": (crow, (16, 16)),
     "gate_switch": (gate_switch, (16, 16)),
     "pole": (pole, (16, 16)),
-    "hatch_closed": (hatch_closed, (16, 16)),
-    "hatch_open": (hatch_open, (16, 16)),
+    "hatch_closed": (hatch_closed, (68, 68)),
+    "hatch_open": (hatch_open, (68, 68)),
     "chest_open": (chest_open, (28, 28)),
     "generator_done": (generator_done, (32, 32)),
 })

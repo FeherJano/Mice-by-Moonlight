@@ -165,7 +165,8 @@ const GENERATOR_KICK_TIME := 2.0 * 0.7
 const GENERATOR_KICK_LOSS := 0.05
 const GENERATOR_REGRESS := 0.003
 const GATE_OPEN_TIME := 20.0 * 0.7
-const ROLLER_TIME := 3.2 ## Seconds a powered roller door takes to go up.
+const ROLLER_TIME := 3.2 ## Seconds a powered roller door takes to go up,
+const ROLLER_PASSABLE := 0.5 ## and how far up one can see and go through under it.
 const GATE_WIDTH := 5
 const COLLAPSE_TIME := 120.0 * 0.7 ## Endgame collapse, from the first gate opening.
 const HEAL_TIME := 16.0 * 0.7
@@ -372,9 +373,9 @@ const GATE_REVEAL_TIME := 5.0
 
 # Vision: walls block the line of sight (see fog_of_war.gd).
 # Mice see all around them, the cat only in front of it.
-const MOUSE_VIEW_RADIUS := 20.0
+const MOUSE_VIEW_RADIUS := 17.0
 const MOUSE_VIEW_ANGLE := 360.0
-const CAT_VIEW_DISTANCE := 25.0
+const CAT_VIEW_DISTANCE := 21.0
 const CAT_VIEW_ANGLE := 150.0
 ## Stagger after a fall (seconds), by how high it was (in wall heights, about 1.25 m
 ## each). Half of DBD's for a mouse (there 0.5 s from 1.25 m, more the higher it was,

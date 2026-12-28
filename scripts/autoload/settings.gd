@@ -17,13 +17,20 @@ var file_path := "user://settings.cfg" ## (Tests use another one.)
 ## Skill check minigame: one of SkillCheckUI.Kind, or MIXED for a random one each time.
 const SKILL_CHECK_NAMES: Array[String] = ["Ring", "Arrows", "Slider", "Mixed"]
 const SKILL_CHECK_MIXED := 3
-## How loud the little sounds of the map are (Ambience).
-const WORLD_SOUND_NAMES: Array[String] = ["Off", "Quiet", "Normal"]
-const WORLD_SOUND_VOLUMES: Array[float] = [0.0, 0.4, 1.0]
-## How loud the music is (MatchMusic).
-const MUSIC_NAMES: Array[String] = ["Off", "Quiet", "Normal"]
-const MUSIC_VOLUMES: Array[float] = [0.0, 0.4, 1.0]
+const LOUDEST := 10 ## The volumes go from 0 (off) to this.
+const OLD_VOLUMES: Array[int] = [0, 5, 10] ## What Off, Quiet and Normal of older settings files are now.
 
+## How near the camera is in a match, times what just shows all one may see.
+const ZOOM_LEAST := 0.8
+const ZOOM_MOST := 1.6
+const ZOOM_STEP := 0.05
+
+signal view_zoom_changed
+
+var view_zoom := 1.0:
+	set(value):
+		view_zoom = snappedf(clampf(value, ZOOM_LEAST, ZOOM_MOST), ZOOM_STEP)
+		view_zoom_changed.emit()
 var display_mode := DisplayMode.WINDOWED
 var window_size_index := 0
 var ui_scale_index := 1
@@ -31,8 +38,8 @@ var player_name := ""
 var looks := Skins.plain() ## The furs last chosen in the lobby.
 var loadout := Perks.plain() ## What was last chosen to bring into a match.
 var skill_check := 0 ## Index into SKILL_CHECK_NAMES; the ring by default.
-var world_sounds := 2 ## Index into WORLD_SOUND_NAMES.
-var music := 2 ## Index into MUSIC_NAMES.
+var world_sounds := LOUDEST ## How loud the little sounds of the map are (Ambience), 0..LOUDEST.
+var music := LOUDEST ## How loud the music is (MatchMusic, MenuMusic), 0..LOUDEST.
 var interaction_hints := true ## The keys shown on what one can use (InteractionHints).
 
 
@@ -101,14 +108,29 @@ func load_settings() -> void:
 	display_mode = clampi(config.get_value("display", "mode", display_mode), 0, DisplayMode.size() - 1) as DisplayMode
 	window_size_index = clampi(config.get_value("display", "window_size", window_size_index), 0, WINDOW_SIZES.size() - 1)
 	ui_scale_index = clampi(config.get_value("display", "ui_scale", ui_scale_index), 0, UI_SCALES.size() - 1)
+	view_zoom = float(config.get_value("display", "view_zoom", view_zoom))
 	player_name = config.get_value("player", "name", player_name)
 	looks = Skins.checked({Rules.Role.MOUSE: config.get_value("player", "mouse_look", 0), Rules.Role.CAT: config.get_value("player", "cat_look", 0)})
 	loadout = Perks.checked(config.get_value("player", "loadout", {}))
 	KeyBinds.load_from(config)
 	skill_check = clampi(config.get_value("game", "skill_check", skill_check), 0, SKILL_CHECK_NAMES.size() - 1)
 	interaction_hints = config.get_value("game", "interaction_hints", interaction_hints)
-	music = clampi(config.get_value("sound", "music", music), 0, MUSIC_NAMES.size() - 1)
-	world_sounds = clampi(config.get_value("sound", "world", world_sounds), 0, WORLD_SOUND_NAMES.size() - 1)
+	music = _volume_in(config, "music", music)
+	world_sounds = _volume_in(config, "world", world_sounds)
+
+
+## The volume `key` of a settings file, also of one that knew Off, Quiet and Normal only.
+func _volume_in(config: ConfigFile, key: String, otherwise: int) -> int:
+	if config.has_section_key("sound", key + "_volume"):
+		return clampi(config.get_value("sound", key + "_volume"), 0, LOUDEST)
+	if config.has_section_key("sound", key):
+		return OLD_VOLUMES[clampi(config.get_value("sound", key), 0, OLD_VOLUMES.size() - 1)]
+	return otherwise
+
+
+## What a sound's strength is multiplied by at `volume` (0..LOUDEST): bent, so that every step sounds alike.
+static func strength(volume: int) -> float:
+	return pow(float(volume) / LOUDEST, 1.5)
 
 
 func save_settings() -> void:
@@ -116,6 +138,7 @@ func save_settings() -> void:
 	config.set_value("display", "mode", display_mode)
 	config.set_value("display", "window_size", window_size_index)
 	config.set_value("display", "ui_scale", ui_scale_index)
+	config.set_value("display", "view_zoom", view_zoom)
 	config.set_value("player", "name", player_name)
 	config.set_value("player", "mouse_look", looks[Rules.Role.MOUSE])
 	config.set_value("player", "cat_look", looks[Rules.Role.CAT])
@@ -123,6 +146,6 @@ func save_settings() -> void:
 	KeyBinds.save_to(config)
 	config.set_value("game", "skill_check", skill_check)
 	config.set_value("game", "interaction_hints", interaction_hints)
-	config.set_value("sound", "world", world_sounds)
-	config.set_value("sound", "music", music)
+	config.set_value("sound", "world_volume", world_sounds)
+	config.set_value("sound", "music_volume", music)
 	config.save(file_path)

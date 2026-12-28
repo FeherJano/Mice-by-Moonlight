@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cilwt1j6qfkle"
-path="res://.godot/imported/spill_amber.png-234416c84fecac038df6ea3b0953e5d3.ctex"
+uid="uid://danugi5q7tvpj"
+path="res://.godot/imported/cables_6.png-7b77f70396e5af5ea8e18e2f09587b30.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/things/spill_amber.png"
-dest_files=["res://.godot/imported/spill_amber.png-234416c84fecac038df6ea3b0953e5d3.ctex"]
+source_file="res://assets/sprites/things/cables_6.png"
+dest_files=["res://.godot/imported/cables_6.png-7b77f70396e5af5ea8e18e2f09587b30.ctex"]
 
 [params]
 

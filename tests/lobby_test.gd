@@ -123,7 +123,33 @@ func _match() -> void:
 	game._pause_menu.open()
 	_check("Esc stops a training match", get_tree().paused)
 	await _shot("pause")
+	var saved := Settings.music
+	game._pause_menu.open_settings()
+	await _frames(3)
+	var settings: Control = game._pause_menu._settings
+	_check("the settings over the match", settings.is_visible_in_tree() and not game._pause_menu.visible and get_tree().paused and PauseMenu.is_open)
+	var heard: Array[float] = []
+	for volume: int in [10, 4]:
+		Settings.music = volume
+		for which: String in game._music._share:
+			game._music._share[which] = 1.0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		heard.append(game._music._players[game._music.wanted()].volume_db)
+	_check("the music gets quieter right away (%.0f, then %.0f dB)" % heard, heard[1] < heard[0] - 5.0)
+	Settings.music = saved
+	await _shot("pause_settings")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.physical_keycode = KEY_ESCAPE
+	escape.pressed = true
+	get_viewport().push_input(escape)
+	await _frames(3)
+	_check("Esc leads back to the menu", game._pause_menu.visible and not is_instance_valid(settings) and get_tree().paused)
+	game._pause_menu.open_settings()
 	game._pause_menu.close()
+	await _frames(3)
+	_check("and both close", not game._pause_menu.visible and not is_instance_valid(game._pause_menu._settings) and not get_tree().paused)
 	for c: PlayerCharacter in game._characters.get_children():
 		if c.role == Rules.Role.MOUSE:
 			c.die("the test wants it")

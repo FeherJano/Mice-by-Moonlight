@@ -166,7 +166,7 @@ static func random_layout(picker: RandomNumberGenerator, options := {}) -> Dicti
 	if props.is_empty():
 		props["bench"] = 1.0
 	return {"name": "Random (%s)" % shape["name"], "theme": MapType.NEIGHBORHOOD, "random": true, "options": options,
-		"rows": shape["rows"], "walls": [], "props": props,
+		"rows": _roomy(picker, shape["rows"]), "wanted": _tiles_in(shape["rows"]), "walls": [], "props": props,
 		"landmark": ["pool", "flower garden", "playground", "fountain", "kitchen garden"][picker.randi_range(0, 4)]}
 
 
@@ -186,8 +186,29 @@ static func style_layout(picker: RandomNumberGenerator, which: String, options :
 	var shapes: Array = MapLayouts.STREET_SHAPES[options.get("size", 1)] if own.has("theme") else \
 		[MapLayouts.SMALL_SHAPES, MapLayouts.SHELVED_LAYOUTS, MapLayouts.LARGE_SHAPES][options.get("size", 1)]
 	var shape: Dictionary = shapes[picker.randi_range(0, shapes.size() - 1)]
-	return {"name": own["name"], "theme": own.get("theme", MapType.STYLE), "random": true, "options": options, "rows": shape["rows"],
-		"walls": shape.get("walls", []), "ground": own["ground"], "style": which}
+	var layout := {"name": own["name"], "theme": own.get("theme", MapType.STYLE), "random": true, "options": options, "walls": [], "ground": own["ground"], "style": which}
+	if own.has("theme"):
+		layout["rows"] = _roomy(picker, shape["rows"])
+		layout["wanted"] = _tiles_in(shape["rows"])
+	else:
+		layout["rows"] = MapShape.dressed(picker, MapShape.rows(picker, _tiles_in(shape["rows"]), 2), Vector2i(2, 1), true)
+	return layout
+
+
+static func _tiles_in(rows: Array) -> int:
+	return rows.reduce(func(sum: int, row: String) -> int: return sum + row.length() - row.count("."), 0)
+
+
+## Rows for a map with as many tiles as `rows` have, but with room for another shape: the map type cuts
+## it out of them once it knows what it puts where (MapTheme.cut_out()).
+static func _roomy(picker: RandomNumberGenerator, rows: Array) -> Array:
+	if picker.randf() < MapShape.PLAIN:
+		return rows
+	var size := MapShape.box(picker, _tiles_in(rows))
+	var made: Array = []
+	for y in size.y:
+		made.append("t".repeat(size.x))
+	return made
 
 
 ## A random map inside one building: the `which`-th kind of IndoorTheme.BUILDINGS.
@@ -197,12 +218,10 @@ static func indoor_layout(picker: RandomNumberGenerator, which: int, options := 
 	if kind == "warehouse":
 		var sizes: Array = WarehouseTheme.SHAPES[options.get("size", 1)]
 		var tiles: Vector2i = sizes[picker.randi_range(0, sizes.size() - 1)]
-		var rows: Array = []
-		for y in tiles.y:
-			rows.append("t".repeat(tiles.x))
-		return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.WAREHOUSE, "random": true, "options": options, "rows": rows, "building": kind}
+		var rows := MapShape.rows(picker, tiles.x * tiles.y, 2)
+		return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.WAREHOUSE, "side": WarehouseTheme.SIDE, "random": true, "options": options, "rows": rows, "building": kind}
 	return {"name": IndoorTheme.BUILDINGS[kind]["name"], "theme": MapType.INDOOR, "random": true, "options": options,
-		"rows": shapes[picker.randi_range(0, shapes.size() - 1)], "building": kind}
+		"rows": MapShape.dressed(picker, MapShape.rows(picker, _tiles_in(shapes[picker.randi_range(0, shapes.size() - 1)]), 2), Vector2i(2, 2), false), "building": kind}
 
 
 ## A random chase map: a different loop on every tile.
@@ -246,7 +265,12 @@ static var free_piece_cells := {}
 static var free_stairs_cells := {}
 
 
+## What is missing of the rectangle the current map lies in (MapShape), in cells: solid, and nothing gets there.
+static var outside: Array[Rect2i] = []
+
+
 static func _clear_free() -> void:
+	outside = []
 	free_stairs_cells = {}
 	free_walls = []
 	free_wall_cells = {}
@@ -322,7 +346,7 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	_clear_building()
 	building = preset.get("building", "")
 	style = preset.get("style", "")
-	var size := MapLayouts.size_in_tiles(preset) * MapLayouts.TILE_SIZE
+	var size := MapLayouts.size_in_tiles(preset) * int(preset.get("side", MapLayouts.TILE_SIZE))
 	width = size.x
 	height = size.y
 
@@ -347,18 +371,50 @@ static func generate(map_seed: int, map_type := MapType.SUBURB, layout := -1, op
 	_add_levels(canvas, builder)
 	builder.finish_levels(canvas, options)
 	for k in range(1, levels.size()):
-		if building != "" and floor_at(levels[k]["area"].position + Vector2i.ONE * 3) == "":
+		var bare: bool = not floors.any(func(item: Dictionary) -> bool: return levels[k]["area"].intersects(item["rect"]))
+		if building != "" and bare:
 			floors.append({"rect": levels[k]["area"], "kind": "cell_floor"})
 		elif levels[k]["level"] < 0 and floor_at(levels[k]["area"].get_center()) == "":
 			floors.append({"rect": levels[k]["area"], "kind": "cellar_floor", "inside": true})
 	for node in canvas.scene_nodes:
 		node.free()
-	var grid := finish_grid(canvas.grid)
+	_turn_corner_hooks(canvas)
+	var grid := _drop_lone_pallets(finish_grid(canvas.grid))
 	if options.has("infection"): # (nobody would ever power them)
 		for door: Dictionary in rollers:
 			door["generator"] = Vector2i(-1, -1)
 		return without(without(grid, WallKind.GENERATOR), WallKind.ROLLER)
 	return grid
+
+
+## A hook in the corner of two walls (or a step from it) stands there at 45 degrees, its arm out into
+## the room, not along one of them.
+static func _turn_corner_hooks(canvas: MapCanvas) -> void:
+	for y in height:
+		for x in width:
+			var cell := Vector2i(x, y)
+			if canvas.get_kind(cell) != WallKind.HOOK or free_piece_cells.has(cell):
+				continue
+			for way in MapCanvas.DIAGONALS: # (out of the corner)
+				var corner := cell
+				for back: Vector2i in [Vector2i(-way.x, 0), Vector2i(0, -way.y)]:
+					if canvas.get_kind(corner + back) == WallKind.EMPTY and _is_wall(corner + back * 2, canvas):
+						corner += back
+				var walls: Array = [corner + Vector2i(-way.x, 0), corner + Vector2i(0, -way.y)]
+				if not walls.all(_is_wall.bind(canvas)) or not _is_wall(corner - way, canvas):
+					continue
+				if not MapPieces.rect_cells(Rect2i(corner, Vector2i.ONE).merge(Rect2i(corner + way * 2, Vector2i.ONE))).all(func(other: Vector2i) -> bool:
+						return other == cell or canvas.is_free(other)):
+					continue
+				var at := (Vector2(corner) + Vector2(0.5, 0.5)) * Rules.CELL_SIZE
+				at -= Vector2(way) * Vector2(16.0 - WallKind.thickness(canvas.get_kind(walls[0])), 16.0 - WallKind.thickness(canvas.get_kind(walls[1]))) / 2.0
+				canvas.set_kind(cell, WallKind.EMPTY)
+				add_free_piece(canvas, WallKind.HOOK, at, Vector2.DOWN.angle_to(Vector2(way)))
+				break
+
+
+static func _is_wall(cell: Vector2i, canvas: MapCanvas) -> bool:
+	return canvas.get_kind(cell) in [WallKind.BRICK, WallKind.INTERIOR, WallKind.LOG_WALL] and not is_diagonal_in(canvas.grid, cell) and not free_wall_cells.has(cell)
 
 
 ## The map with nothing of `kind` (a piece) on it.
@@ -676,6 +732,11 @@ static func locker_partner(grid: PackedByteArray, cell: Vector2i) -> Vector2i:
 ## floor in front); one with no room for that is taken away.
 static func pair_lockers(grid: PackedByteArray) -> PackedByteArray:
 	var paired := {}
+	var landings := {} # the floor before the stairs stays free
+	for stairs: Dictionary in staircases:
+		for on_b in [false, true]:
+			for cell in MapCanvas.landing(stairs["shape"], on_b):
+				landings[cell + (stairs["offset"] if on_b else Vector2i.ZERO)] = true
 	for y in height:
 		LoadTick.tick()
 		for x in width:
@@ -694,7 +755,7 @@ static func pair_lockers(grid: PackedByteArray) -> PackedByteArray:
 				for side: Vector2i in [Vector2i(-back.y, back.x), Vector2i(back.y, -back.x)]:
 					var other: Vector2i = cell + side
 					if is_free(grid, other) and is_wallish(grid, other + back) \
-							and WallKind.is_passable(kind_in(grid, other - back)) and not paired.has(other):
+							and WallKind.is_passable(kind_in(grid, other - back)) and not paired.has(other) and not landings.has(other):
 						partner = other
 						break
 			var i := index(cell.x, cell.y)
@@ -863,6 +924,38 @@ static func normalize_pallets(grid: PackedByteArray) -> PackedByteArray:
 				if not grown:
 					break
 	return grid
+
+
+## A pallet needs something at both ends that stops who runs round it: one with an open end, or with
+## something standing in its gap, goes.
+
+static func _drop_lone_pallets(grid: PackedByteArray) -> PackedByteArray:
+	var seen := {}
+	for y in height:
+		LoadTick.tick()
+		for x in width:
+			var cell := Vector2i(x, y)
+			if seen.has(cell) or free_piece_cells.has(cell) or kind_in(grid, cell) != WallKind.PALLET:
+				continue
+			var stands := false
+			var run: Array[Vector2i] = []
+			for along: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+				var cells: Array[Vector2i] = [cell]
+				while kind_in(grid, cells[-1] + along) == WallKind.PALLET:
+					cells.append(cells[-1] + along)
+				if cells.size() > run.size():
+					run = cells
+				stands = stands or (cells.size() > 1 or run.size() == 1) and [cells[0] - along, cells[-1] + along].all(func(end: Vector2i) -> bool: return holds_pallet(grid, end))
+			for other in run:
+				seen[other] = true
+				if not stands:
+					grid[index(other.x, other.y)] = WallKind.EMPTY | (grid[index(other.x, other.y)] & WallKind.INDOOR)
+	return grid
+
+
+## True if what is in `cell` closes the end of a pallet's gap.
+static func holds_pallet(grid: PackedByteArray, cell: Vector2i) -> bool:
+	return WallKind.blocks_movement(kind_in(grid, cell)) or free_piece_cells.has(cell) or free_wall_cells.has(cell) or is_diagonal_in(grid, cell)
 
 
 ## Widens a pallet gap through `cell` if it can: it must be a plain wall, with

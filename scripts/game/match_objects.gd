@@ -410,7 +410,13 @@ func add_chest_progress(index: int, amount: float) -> bool:
 
 
 func hatch_near(point: Vector2) -> bool:
-	return hatch_state == HatchState.OPEN and in_reach(point, [hatch_cell])
+	return hatch_state == HatchState.OPEN and in_reach(point, _rect_cells(hatch_rect()))
+
+
+## The cells its frame covers, three by three (one walks over it); only its own where there is no room.
+func hatch_rect() -> Rect2i:
+	var rect := Rect2i(hatch_cell, Vector2i.ONE).grow(1)
+	return rect if _rect_cells(rect).all(func(cell: Vector2i) -> bool: return cell == hatch_cell or world.is_open_floor(cell)) else Rect2i(hatch_cell, Vector2i.ONE)
 
 
 func gates_revealed() -> bool:
@@ -548,7 +554,8 @@ func _physics_process(delta: float) -> void:
 	_dirty.clear()
 
 
-## A door whose generator is done rolls up, on every peer by itself; all the way up one can pass.
+## A door whose generator is done rolls up, on every peer by itself; from half way (Rules.ROLLER_PASSABLE) one can
+## see and go through.
 func _roll_doors(delta: float) -> void:
 	for i in rollers.size():
 		var door: Dictionary = rollers[i]
@@ -558,8 +565,9 @@ func _roll_doors(delta: float) -> void:
 				var board := get_tree().get_first_node_in_group(SoundBoard.GROUP) as SoundBoard
 				if board:
 					board.play_at("roller", door["center"])
-			door["rolled"] = minf(door["rolled"] + delta / Rules.ROLLER_TIME, 1.0)
-			if door["rolled"] == 1.0:
+			var before: float = door["rolled"]
+			door["rolled"] = minf(before + delta / Rules.ROLLER_TIME, 1.0)
+			if before < Rules.ROLLER_PASSABLE and door["rolled"] >= Rules.ROLLER_PASSABLE:
 				_set_roller(i, WallKind.EMPTY)
 			queue_redraw()
 		elif not done and door["rolled"] > 0.0: # (a dev test put the generator back)
@@ -845,7 +853,7 @@ func _draw() -> void:
 				draw_rect(rect.grow(-6.0), Color(color, 0.6))
 	for door: Dictionary in rollers:
 		if door["rolled"] < 1.0:
-			_draw_roller(door)
+			_draw_roller(self, door)
 	if hatch_state != HatchState.HIDDEN:
 		var center := (Vector2(hatch_cell) + Vector2(0.5, 0.5)) * size
 		SpriteBank.draw_object(self, "hatch_open" if hatch_state == HatchState.OPEN else "hatch_closed", center, Vector2i.DOWN)
@@ -853,27 +861,46 @@ func _draw() -> void:
 
 ## A roller door from above: its slats, less and less of them as they wind up onto the drum on one
 ## side; a red lamp at both ends, an orange one flashing while it moves.
-func _draw_roller(door: Dictionary) -> void:
+func _draw_roller(canvas: CanvasItem, door: Dictionary) -> void:
 	var half: float = door["half"]
 	var moving: bool = door["rolled"] > 0.0
 	var rolled := smoothstep(0.12, 1.0, door["rolled"])
-	draw_set_transform(door["center"] + (Vector2(0, randf_range(-0.6, 0.6)) if moving else Vector2.ZERO), 0.0 if door["across"].y != 0.0 else PI / 2.0)
+	canvas.draw_set_transform(door["center"] + (Vector2(0, randf_range(-0.6, 0.6)) if moving else Vector2.ZERO), 0.0 if door["across"].y != 0.0 else PI / 2.0)
 	var deep := roundf(lerpf(14.0, 3.0, rolled))
-	draw_rect(Rect2(-half, -8, half * 2.0, deep + 2.0), Color(0.07, 0.07, 0.09))
-	draw_rect(Rect2(-half, -7, half * 2.0, deep), Color(0.44, 0.47, 0.52))
+	canvas.draw_rect(Rect2(-half, -8, half * 2.0, deep + 2.0), Color(0.07, 0.07, 0.09))
+	canvas.draw_rect(Rect2(-half, -7, half * 2.0, deep), Color(0.44, 0.47, 0.52))
+	if deep < 14.0: # (light comes in where it is up)
+		canvas.draw_rect(Rect2(-half, deep - 7.0, half * 2.0, 14.0 - deep), Color(0.98, 0.93, 0.76, 0.25 + 0.5 * rolled))
 	var y := fposmod(rolled * 60.0, 4.0)
 	while y < deep:
-		draw_rect(Rect2(-half, -7 + floorf(y), half * 2.0, 1), Color(0.62, 0.66, 0.72))
+		canvas.draw_rect(Rect2(-half, -7 + floorf(y), half * 2.0, 1), Color(0.62, 0.66, 0.72))
 		if y + 1.0 < deep:
-			draw_rect(Rect2(-half, -6 + floorf(y), half * 2.0, 1), Color(0.28, 0.3, 0.34))
+			canvas.draw_rect(Rect2(-half, -6 + floorf(y), half * 2.0, 1), Color(0.28, 0.3, 0.34))
 		y += 4.0
 	for k in ceili(half * 2.0 / 8.0): # the rubber at its lower edge, striped
-		draw_rect(Rect2(-half + k * 8.0, -9 + deep, 8, 2), Color(0.86, 0.68, 0.16) if k % 2 == 0 else Color(0.12, 0.11, 0.12))
+		canvas.draw_rect(Rect2(-half + k * 8.0, -9 + deep, 8, 2), Color(0.86, 0.68, 0.16) if k % 2 == 0 else Color(0.12, 0.11, 0.12))
 	var lamp := Color(0.75, 0.1, 0.08) if not moving else Color(1.0, 0.62, 0.12) if fmod(door["rolled"] * 12.0, 1.0) < 0.5 else Color(0.4, 0.2, 0.05)
 	for side: float in [-1.0, 1.0]:
-		draw_rect(Rect2(side * (half - 4.0) - 2.0, -9, 4, 4), Color(0.05, 0.05, 0.06))
-		draw_rect(Rect2(side * (half - 4.0) - 1.0, -8, 2, 2), lamp)
-	draw_set_transform(Vector2.ZERO)
+		canvas.draw_rect(Rect2(side * (half - 4.0) - 2.0, -9, 4, 4), Color(0.05, 0.05, 0.06))
+		canvas.draw_rect(Rect2(side * (half - 4.0) - 1.0, -8, 2, 2), lamp)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## Draws the doors that the cells `seen` belong to (keys) on `canvas`, above the fog: one sees them
+## whole, and how they go up.
+func draw_seen_rollers(canvas: CanvasItem, seen: Dictionary) -> void:
+	for door: Dictionary in rollers:
+		if door["rolled"] < 1.0 and _is_among(door, seen):
+			_draw_roller(canvas, door)
+
+
+## True if one of the doors of the cells `seen` is going up.
+func is_rolling(seen: Dictionary) -> bool:
+	return rollers.any(func(door: Dictionary) -> bool: return door["rolled"] > 0.0 and door["rolled"] < 1.0 and _is_among(door, seen))
+
+
+static func _is_among(door: Dictionary, seen: Dictionary) -> bool:
+	return door["cells"].any(func(cell: Vector2i) -> bool: return seen.has(cell))
 
 
 ## The map draws opened chests and running generators (green lights) with their

@@ -1031,9 +1031,16 @@ func _cell_draw(index: int, entry: Array) -> void:
 
 ## Light on the steps: at the foot of the stairs, how much more at their top; and how dark their
 ## foot is seen from the upper floor.
-const STEP_LIGHT := 0.8
-const STEP_CLIMB := 0.42
+const STEP_LIGHT := 0.62
+const STEP_CLIMB := 0.7
 const STEP_DEEP := 0.3
+## The parapet round open stairs (_stair_frame()): from which height on, pixels between its posts, how
+## deep the barrier at the top end is; of what -> its dark, plain and lit colour.
+const FRAME_FROM := 0.36
+const FRAME_POSTS := 26.0
+const FRAME_END := 9.0
+const FRAME_TONES := {"metal": [Color(0.17, 0.19, 0.22), Color(0.33, 0.36, 0.41), Color(0.6, 0.65, 0.71)], "stone": [Color(0.3, 0.3, 0.32), Color(0.6, 0.6, 0.61), Color(0.84, 0.84, 0.83)],
+	"wood": [Color(0.24, 0.15, 0.09), Color(0.43, 0.29, 0.18), Color(0.64, 0.46, 0.29)], "log": [Color(0.18, 0.12, 0.08), Color(0.34, 0.23, 0.15), Color(0.54, 0.39, 0.26)]}
 
 
 ## The steps of every staircase on both levels: each its own height, lighter the higher it is,
@@ -1047,13 +1054,16 @@ func _prepare_steps() -> void:
 		for on_b: bool in [false, true]:
 			var offset := Vector2(stairs["offset"]) * Rules.CELL_SIZE if on_b else Vector2.ZERO
 			var lower: bool = stairs["up"] != on_b
-			var whole := Vector2i(_step_draws.size(), _step_draws.size() + stairs["steps"].size())
+			var framed: bool = lower and shape.get("open", false)
+			var whole := Vector2i(_step_draws.size(), _step_draws.size() + stairs["steps"].size() + int(framed))
 			for step: Dictionary in stairs["steps"]:
 				var high := StairShapes.height_of(step, stairs["up"])
 				_draw_step(step, offset, lower, high, stairs["up"], texture)
 				if lower and high * 4.0 >= 1.0:
 					for i in _sight.squares_under([[Transform2D(0.0, offset) * (step["outline"] as PackedVector2Array)]]):
 						_cell_draw(i, [3, mini(floori(high * 4.0), 3), _step_draws.size() - 1, whole])
+			if framed:
+				_step_draws.append(_stair_frame(stairs, offset))
 			if not lower:
 				for side: Array in stairs["edges"]["sides"]:
 					var high: float = (side[2] + side[3]) / 2.0
@@ -1061,6 +1071,70 @@ func _prepare_steps() -> void:
 					var into: Vector2 = -side[4] * minf(2.0 + deep * 9.0, 7.0)
 					_step_draws.append([[PackedVector2Array([side[0] + offset, side[1] + offset, side[1] + into + offset, side[0] + into + offset]),
 						PackedVector2Array(), null, Color(0.0, 0.0, 0.0, 0.4)]])
+
+
+## Round the higher part of stairs without railings, seen from below: a parapet along their sides
+## that grows with them, with posts, and a barrier across their top end. Only drawn: they are too
+## high there to get on or off anyway (see StairShapes).
+func _stair_frame(stairs: Dictionary, offset: Vector2) -> Array:
+	var up: bool = stairs["up"]
+	var made_of: String = _stairs_made_of.get(MapGenerator.index(stairs["shape"]["cells"][0].x, stairs["shape"]["cells"][0].y), "stone")
+	var tones: Array = FRAME_TONES.get(made_of, FRAME_TONES["stone"])
+	var under: Array = []
+	var tops: Array = []
+	var posts: Array = []
+	var end: Array = stairs["edges"]["end_b" if up else "end_a"]
+	for side: Array in stairs["edges"]["sides"]:
+		var high: float = (side[2] + side[3]) / 2.0 if up else 1.0 - (side[2] + side[3]) / 2.0
+		if high < FRAME_FROM:
+			continue
+		var wide := lerpf(3.0, 6.0, inverse_lerp(FRAME_FROM, 1.0, high))
+		_bar(under, tops, side[0] + offset, side[1] + offset, side[4], wide, tones)
+		var middle: Vector2 = (side[0] + side[1]) / 2.0 + offset - side[4] * wide / 2.0
+		if posts.all(func(other: Vector2) -> bool: return other.distance_to(middle) > FRAME_POSTS):
+			posts.append(middle)
+	var a: Vector2 = end[0] + offset
+	var b: Vector2 = end[1] + offset
+	var last: PackedVector2Array = stairs["steps"][-1 if up else 0]["outline"]
+	var inside := Vector2.ZERO
+	for point in last:
+		inside += (point + offset) / last.size()
+	var out := (b - a).orthogonal().normalized()
+	if out.dot(a - inside) < 0.0:
+		out = -out
+	_bar(under, tops, a, b, out, FRAME_END, tones)
+	var along := (b - a).normalized()
+	var long := a.distance_to(b)
+	if made_of == "metal" or made_of == "stone" and MapGenerator.building == "warehouse": # yellow and black across it
+		var k := 4.0
+		while k + 9.0 < long - 4.0:
+			tops.append([PackedVector2Array([a + along * k - out * 2.0, a + along * (k + 5.0) - out * 2.0, a + along * (k + 9.0) - out * (FRAME_END - 2.0), a + along * (k + 4.0) - out * (FRAME_END - 2.0)]),
+				PackedVector2Array(), null, Color(0.78, 0.6, 0.14)])
+			k += 11.0
+	else: # the joints of its blocks or planks
+		var joints := maxi(roundi(long / 20.0), 1)
+		for k in range(1, joints):
+			var at := a + along * long * k / joints
+			tops.append([PackedVector2Array([at, at + along, at + along - out * FRAME_END, at - out * FRAME_END]), PackedVector2Array(), null, tones[0]])
+	for corner: Vector2 in [a + along * 4.0 - out * 4.0, b - along * 4.0 - out * 4.0]:
+		posts = posts.filter(func(other: Vector2) -> bool: return other.distance_to(corner) > FRAME_POSTS * 0.6)
+		posts.append(corner)
+	for at: Vector2 in posts:
+		var big := 5.0 if at in posts.slice(-2) else 4.0
+		tops.append([_square(at, big), PackedVector2Array(), null, MapWalls.OUTLINE])
+		tops.append([_square(at, big - 1.0), PackedVector2Array(), null, tones[1]])
+		tops.append([_square(at - Vector2.ONE * 0.5, big - 2.5), PackedVector2Array(), null, tones[2]])
+	return under + tops
+
+
+## A bar along the edge from `a` to `b`, `wide` pixels toward the steps (`out` is away from them).
+static func _bar(under: Array, tops: Array, a: Vector2, b: Vector2, out: Vector2, wide: float, tones: Array) -> void:
+	for part: Array in [[under, 1.5, -wide - 1.5, MapWalls.OUTLINE], [tops, 0.0, -wide, tones[1]], [tops, 0.0, -1.5, tones[2]], [tops, 1.5 - wide, -wide, tones[0]]]:
+		part[0].append([PackedVector2Array([a + out * part[1], b + out * part[1], b + out * part[2], a + out * part[2]]), PackedVector2Array(), null, part[3]])
+
+
+static func _square(at: Vector2, half: float) -> PackedVector2Array:
+	return PackedVector2Array([at + Vector2(-half, -half), at + Vector2(half, -half), at + Vector2(half, half), at + Vector2(-half, half)])
 
 
 func _draw_step(step: Dictionary, offset: Vector2, lower: bool, high: float, up: bool, texture: Texture2D) -> void:
@@ -1073,7 +1147,7 @@ func _draw_step(step: Dictionary, offset: Vector2, lower: bool, high: float, up:
 	# The edge on the lower side of the step is its front, the next step rises behind the other.
 	var front := [outline[0], outline[1]] if up else [outline[last], outline[last - 1]]
 	var back := [outline[last], outline[last - 1]] if up else [outline[0], outline[1]]
-	draws.append([_strip(front, back, 0.0, 2.0), PackedVector2Array(), null, Color(1.0, 1.0, 1.0, 0.34 * minf(light, 1.0))])
+	draws.append([_strip(front, back, 0.0, 2.0), PackedVector2Array(), null, Color(1.0, 1.0, 1.0, 0.46 * minf(light, 1.0))])
 	draws.append([_strip(back, front, 0.0, 2.0), PackedVector2Array(), null, Color(0.0, 0.0, 0.0, 0.36)])
 	_step_draws.append(draws)
 
@@ -1294,21 +1368,28 @@ func open_sides(rect: Rect2i) -> Array:
 	return sides
 
 
+## What is on the ground below the side of a hook (tools/hook_sprites.py): pools, smears, old dirt.
+const HOOK_GROUND := ["hook_ground", "hook_ground_2", "hook_ground_3", "hook_ground_4", "hook_ground_5", "hook_ground_6", "hook_ground_7"]
+
+
 ## The signs on the ground of where things are used from (see _decal_draws).
 func _prepare_decals() -> void:
 	_decal_draws.clear()
-	var blood := SpriteBank.texture("decals/hook_ground.png")
+	var pools: Array = HOOK_GROUND.map(func(name: String) -> Texture2D: return SpriteBank.texture("decals/%s.png" % name))
 	var size := float(Rules.CELL_SIZE)
-	if blood == null:
+	if pools[0] == null:
 		return
+	var next := MapGenerator.width + MapGenerator.free_pieces.size()
 	for piece: Dictionary in _objects:
 		var rect: Rect2i = piece["cells"]
 		var center: Vector2 = piece["position"]
 		var facing: Vector2i = piece["facing"]
 		match piece["kind"]:
 			WallKind.HOOK, WallKind.HOOK_QUAD:
-				var pool := Vector2(blood.get_size())
-				for side: Vector2i in MapPieces.sides(self, piece): # (blood only where a mouse can be hung)
+				for side: Vector2i in MapPieces.sides(self, piece): # (blood only where a mouse can be hung, another kind at each)
+					next += 1 + hash(rect.position) % 3
+					var blood: Texture2D = pools[next % pools.size()]
+					var pool := Vector2(blood.get_size())
 					_decal_draws.append([blood, Rect2(-pool / 2.0, pool), Rect2(Vector2.ZERO, pool), center,
 						piece["turn"] + MapPieces.FACING_ROTATION[side]])
 			WallKind.LOCKER, WallKind.CHEST: # one patch in front, as wide as it is
@@ -1462,10 +1543,13 @@ func _make_layers() -> void:
 				_draw_object_on(node, _objects[hill[3]]))
 	if not _step_draws.is_empty():
 		var steps := DrawBatch.new()
+		var edges := DrawBatch.new() # (over every step's picture, whichever of them came first)
 		for draws: Array in _step_draws:
 			for item: Array in draws:
-				steps.add(item[0], item[1], item[2], item[3])
-		_add_layer(func(node: Node2D) -> void: steps.draw(node))
+				(steps if item[2] else edges).add(item[0], item[1], item[2], item[3])
+		_add_layer(func(node: Node2D) -> void:
+			steps.draw(node)
+			edges.draw(node))
 	var water := SpriteBank.tiles(WallKind.WATER)
 	var tiles := _in_chunks(_tile_draws.filter(func(item: Array) -> bool: return item[1] != water), func(item: Array) -> Vector2: return item[0].position)
 	for chunk: Vector2i in tiles:

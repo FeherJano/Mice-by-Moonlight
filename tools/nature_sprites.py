@@ -724,7 +724,8 @@ def dirt():
 
 
 # What covers the ground here and there, 8 of each, 16 x 16 pixels (GroundCover.Kind, in this order).
-COVER = ("tuft", "tall", "leaves", "sticks", "daisies", "wildflowers", "pebbles", "mushrooms", "clover", "ferns", "dry", "branch", "dust", "damp", "crack", "rubble", "prairie", "straw", "seeds")
+COVER = ("tuft", "tall", "leaves", "sticks", "daisies", "wildflowers", "pebbles", "mushrooms", "clover", "ferns", "dry", "branch", "dust", "damp", "crack", "rubble", "prairie", "straw", "seeds",
+         "paper", "scrap", "splinters", "card", "wrap", "cans", "butts", "rag", "shards", "grit", "scuff")
 
 
 def cover():
@@ -832,6 +833,99 @@ def cover():
                     dot(cx, cy, tone)
                     dot(cx + 1, cy, [c * 0.8 for c in tone])
                     dot(cx, cy + 1, [c * 0.6 for c in tone])
+            elif kind == "paper": # sheets, some crumpled
+                for n in range(1 + int(h(9) * 2.4)):
+                    cx, cy, a, crumpled = 4.5 + h(n) * 7, 4.5 + h(n, 1) * 7, h(n, 2) * math.pi, h(n, 3) > 0.7
+                    tone = ((178, 174, 160), (164, 156, 134), (150, 156, 160))[int(h(n, 4) * 3)]
+                    for y in range(16):
+                        for x in range(16):
+                            u, v = (x + 0.5 - cx) * math.cos(a) + (y + 0.5 - cy) * math.sin(a), -(x + 0.5 - cx) * math.sin(a) + (y + 0.5 - cy) * math.cos(a)
+                            if crumpled and math.hypot(u, v) < 2.1:
+                                dot(x, y, [c * (0.7 + 0.4 * h(x, y)) for c in tone])
+                            elif not crumpled and abs(u) < 2.4 and abs(v) < 3.3:
+                                dot(x, y, [c * (0.72 if int(v + 9) % 2 and abs(u) < 1.6 and abs(v) < 2.6 else 1.0) for c in tone])
+            elif kind == "scrap": # nuts, bolts, washers, bits of wire
+                for n in range(3 + int(h(9) * 4)):
+                    x, y, what = int(2 + h(n) * 11), int(2 + h(n, 1) * 11), h(n, 2)
+                    tone = (134, 138, 144) if h(n, 3) > 0.35 else (130, 92, 62)
+                    if what < 0.35: # a nut
+                        for dx, dy in ((0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)):
+                            dot(x + dx, y + dy, [c * (1.1 if dx + dy < 2 else 0.7) for c in tone])
+                    elif what < 0.75: # a bolt
+                        for s in range(4):
+                            dot(x + s, y + (s if h(n, 4) > 0.5 else 0), [c * (1.1 if s else 0.8) for c in tone])
+                        dot(x, y + 1, tone)
+                    else: # wire
+                        for s in range(7):
+                            dot(x + s * 0.8, y + math.sin(s * 0.9) * 1.6, ((150, 74, 34), (46, 46, 52), (52, 84, 124))[int(h(n, 5) * 3)])
+            elif kind == "splinters": # off the pallets
+                for n in range(3 + int(h(9) * 4)):
+                    x, y, a, long = 3 + h(n) * 10, 3 + h(n, 1) * 10, h(n, 2) * math.pi, 2 + int(h(n, 3) * 5)
+                    for s in range(long):
+                        dot(x + math.cos(a) * s, y + math.sin(a) * s, [c * (0.8 + 0.4 * h(n, 4)) for c in (146, 110, 70)])
+            elif kind == "card": # torn cardboard
+                cx, cy, a = 7.5, 7.5, h(2) * math.pi
+                for y in range(16):
+                    for x in range(16):
+                        u, v = (x - cx) * math.cos(a) + (y - cy) * math.sin(a), -(x - cx) * math.sin(a) + (y - cy) * math.cos(a)
+                        if abs(u) < 3 + h(3) * 3 + (h(int(v) + 20, 6) - 0.5) * 2 and abs(v) < 2.4 + h(4) * 2.4:
+                            dot(x, y, [c * (0.78 if abs(u) < 0.6 else 1.0 if v < 1 else 0.88) for c in (138, 106, 70)])
+            elif kind == "wrap": # plastic foil and strapping
+                if k % 2:
+                    for y in range(16):
+                        for x in range(16):
+                            d = 1.0 - math.hypot((x - 7.5) / 6.5, (y - 7.5) / 4.5) + (_noise(x + k * 16, y, 560, 128) - 0.5) * 0.9
+                            if d > 0.12:
+                                cell[y, x] = (176, 190, 200, 120 if h(x + y, 7) > 0.75 else 52)
+                else:
+                    x, y, a = 2.0, 4 + h(2) * 8, (h(3) - 0.5)
+                    for s in range(15):
+                        dot(x, y, (156, 134, 52) if k % 4 else (74, 104, 134))
+                        a += (h(s, 5) - 0.5) * 1.3
+                        x, y = x + math.cos(a), y + math.sin(a)
+            elif kind == "cans": # a crushed can, a cup, a bottle
+                x, y = int(4 + h(1) * 6), int(4 + h(2) * 6)
+                tone = ((150, 52, 46), (142, 148, 154), (62, 96, 132), (188, 182, 168), (66, 104, 70))[int(h(3) * 5)]
+                wide, high = ((6, 3), (4, 4), (7, 3))[k % 3]
+                for dy in range(high):
+                    for dx in range(wide):
+                        if (dx in (0, wide - 1)) and (dy in (0, high - 1)):
+                            continue
+                        dot(x + dx, y + dy, [c * (1.2 if dy == 0 else 0.65 if dy == high - 1 else 1.0) for c in (tone if 0 < dx < wide - 1 else (150, 152, 156))])
+            elif kind == "butts": # cigarette ends, bottle caps, crumbs
+                for n in range(3 + int(h(9) * 4)):
+                    x, y = int(2 + h(n) * 11), int(2 + h(n, 1) * 11)
+                    if h(n, 2) > 0.3:
+                        dot(x, y, (186, 180, 166)); dot(x + 1, y + (n % 2), (178, 172, 158)); dot(x + 2, y + (n % 2), (172, 112, 58))
+                    else:
+                        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                            dot(x + dx, y + dy, (150, 122, 52) if dx + dy < 2 else (96, 76, 34))
+            elif kind == "rag": # a rag or a glove
+                tone = ((116, 60, 54), (84, 96, 112), (126, 116, 92), (150, 112, 52))[k % 4]
+                for y in range(16):
+                    for x in range(16):
+                        d = 1.0 - math.hypot((x - 7.5) / 5.4, (y - 7.5) / 4.0) + (_noise(x + k * 16, y, 565, 128) - 0.5) * 0.9
+                        if d > 0.2:
+                            dot(x, y, [c * (0.7 + 0.5 * _noise(x * 2 + k * 16, y, 566, 128)) for c in tone])
+            elif kind == "shards": # glass
+                for n in range(5 + int(h(9) * 5)):
+                    x, y = int(2 + h(n) * 12), int(2 + h(n, 1) * 12)
+                    tone = (126, 158, 168) if k % 3 else (84, 122, 84)
+                    dot(x, y, [c * 1.25 for c in tone])
+                    if h(n, 2) > 0.4:
+                        dot(x + 1, y, tone); dot(x, y + 1, [c * 0.7 for c in tone])
+            elif kind == "grit": # dust and crumbs: the floor is not clean anywhere
+                for n in range(26):
+                    x, y = int(h(n) * 16), int(h(n, 1) * 16)
+                    light = h(n, 2) > 0.55
+                    cell[y, x] = (*((150, 144, 130) if light else (16, 15, 14)), 74 if light else 96)
+            elif kind == "scuff": # scratches of what was dragged about
+                for n in range(2 + int(h(9) * 2)):
+                    x, y, a = 2 + h(n) * 8, 2 + h(n, 1) * 12, (h(4) - 0.5) * 2.4 + (h(n, 5) - 0.5) * 0.3
+                    for s in range(5 + int(h(n, 3) * 8)):
+                        px, py = int(x + math.cos(a) * s), int(y + math.sin(a) * s)
+                        if 0 <= px < 16 and 0 <= py < 16 and h(s, 30 + n) > 0.2:
+                            cell[py, px] = (*((154, 154, 150) if n % 2 else (14, 14, 15)), 62)
             else: # ferns: fronds from the middle
                 for n in range(6):
                     a = n / 6 * math.tau + h(1)

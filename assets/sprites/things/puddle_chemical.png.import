@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dybkjnj454lqp"
-path="res://.godot/imported/spill_green_small.png-491cb1379f8f134def47f074f817ed4f.ctex"
+uid="uid://b0uh4612phvj2"
+path="res://.godot/imported/puddle_chemical.png-4ef65c38c8437d4ce5051f56d48211d9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/things/spill_green_small.png"
-dest_files=["res://.godot/imported/spill_green_small.png-491cb1379f8f134def47f074f817ed4f.ctex"]
+source_file="res://assets/sprites/things/puddle_chemical.png"
+dest_files=["res://.godot/imported/puddle_chemical.png-4ef65c38c8437d4ce5051f56d48211d9.ctex"]
 
 [params]
 

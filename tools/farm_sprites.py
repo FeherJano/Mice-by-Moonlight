@@ -1031,6 +1031,15 @@ def gaps_of(name, wood):
     ms.PALETTE.update(kept)
 
 
+def _frame(c, half):
+    """The white frame every vault has, whatever it is of: posts at both ends, rails along both faces."""
+    end = half - 1
+    for y in (-7.0, 5.5):
+        c.box(-end, y, end, y + 1.5, "white", 9.0)
+    for x in (-end, end - 3):
+        c.box(x, -7, x + 3, 7, "white", 12.0)
+
+
 def _low_bales(c, half):
     """One low layer of bales to jump over."""
     south = ms.Canvas((c.w, c.h))
@@ -1044,6 +1053,7 @@ def _low_bales(c, half):
     for k in range(half):
         x, y = -half + 1 + _hash(k, 1, 751) * (half * 2 - 2), -7 + _hash(k, 2, 751) * 14
         c.capsule([(x, y), (x + 2, y + _hash(k, 3, 751) * 3 - 1.5)], 0.7, "wheat_ear", 5.6)
+    _frame(c, half)
 
 
 def _low_stones(c, half):
@@ -1052,6 +1062,7 @@ def _low_stones(c, half):
     for k in range(half):
         x, y = -half + 2.5 + _hash(k, 1, 752) * (half * 2 - 5), -4 + _hash(k, 2, 752) * 8
         c.ellipse(x, y, 2.6, 2.1, "field_stone_warm" if k % 4 == 1 else "field_stone", 3.0 + _hash(k, 3, 752) * 1.4)
+    _frame(c, half)
 
 
 # --- The ground ------------------------------------------------------------------------------------------

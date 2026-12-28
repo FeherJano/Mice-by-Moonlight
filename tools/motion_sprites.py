@@ -133,14 +133,14 @@ def gate_lever(c, stage):
 
 def hatch_lid(c, stage):
     """The lid from flipped back (0) to almost shut (4)."""
-    c.box(-6, -6, 6, 6, "black", 0.6)
+    kit.hatch_frame(c)
+    kit.hatch_shaft(c)
     angle = math.radians((25, 60, 95, 130, 158)[stage])   # 0 = flipped back, 180 = shut
-    edge = -6 - 11 * math.cos(angle)
-    high = 11 * math.sin(angle)
-    for k in range(12):
-        t = k / 11.0
-        y = -6 + (edge + 6) * t
-        c.box(-6, y - 0.8, 6, y + 0.8, "metal" if k % 4 else "metal_dark", 1.6 + high * t)
+    edge = -15.5 - 31 * math.cos(angle)
+    if edge < -15.5:
+        kit.hatch_door(c, min(edge, -18.0), -15.5, 8.0 + 8 * math.sin(angle), True)
+    else:
+        kit.hatch_door(c, -15.5, max(edge, -12.0), 8.0 + 8 * math.sin(angle))
 
 
 PARTS = {  # name: (drawing(canvas, stage), stages, side of the square frames)
@@ -156,7 +156,7 @@ PARTS = {  # name: (drawing(canvas, stage), stages, side of the square frames)
     "pallet_fall": (pallet_fall, 5, 48),
     "pallet_cracked": (pallet_cracked, 2, 48),
     "gate_lever": (gate_lever, 8, 20),
-    "hatch_lid": (hatch_lid, 5, 40),
+    "hatch_lid": (hatch_lid, 5, 88),
 }
 
 

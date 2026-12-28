@@ -36,6 +36,15 @@ Minden pályán élnek apróságok (`Ambience`, `Critter`): csipegető madarak, 
 
 Átugráskor feltámaszkodik, felpattan, egy pillanatra megül a párkányon, lenéz és átfolyik a túloldalra. Az ütés jobbról balra húz, karmolásnyomokkal; a hosszan nyomott támadás kétmancsos ugrás. Találat után a mancsát nyalja, mellé ütés után a fejét rázza (`PlayerCharacter.aftermath`), kábultan ülve szédül, a végén megrázza magát. Az idők és a hatótáv nem változtak.
 
+## A véletlen pályák alakja
+
+A véletlen pályák többsége nem téglalap (`MapShape`, `map_shape.gd`): a befoglaló téglalapból sarkok, lépcsős sarkok és oldalak darabjai hiányoznak, így lesz belőle L, T, U, Z vagy cikcakos forma. Nagyjából minden hetedik marad téglalap (`PLAIN`). A játéktér ugyanakkora, mint a téglalap alakú pályáké (kb. 10% eltéréssel, ritkán többel), sehol nem keskenyebb 60 cellánál (raktárban és beltéren két tile-nál), egybefügg, és mind a négy oldalig kiér. A presetek a hozzájuk kitalált alakot tartják meg.
+
+- **Kertváros, erdő, farm:** fél tile-os (20 cellás) rácson vágja ki a pályatípus (`MapTheme.cut_out()`), miután tudja, mi hol lesz: az utcák teljes szélességükben maradnak, a farm udvara és a tó sosem vágódik el, az ösvények megkerülik a sarkokat (`MapShape.way()`). A maradékot `MapShape.parts()` osztja téglalapokra, ezeket tölti fel a típus.
+- **Havas falu, roncstelep és a többi stílus, beltér, raktár:** tile-okból épül (`MapShape.rows()`), a hiányzó tile a sorokban `.`.
+- Ami kimarad, az `MapGenerator.outside`: tömör, oda semmi nem kerül, a szélén kint sziklafal, bent az épület fala áll. Kapu a belső éleken is lehet.
+- Teszt: `map_shape`.
+
 ## Támasz
 
 Átjárható fal és üveg semmihez nem lehet támasz: nem kerül hozzá szekrény, láda, kampó, lépcső, és nincs benne ablak, kerítésrés vagy raklap (`WallKind.is_support()`). A `tests/soft_walls_test.gd` ellenőrzi ezt a fix és több véletlen pályán, meg azt is, hogy 1-5 soron át mennyi látszik.
@@ -85,7 +94,7 @@ Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rö
 - **Pine Hollow** (`WoodlandTheme`): erdészház, mellette rönkfalú shack a pincével, középen egy sor faház, mellette farakodó, keleten sátortábor egy tó partján stéggel; ösvények kötik össze őket, köztük erdő.
 - **Sycamore Street** (`NeighborhoodTheme`): kereszteződés, az utcák mentén kilenc családi ház kertekkel, több emelettel, egy pincével, egy alagsorral, és a sarkon egy park játszótérrel.
 - **Harrow Farm** (`FarmTheme`): középen a nagy, fehér, emeletes farmház (`LOG_HOUSES["homestead"]`), a bejárata dél felé, az út felé néz. Van benne társalgó (egy nagy és két kisebb bőrkanapé a szőnyeg körül, kandalló, zongora), dolgozószoba, ebédlő, konyha, kamra, az emeleten négy nagy, egymástól különböző szoba: hálószoba baldachinos ággyal és káddal, biliárdszoba, festőműterem távcsővel, játszószoba kisvasúttal. Az emeletről sok helyen le lehet jutni: három lyuk (sosem a bejárat fölött), két kidőlt faldarab, ahol egyszerűen ki lehet lépni, és két átugorható ablak. Körben a szántók között áll a többi épület (`_outlying()`): pajták, istálló, karámok, fészer, silók; a nagyobb pajtákban és az istállóban raklap és ablak is van, a karámokon raklap és átugrató. Az egyik sarokban a shack, alatta a pincével. A presetben a `"farmhouse": "middle"` és a `"shack": "corner"` kéri ezt az elrendezést.
-- **Black Paw Depot** (`WarehouseTheme`): kétszintes, gyanús raktár, udvar nélkül. Szintenként 4x4 blokk, középen mindkét szinten nagy nyitott csarnok, a felső padlóján lyukakkal; öt lépcső; nyugaton és keleten egy-egy garázs a kijárattal. Lent hűtő, hús, drog labor, vegyszerek, gépterem, a sarokban a zuhanyzó és a pincelejárat; fent irodák, porta, fegyverek, csomagoló, elektronika, műhely.
+- **Black Paw Depot** (`WarehouseTheme`): kétszintes, gyanús raktár, udvar nélkül. Szintenként 4x4 blokk, a Gideon Meat Plant alaprajza szerint: a `MeatPlant` (`meat_plant.gd`) blokkonként leírja, mi hol áll, ezért a berendezése, az öt lépcsője és a négy lyuka mindig ugyanott van (a rakatok fajtája, a ládák, szekrények, apróságok helye változik). Középen mindkét szinten nagy nyitott csarnok; nyugaton és keleten egy-egy garázs teherautókkal, mögötte egy nagyobb kiugró szobában a kijárat, délkeleten az iroda is kiugrik. Lent vegyszerek, drog labor, polcok, hűtő, gépterem falakkal, hús, a sarokban a zuhanyzó, annak is a pálya közepe felé eső sarkában a pincelejárat (`MeatPlant.BASEMENT`); fent kazánok, elektronika, csomagoló, porta, műhely, irodák.
 
 A pincék padlója mindenhol piszkos kő (`cellar_floor`, rajta por, nedves folt, repedés: `GroundCover`), állat nem él bennük. A lépcsők anyaga a házé: rönkházban sötét fa, téglaházban fa, a csarnokokban és a tűzlépcsőkön fém, középületben és a szabadban kő (`WorldMap._prepare_stairs_materials()`).
 
@@ -186,7 +195,7 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 | School (iskola) | tantermek, könyvtár, ebédlő, tanári, zuhanyzó | tornaterem |
 | Prison (börtön) | cellasorok, ebédlő, zuhanyzó, raktár, őrszobák | cellák négy sorban, a középsők egymásnak háttal |
 
-- **Alaprajz:** a pálya alakja méret szerint néhány közül véletlen (`MapLayouts.INDOOR_SHAPES`); egy tile egy helyiségtömb (`t`), a négy `M` együtt a nagy terem, az `S` tömbben van a pincelépcső, az `o` egy kiszélesedő tér. A tömbök között folyosók futnak, de egy részük kiér a külső falig, vagy közös fala van a szomszédjával.
+- **Alaprajz:** a pálya alakja véletlen (`MapShape`, lásd "A véletlen pályák alakja"), a nagysága a `MapLayouts.INDOOR_SHAPES` szerint; egy tile egy helyiségtömb (`t`), a négy `M` együtt a nagy terem, az `S` tömbben van a pincelépcső, az `o` egy kiszélesedő tér. A tömbök között folyosók futnak, de egy részük kiér a külső falig, vagy közös fala van a szomszédjával.
 - **Sorrend:** előbb minden fal, aztán az ajtók (3 cella: üres, raklap, vagy ritkán függöny, műanyag csíkfüggöny) és az ablakok, végül a berendezés, így semmi nem áll ajtóban. A folyosókon néhol raklapos fal van keresztben. Raklap áll a polcsorok végei között és a bútorsorokban (`_loop()`) is.
 - **Kinézet:** a szabályok ugyanazokat a faltípusokat látják, mint kint, csak a képük más (`SpriteBank.skinned()`): a polc, a szerver és a könyvespolc "shed" (közepes magas), az iskolapad és a doboz "furniture" (alacsony), a konténer, az ágy és a pingpongasztal "car". A padló helyiségenként más (`MapGenerator.floors`), a festett vonalak `floor_marks`.
 - **Rács:** a börtöncellák eleje 3 cellányi rács (átlátszó, tömör fal); a börtön az egyetlen hely, ahol sok ilyen van.
@@ -194,15 +203,17 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 
 ## Raktár
 
-(`WarehouseTheme`; "Style: Warehouse", és a Black Paw Depot preset.) Két teljes szint, egymás fölött, udvar nélkül, alattuk a pince. Blokkokból áll: a közepén mindkét szinten nagy nyitott csarnok, körülötte a blokkok.
+(`WarehouseTheme`; "Style: Warehouse", és a Black Paw Depot preset.) Két teljes szint, egymás fölött, udvar nélkül, alattuk a pince. Blokkokból áll: a közepén mindkét szinten nagy nyitott csarnok, körülötte a blokkok. Egy blokk 30x30 cella (`SIDE`).
 
 - **Blokkok (`KINDS`):** húsfeldolgozó, hűtőkamra, drog labor, vegyszerek, gépterem, zuhanyzó, műhely, csomagoló futószalaggal, elektronika, fegyverek, rejtett áru, irattár, porta, garázs. Mindnek saját padlója, fala, árui, foltjai és lámpái vannak; a berendezésük kész csoportokból áll (`SETS`, `LOOPS`). Az akadályok nagy része áru: láda, karton, hordó, raklapos szállítmány, mind több változatban.
-- **Kapuk:** a két exit gate egy-egy garázs rámpája a felső szinten, kamionokkal.
-- **Görgős kapuk (`WallKind.ROLLER`):** a blokkok közti széles ajtók egyharmada zárva van, és egy generátorhoz tartozik (`MapGenerator.rollers`). Ha az kész, az ajtó hanggal és villogó lámpával 3,2 mp alatt felgördül, és nyitva marad. Zárt ajtókkal is minden elérhető (`_all_reached()`). Infectionben mind nyitva van.
-- **Áram:** ami egy generátor 15 cellás körében van (lámpa, kamera, monitor, jelzőfény), az a javításáig legfeljebb pislákol, utána rendesen működik (`MapLife.connect_mains()`); ez minden pályán így van. A távolabbi lámpák maguktól égnek, de köztük is van hibás.
+- **Alacsony akadályok:** a legtöbb áru, asztal, pult és gép egy magas: a mozgást állja el, a látást nem, a csarnokon szinte végig át lehet látni. Magas csak néhány van (`TALL`, a csarnokban `TALL_MIDDLE`), meg a falak és az oszlopok.
+- **Kapuk:** a két exit gate egy-egy kis szobában van, ami kiugrik az épületből (`_build_porch()`), a felső szint egy-egy garázsa mögött.
+- **Görgős kapuk (`WallKind.ROLLER`):** a blokkok közti széles ajtók (20 cella, ahol nincs hely, 16 vagy 12: `DOORS`) legfeljebb nagyjából harmada (`SHUT`) zárva van, és ahhoz a generátorhoz tartozik, amelyik az ajtó egyik blokkjában áll (`MapGenerator.rollers`). Generátor csak a szélső blokkokban van, a középső csarnokban nincs; egy generátor legfeljebb két ajtót nyit (`DOORS_A_GENERATOR`), és minden blokknak marad nyitott nagy ajtaja. Aki ránéz, a lehúzott ajtót is teljes hosszában látja, a sötét fölött (`FogOfWar`, `draw_seen_rollers()`). Ha a generátor kész, az ajtó hanggal és villogó lámpával 3,2 mp alatt felgördül, és nyitva marad; félúttól (`Rules.ROLLER_PASSABLE`) már át lehet látni és menni alatta. Zárt ajtókkal is minden blokk elérhető a saját szintjén, néha csak kerülővel (`_all_reached()`). Infectionben mind nyitva van.
+- **Áram:** ami egy generátor 28 cellás körében van (`MapLife.POWER_REACH`) (lámpa, kamera, monitor, jelzőfény), az a javításáig legfeljebb pislákol, utána rendesen működik (`MapLife.connect_mains()`); ez minden pályán így van. A távolabbi lámpák maguktól égnek, de köztük is van hibás.
 - **Húsok:** a sínen lógó húsok között nem lehet átmenni, de foltokban át lehet látni, mint a függönyön: közvetlenül mögöttük elég jól, 8 cellával hátrébb már semmit (`SoftWalls.SCREENS`). Scenario: `screens`.
+- **A padló:** tompa víz- és vegyszertócsák, amiken átlátszik a padló, rég felszáradt tócsák nyoma, régi kosz, többféle kábel, és a blokkhoz illő szemét (`GroundCover.RUBBISH`: papír, csavar, szilánk, karton, fólia, csikk, rongy), a falak és az áruk tövében több.
 - **Szintek:** több lépcső, és lyukak a felső padlón, amiken le lehet nézni és ugrani. 4 generátor van lent, 3 fent.
-- A véletlen raktár ugyanezt keveri: más alak és méret (`SHAPES`), más blokkok, ajtók, lépcsők, lyukak. Teszt: `warehouse`, scenario: `rollers`.
+- A véletlen raktár ugyanezt keveri: más alak (`MapShape`) és méret (`SHAPES`), más blokkok, ajtók, lépcsők, lyukak. Teszt: `warehouse`, scenario: `rollers`.
 
 ## Lépcsők a rajzokban
 
@@ -210,7 +221,7 @@ Ha egy alaprajzban a lépcső egy cellányira fut egy faltól, a játék a falho
 
 ## Elosztás
 
-A generátorok és a kampók nagyjából egyenletesen kerülnek le (`MapTheme._scatter()`): mindegyik a már lerakottaktól legtávolabbi három hely egyikére. Ez irányelv, nem szigorú szabály. A dombon vagy épületben álló is számít.
+A generátorok és a kampók nagyjából egyenletesen kerülnek le (`MapTheme._scatter()`): mindegyik a már lerakottaktól legtávolabbi három hely egyikére. A sarokba kerülő kampó 45 fokban áll, a két fal közé fordulva (`MapGenerator._turn_corner_hooks()`). Raklap csak oda kerülhet, ahol a rés mindkét végén áll valami; a többit a játék elhagyja (`_drop_lone_pallets()`, teszt: `pallets`). Ez irányelv, nem szigorú szabály. A dombon vagy épületben álló is számít.
 
 ## Szintek: pince és emeletek
 
@@ -225,6 +236,7 @@ Az emeletek a gridben továbbra is a pálya mellett vannak (dev módban így lá
 - **Fajták** (`MapCanvas.STAIRS_KINDS`, az alakjuk: `StairShapes`): egyenes, sarkos (L), dupla kanyaros (U, a két ág egymás mellett) és csigalépcső (nyolcszög, középen oszloppal), 2, 3 vagy 4 cella szélesen, rövidebben vagy hosszabban. A raktárban széles, vaskosak vannak (`WarehouseTheme.FLIGHTS`), a véletlen raktárban csigalépcső is; a házakban az alaprajzuk szerinti egyenes, minden második korlát nélkül.
 - **Emelkedő fokok:** minden fok egy kicsit magasabb az előzőnél. Az alsó negyed nem takar semmit, utána a fokok 1, 2, majd 3 magas falnak számítanak, és a legfelső már a következő szint (`StairShapes.bands()`). A felső szintről nézve a lépcső csak egy lyuk a padlón, nem takar semmit.
 - **Korlát nélkül** (`shape["open"]`): alulról oldalról csak a legalsó fokokra lehet fellépni, a többi túl magas (`WorldMap.STAIR_FOOT_LAYER`). A fokokról oldalra bárhol le lehet lépni, és a felső szintről oldalról is be lehet ugrani a lépcsőre. Minél mélyebbre esik valaki, annál tovább tántorog. Visszamászni nem lehet (`STAIR_RIM_LAYER`). A botok csak a két végét használják, és azt a lépcsőt választják, amelyik a legkisebb kerülő (`NavGrid._stairs_toward()`).
+- **Kinézet:** a korlát nélküli lépcső felső felét alulról nézve perem és oszlopok keretezik, a felső végén keresztben egy korlát áll (`WorldMap._stair_frame()`), így messziről látszik, hogy ott fel van zárva. Csak látvány.
 - Scenario: `flights` (egy raktár minden fajtából eggyel).
 
 A pincelépcső mindig egyszerű: 2 cella széles, 6 (kis épületben 5 vagy 4) cella hosszú, egy fal mentén, akár a sarok közelében; ahol ez nem fér el, ott L alakú. Mindkét végük előtt, mindkét szinten legalább 4 cella szabad hely van (`MapCanvas.LANDING`), oda semmi nem kerül; ezt a `tests/stairs_room_test.gd` minden pályán ellenőrzi. A korlátosak két oldalán korlát van, közvetlenül a lépcsőfokok mellett (alacsony, át lehet látni felette, de átmenni nem), így ezekre csak egy irányból lehet rámenni: a földszinten az aljuknál (vagy pincénél a tetejüknél), a másik szinten a másik végüknél; a túlsó végük le van zárva. Aki végigmegy rajtuk, a lépcső közepén (az L-nél a fordulóban) átkerül a másik szintre, pontosan ugyanarra a helyre, és onnan megy tovább; visszafelé ugyanígy. A fokok felfelé egyre világosabbak és egyre hosszabb az árnyékuk, a felső szintről nézve lefelé sötétednek. Aki rajta áll, az kilát róla, és őt is látni (minden lépcsőnek saját látás-testei vannak, `WorldMap.bodies_under()`, ezeket a rajta állók és a rájuk nézők kihagyják). A házak egy részénél (40%) az emeletre tűzlépcső visz: az épület oldalán kívül, a falnál fut fel, és fent egy korláttal körbevett pihenőről egy ajtó vezet be. A főépület és a többi ház lépcsője belül van, a szobák falai helyet adnak neki. A botok útkeresése a lépcsőkön át is működik. A kamera a szint határain belül marad, a HUD kiírja a szint nevét. A terror radius és a képernyőszéli nyilak a szinteken át is a földszinti helyzetet nézik (a fenti macska közel van), a falak és a látás viszont szintenként külön van.

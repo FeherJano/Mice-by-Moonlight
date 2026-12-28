@@ -4,6 +4,8 @@
 
 ## Következő
 
+- **Kapunyitás hangja:** amikor egy exit gate kinyílik (ezzel indul az endgame collapse), szóljon egy drasztikus jelzés, amit mindenki hall, bárhol van.
+- **Az endgame collapse zenéje:** váltsa le a meccs alapzenéjét. Óraketyegés-szerű, sürgető, az idő fogytával egyre feszültebb.
 - **Dev Test pálya frissítése:** kerüljön rá minden, ami az elkészülte óta új (például görgős kapu generátorral, áramra váró lámpák).
 - **Tutorial pálya és leckék frissítése** az új dolgokhoz. Elsőként a kampós lecke: a leugrás csak B terv, vészhelyzetre. Kicsi az esélye (4%, `Rules.SELF_UNHOOK_CHANCE`), és minden próba sokat levesz a kampó-szakasz idejéből (`SELF_UNHOOK_COST`), de ha már senki sem jön, jobb megpróbálni, mint semmit sem tenni.
 - **Perk a felálláshoz:** amivel a haldokló egér egyedül is felállhat (most csak 95%-ig tud felépülni, a többihez társ kell).

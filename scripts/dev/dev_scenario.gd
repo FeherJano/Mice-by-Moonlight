@@ -261,9 +261,26 @@ func _dev_menu() -> void:
 	DevSettings.overview = false
 	_game.apply_view()
 	_game.bring_all_here()
+	var own := Settings.view_zoom # (the player's, not saved here)
+	Settings.view_zoom = 1.0
 	_game.set_zoom(0.0) # (the game's own: all one may see is on the screen, up and down too)
 	var seen := get_viewport().get_visible_rect().size / get_viewport().get_camera_2d().zoom.x / Rules.CELL_SIZE
 	_check("the whole sight on the screen (%s cells)" % seen, minf(seen.x, seen.y) >= Rules.view_range((_game._my_character() as PlayerCharacter).role) * 2.0 - 0.1)
+	_check("and not much more", get_viewport().get_camera_2d().zoom.x >= 2.0 or minf(seen.x, seen.y) < Rules.view_range((_game._my_character() as PlayerCharacter).role) * 2.0 + 0.1)
+	Settings.view_zoom = 9.0
+	_check("the player's own zoom, not without end: %.2f" % Settings.view_zoom, Settings.view_zoom == Settings.ZOOM_MOST
+		and is_equal_approx(get_viewport().get_visible_rect().size.x / get_viewport().get_camera_2d().zoom.x / Rules.CELL_SIZE, seen.x / Settings.ZOOM_MOST))
+	var file := Settings.file_path
+	Settings.file_path = "user://wheel_test.cfg"
+	Settings.view_zoom = 1.0
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	_game._unhandled_input(wheel)
+	_check("the wheel brings the camera nearer: %.2f" % Settings.view_zoom, Settings.view_zoom > 1.0)
+	DirAccess.remove_absolute(Settings.file_path)
+	Settings.file_path = file
+	Settings.view_zoom = own
 	_game.set_zoom(1.5)
 	_check("zoom applied", get_viewport().get_camera_2d().zoom == Vector2(1.5, 1.5))
 	await _seconds(1.0)
@@ -848,6 +865,10 @@ func _showcase() -> void:
 			for pair in arg.trim_prefix("--spots=").split(";"):
 				spots.append(Vector2i(int(pair.get_slice(",", 0)), int(pair.get_slice(",", 1))))
 	_objects.set_pallet(0, MatchObjects.PalletState.DOWN) if _objects.pallets.size() > 1 else null
+	for arg in OS.get_cmdline_user_args(): # --hatch=open or closed: the hatch, so
+		if arg.begins_with("--hatch="):
+			spots = [_objects.hatch_cell]
+			_objects.set_hatch(MatchObjects.HatchState.OPEN if arg == "--hatch=open" else MatchObjects.HatchState.CLOSED)
 	var other := Vector2i(3, 0) # where the cat stands from the mouse
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--other="):
@@ -1357,7 +1378,7 @@ func _stairs() -> void:
 	if down.is_empty():
 		return
 	var input: PlayerInput = _mouse.get_node("Input")
-	_cat.position = Vector2.ONE * Rules.CELL_SIZE * 2.0
+	_cat.position = _far_corner(NavGrid.center_of(down["shape"]["cells"][0])) # (not on a staircase in a corner)
 
 	# Every staircase: down (or up) and back, switching level in the middle.
 	for stairs: Dictionary in MapGenerator.staircases:
@@ -1821,13 +1842,21 @@ func _roller_doors() -> void:
 		_check("door %d: shut, nothing seen through, the way round is %.0f cells" % [k, around],
 			world.kind_at(door["cells"][0]) == WallKind.ROLLER and around > 8.0 and not nav.clear_line(before, behind))
 		await _hud_shot("door%d_shut" % k)
+		_game.set_fog(true)
+		await _seconds(0.3)
+		_check("door %d: seen above the fog" % k, door["cells"].any(func(cell: Vector2i) -> bool: return _game._fog._shown_doors.has(cell)))
+		_game.set_fog("--fog" in OS.get_cmdline_user_args())
 		_objects.add_generator_progress(door["generator"], 1.0)
-		await _seconds(Rules.ROLLER_TIME * 0.5)
-		_check("door %d: half up, not to be passed yet: %.2f" % [k, door["rolled"]], door["rolled"] > 0.2 and door["rolled"] < 1.0 and world.kind_at(door["cells"][0]) == WallKind.ROLLER)
+		await _seconds(Rules.ROLLER_TIME * 0.25)
+		_check("door %d: going up, not to be passed yet: %.2f" % [k, door["rolled"]], door["rolled"] > 0.1 and door["rolled"] < Rules.ROLLER_PASSABLE and world.kind_at(door["cells"][0]) == WallKind.ROLLER)
 		await _hud_shot("door%d_moving" % k)
-		await _seconds(Rules.ROLLER_TIME * 0.7)
-		_check("door %d: open, %.0f cells through it" % [k, nav.way_length(before, behind, false)],
-			world.kind_at(door["cells"][0]) == WallKind.EMPTY and nav.way_length(before, behind, false) < 5.0 and nav.clear_line(before, behind))
+		for wait in 20: # (longer than its time where the computer is busy)
+			await _seconds(Rules.ROLLER_TIME * 0.1)
+			if world.kind_at(door["cells"][0]) == WallKind.EMPTY and nav.way_length(before, behind, false) < 5.0: # (the ways follow a little later)
+				break
+		await _seconds(0.1)
+		_check("door %d: half up (%.2f) it is open, %.0f cells through it" % [k, door["rolled"], nav.way_length(before, behind, false)],
+			door["rolled"] >= Rules.ROLLER_PASSABLE and world.kind_at(door["cells"][0]) == WallKind.EMPTY and nav.way_length(before, behind, false) < 5.0 and nav.clear_line(before, behind))
 		await _hud_shot("door%d_open" % k)
 		var own := life._shown.filter(func(thing: MapLife.Thing) -> bool: return thing.mains == door["generator"])
 		_check("its %d things in sight run" % own.size(), own.all(func(thing: MapLife.Thing) -> bool: return thing.on and (thing.kind != MapLife.Kind.LAMP or thing.lit > 0.9)))
@@ -2833,17 +2862,17 @@ func _motions() -> void:
 	# The hatch: the cat's paws bring the lid down; a mouse goes down it.
 	if _objects.hatch_cell.x >= 0:
 		var hatch := NavGrid.center_of(_objects.hatch_cell)
-		var sides := _objects.open_sides(Rect2i(_objects.hatch_cell, Vector2i.ONE))
+		var sides := _objects.open_sides(_objects.hatch_rect())
 		_mouse.position = away
 		_objects.set_hatch(MatchObjects.HatchState.OPEN)
-		_cat.position = MatchObjects.side_spot(Rect2i(_objects.hatch_cell, Vector2i.ONE), sides[0])
+		_cat.position = MatchObjects.side_spot(_objects.hatch_rect(), sides[0])
 		await _frames(3)
 		_press(_cat)
 		seen = await _film("close_hatch", _cat, hatch, Rules.HATCH_CLOSE_TIME, func() -> float: return motion._hatch)
 		_check("the lid came down", seen[0] > 0.9 and _objects.hatch_state == MatchObjects.HatchState.CLOSED and motion._hatch <= 0.0)
 		_cat.position = away
 		_objects.set_hatch(MatchObjects.HatchState.OPEN)
-		_mouse.position = MatchObjects.side_spot(Rect2i(_objects.hatch_cell, Vector2i.ONE), sides[0])
+		_mouse.position = MatchObjects.side_spot(_objects.hatch_rect(), sides[0])
 		await _frames(3)
 		_press(_mouse)
 		await _film("jump", _mouse, hatch, Rules.HATCH_JUMP_TIME, func() -> float: return 0.0)
@@ -3709,7 +3738,7 @@ func _arrows_to_floors() -> void:
 func _music_follows() -> void:
 	var music: MatchMusic = _game._music
 	var kept := Settings.music
-	Settings.music = 2
+	Settings.music = Settings.LOUDEST
 	for c: PlayerCharacter in [_mouse, _cat]:
 		_game.control(c.peer_id)
 		_mouse._chase_left = 0.0
@@ -4286,13 +4315,16 @@ func _ghost_on_stairs(stairs: Dictionary) -> void:
 	var route := _stairs_route(stairs["shape"])
 	var input: PlayerInput = _mouse.get_node("Input")
 	_game.cheats.ask("ghost", 0, true)
-	var beyond: Vector2 = route[route.size() - 3] # (in its upper half, seen from A)
-	var side := Vector2(stairs["shape"]["dir_b"]).orthogonal()
-	_mouse.position = beyond + side * 4.0 * Rules.CELL_SIZE
-	input.direction = -side
-	await _seconds(0.5)
-	input.direction = Vector2.ZERO
-	_check("%s: a ghost from the side stays where it is" % name, stairs["a_area"].has_point(NavGrid.cell_of(_mouse.position)))
+	if not stairs["shape"].has("spiral"): # (straight over that one leads along its steps, too)
+		var beyond: Vector2 = route[route.size() - 3] # (in its upper half, seen from A)
+		var side := Vector2(stairs["shape"]["dir_b"]).orthogonal()
+		if (route[0] - beyond).dot(side) > 1.0: # (round a corner the lower half is on one side: from there one comes along the steps)
+			side = -side
+		_mouse.position = beyond + side * 4.0 * Rules.CELL_SIZE
+		input.direction = -side
+		await _seconds(0.5)
+		input.direction = Vector2.ZERO
+		_check("%s: a ghost from the side stays where it is" % name, stairs["a_area"].has_point(NavGrid.cell_of(_mouse.position)))
 	_mouse.position = route[0]
 	await _walk_route(route, stairs)
 	_check("%s: along the stairs it gets there" % name, stairs["b_area"].has_point(NavGrid.cell_of(_mouse.position)))
@@ -5015,6 +5047,9 @@ func _cues() -> void:
 	var inward := Vector2.LEFT if _mouse.position.x > MapGenerator.ground_size.x * Rules.CELL_SIZE / 2.0 else Vector2.RIGHT
 	for distance in [5.0, 40.0, 79.0, 100.0]:
 		_cat.position = _mouse.position + inward * distance * Rules.CELL_SIZE
+		if _cat.position.x < 0.0 or _cat.position.x > MapGenerator.ground_size.x * Rules.CELL_SIZE \
+				or _mouse.position.x > MapGenerator.ground_size.x * Rules.CELL_SIZE: # (a small map, or the strip is upstairs)
+			continue
 		await _frames(2)
 		var intensity := TerrorRadius.intensity_for(_mouse, _characters)
 		_check("terror radius at %.0f cells: %.2f" % [distance, intensity],
@@ -5406,6 +5441,8 @@ func _edge() -> void:
 		for inward in 35: # (a building or a pond may fill the place, or the map lack that corner)
 			if stand.x < 0:
 				stand = nav.nearest_open(Vector2i(Vector2(spot[1]).move_toward(size / 2.0, inward * 2.0)), nav.grid_for(false))
+				if stand.x >= 0 and world.kind_at(stand) == WallKind.STAIRS: # (they would take it to another floor)
+					stand = Vector2i(-1, -1)
 		_mouse.position = NavGrid.center_of(stand)
 		await _seconds(0.3)
 		var deepest := 0.0

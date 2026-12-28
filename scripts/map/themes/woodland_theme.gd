@@ -65,13 +65,15 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	_basement_in_shack = c.chance(SHACK_BASEMENT)
 	_basement_done = _basement_in_shack # (then the forester's house has none)
 	_pallets_wanted = [0.4, 1.0, 1.7][option("pallets", Amount.NORMAL)]
+	for attempt in 5:
+		if cut_out(c, Callable(), attempt):
+			break
 	var whole := Rect2i(0, 0, MapGenerator.width, MapGenerator.height)
 	var inner := whole.grow(-3)
-	var tiles := whole.get_area() / 1600.0
+	var tiles := tiles_here()
 	var kinds := ["tents", "cabins"]
 	c.shuffle(kinds)
-	if c.chance(0.72):
-		_make_lake(c, whole)
+	if c.chance(0.72) and _make_lake(c, whole):
 		_camp(c, kinds[0], _lake.rect(Rect2i(maxi(_jetty - 22, 0), _shore + 1, mini(44, _lake.size.x), 40)).intersection(inner))
 	else:
 		_camp(c, kinds[0], inner)
@@ -97,6 +99,7 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 		for x in across:
 			var from := inner.position + Vector2i(inner.size.x * x / across, inner.size.y * y / down)
 			parts.append(Rect2i(from, inner.position + Vector2i(inner.size.x * (x + 1) / across, inner.size.y * (y + 1) / down) - from))
+	parts = parts.filter(func(part: Rect2i) -> bool: return MapShape.share(part) > MapShape.FEW)
 	c.shuffle(parts)
 	var mazes := maxi(roundi(tiles * MAZES_A_TILE), 1)
 	var least := mazes - 1
@@ -147,14 +150,23 @@ func _far_enough(part: Rect2i, apart: float) -> bool:
 # --- The lake ------------------------------------------------------------------------------------
 
 ## A lake along one edge of the map, with a jetty that widens at its end, boats, reeds and lilies.
-func _make_lake(c: MapCanvas, whole: Rect2i) -> void:
-	var turns := c.rng.randi_range(0, 3)
-	var edge := whole.size.x if turns % 2 == 0 else whole.size.y
-	var wide := mini(c.rng.randi_range(54, 76), edge - 24)
+## False if no edge has room for one.
+func _make_lake(c: MapCanvas, whole: Rect2i) -> bool:
+	var turns := 0
+	var wide := 0
 	var deep := 20
-	var at := c.rng.randi_range(8, edge - wide - 8)
-	var corner: Vector2i = [Vector2i(at, 0), Vector2i(whole.end.x - deep, at), Vector2i(at, whole.end.y - deep), Vector2i(0, at)][turns]
-	_lake = Frame.new(corner, Vector2i(wide, deep), turns)
+	for attempt in 60:
+		turns = c.rng.randi_range(0, 3)
+		var edge := whole.size.x if turns % 2 == 0 else whole.size.y
+		wide = mini(c.rng.randi_range(54, 76), edge - 24)
+		var at := c.rng.randi_range(8, edge - wide - 8)
+		var corner: Vector2i = [Vector2i(at, 0), Vector2i(whole.end.x - deep, at), Vector2i(at, whole.end.y - deep), Vector2i(0, at)][turns]
+		_lake = Frame.new(corner, Vector2i(wide, deep), turns)
+		if MapShape.share(_lake.rect(Rect2i(-8, 0, wide + 16, deep + 24)).intersection(whole)) == 1.0:
+			break
+		_lake = null
+	if _lake == null:
+		return false
 	_jetty = c.rng.randi_range(18, wide - 18)
 	_shore = c.rng.randi_range(16, 18)
 	# The shore, from the right to the left; it bends at 45 degrees. (Beyond the map the lake goes on: MapWater.)
@@ -207,6 +219,7 @@ func _make_lake(c: MapCanvas, whole: Rect2i) -> void:
 		_afloat(c, c.pick(CANOES), middle + Vector2((-1.0 if c.chance(0.5) else 1.0) * 11.5, -6.5), PI / 4.0)
 	_places.append(_lake.point(middle + Vector2(0, 4)))
 	_along_the_shore(c)
+	return true
 
 
 ## Half a pixel off whole cells marks a straight edge, whichever way the lake lies.
@@ -509,7 +522,7 @@ func _trails(c: MapCanvas, whole: Rect2i) -> void:
 	var left := _places.slice(1)
 	var ends: Array[Vector2] = [Vector2(whole.size.x * c.rng.randf_range(0.2, 0.8), 2 if _lake == null or _lake.turns != 0 else whole.size.y - 3),
 		Vector2(2 if _lake == null or _lake.turns != 3 else whole.size.x - 3, whole.size.y * c.rng.randf_range(0.2, 0.8))]
-	left.append_array(ends)
+	left.append_array(ends.filter(func(end: Vector2) -> bool: return not MapShape.is_outside(Vector2i(end))))
 	while not left.is_empty():
 		var best := [INF, 0, 0]
 		for i in left.size():
@@ -518,7 +531,10 @@ func _trails(c: MapCanvas, whole: Rect2i) -> void:
 				if far < best[0]:
 					best = [far, i, k]
 		var place: Vector2 = left.pop_at(best[1])
-		_trail(c, place, joined[best[2]])
+		var from := place
+		for turn in MapShape.way(place, joined[best[2]]):
+			_trail(c, from, turn)
+			from = turn
 		joined.append(place)
 	for place in _places:
 		if c.chance(0.6):

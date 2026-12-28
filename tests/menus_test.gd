@@ -31,6 +31,24 @@ func _controls() -> void:
 	var page: ControlsPage = menu.find_child("Controls", true, false)
 	var tabs: Array = menu.find_child("Tabs", true, false).get_children()
 	_check("two pages, the settings first", tabs.size() == 2 and not page.visible)
+	var slider: HSlider = menu.find_child("ZoomSlider", true, false)
+	slider.value = 1.25
+	var kept := ConfigFile.new()
+	kept.load(Settings.file_path)
+	_check("the camera's zoom is kept: %s" % menu.find_child("ZoomValue", true, false).text, kept.get_value("display", "view_zoom", 0.0) == 1.25 and Settings.view_zoom == 1.25)
+	slider.value = 1.0
+	for key: String in ["World sounds", "Music"]:
+		var volume: HSlider = menu.find_child(key.capitalize().replace(" ", "") + "Slider", true, false)
+		volume.value = 3
+		kept.load(Settings.file_path)
+		_check("%s from 0 to %d, kept" % [key, Settings.LOUDEST], volume.min_value == 0 and volume.max_value == Settings.LOUDEST
+			and kept.get_value("sound", key.get_slice(" ", 0).to_lower() + "_volume", 0) == 3)
+	_check("both are set", Settings.music == 3 and Settings.world_sounds == 3)
+	var older := ConfigFile.new()
+	older.set_value("sound", "music", 1)
+	older.set_value("sound", "world", 0)
+	_check("an older file: quiet is the middle, off is off", Settings._volume_in(older, "music", 10) == 5 and Settings._volume_in(older, "world", 10) == 0)
+	_check("the louder the higher", Settings.strength(0) == 0.0 and Settings.strength(5) > 0.3 and Settings.strength(5) < 0.4 and Settings.strength(10) == 1.0)
 	await _shot("settings")
 	tabs[1].button_pressed = true
 	tabs[1].pressed.emit()

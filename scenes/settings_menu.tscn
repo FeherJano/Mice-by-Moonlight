@@ -84,6 +84,26 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="ZoomLabel" type="Label" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+text = "Camera zoom"
+
+[node name="ZoomRow" type="HBoxContainer" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ZoomSlider" type="HSlider" parent="Center/Panel/VBox/Grid/ZoomRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="ZoomValue" type="Label" parent="Center/Panel/VBox/Grid/ZoomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+horizontal_alignment = 2
+
 [node name="SkillCheckLabel" type="Label" parent="Center/Panel/VBox/Grid"]
 layout_mode = 2
 text = "Skill check"
@@ -106,19 +126,41 @@ size_flags_horizontal = 3
 layout_mode = 2
 text = "World sounds"
 
-[node name="WorldSoundsOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+[node name="WorldSoundsRow" type="HBoxContainer" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WorldSoundsSlider" type="HSlider" parent="Center/Panel/VBox/Grid/WorldSoundsRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="WorldSoundsValue" type="Label" parent="Center/Panel/VBox/Grid/WorldSoundsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+horizontal_alignment = 2
 
 [node name="MusicLabel" type="Label" parent="Center/Panel/VBox/Grid"]
 layout_mode = 2
 text = "Music"
 
-[node name="MusicOption" type="OptionButton" parent="Center/Panel/VBox/Grid"]
+[node name="MusicRow" type="HBoxContainer" parent="Center/Panel/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MusicSlider" type="HSlider" parent="Center/Panel/VBox/Grid/MusicRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="MusicValue" type="Label" parent="Center/Panel/VBox/Grid/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+horizontal_alignment = 2
 
 [node name="NoteLabel" type="Label" parent="Center/Panel/VBox"]
 unique_name_in_owner = true

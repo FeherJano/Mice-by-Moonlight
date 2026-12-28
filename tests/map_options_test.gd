@@ -65,11 +65,13 @@ func _styles() -> void:
 			looks[MapGenerator.style] = true
 			var ground := MapGenerator.ground_size
 			var roofed := 0
+			var here := 0 # (without what is outside the map's shape)
 			for y in range(0, ground.y, 2):
 				for x in range(0, ground.x, 2):
 					roofed += 4 if grid[MapGenerator.index(x, y)] & WallKind.INDOOR else 0
-			indoor = minf(indoor, roofed / float(ground.x * ground.y))
-			pallets += _pallets(grid) / (ground.x * ground.y / 1600.0) / 3.0
+					here += 4 if MapGenerator.kind_in(grid, Vector2i(x, y)) != WallKind.BORDER else 0
+			indoor = minf(indoor, roofed / float(here))
+			pallets += _pallets(grid) / (here / 1600.0) / 3.0
 			things = minf(things, MapGenerator.free_pieces.filter(func(piece: Dictionary) -> bool: return piece["kind"] == WallKind.CAR).size())
 			if map_seed == 0:
 				_check("%s: the same from the same seed" % MapGenerator.layout_name,
@@ -77,7 +79,7 @@ func _styles() -> void:
 		if choice == 1:
 			suburb = pallets
 		_check("%s: at least %.2f of it under a roof, %.2f pallets a tile, %d big things" % [MapGenerator.layout_name, indoor, pallets, things],
-			indoor > 0.01 and pallets >= suburb * 0.75 and things >= (4 if choice > 1 else 0))
+			indoor > 0.01 and pallets >= minf(suburb * 0.75, NeighborhoodTheme.PALLETS_A_TILE) and things >= (4 if choice > 1 else 0))
 	_check("each looks like nothing else %s" % [looks.keys()], looks.size() == asked)
 	var building := {}
 	for choice in range(1, MapGenerator.INDOOR_STYLES.size() + 1):

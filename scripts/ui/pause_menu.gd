@@ -3,7 +3,11 @@ extends CenterContainer
 ## Esc during a match: go on, or stop. A training match stands still meanwhile; with
 ## others in it the match goes on behind the menu.
 
+const SETTINGS := preload("res://scenes/settings_menu.tscn")
+
 static var is_open := false
+
+var _settings: Control # the settings over the match, while they are open
 
 
 func _ready() -> void:
@@ -17,6 +21,7 @@ func _ready() -> void:
 	panel.add_child(list)
 	list.add_child(UITheme.title("Paused" if Network.training else "Menu"))
 	_button(list, "Resume", close)
+	_button(list, "Settings", open_settings)
 	if multiplayer.is_server() and not Network.tutorial: # (the others come along)
 		_button(list, "Back to lobby", Network.return_to_lobby)
 	_button(list, "Main menu", func() -> void: Network.leave())
@@ -28,7 +33,20 @@ func open() -> void:
 	get_tree().paused = Network.training
 
 
+## The settings in place of this menu, the match behind them; from there back to here.
+func open_settings() -> void:
+	hide()
+	_settings = SETTINGS.instantiate()
+	_settings.in_match = true
+	_settings.process_mode = PROCESS_MODE_ALWAYS
+	_settings.closed.connect(show)
+	add_sibling(_settings)
+	_settings.get_parent().move_child(_settings, -1) # (over everything)
+
+
 func close() -> void:
+	if is_instance_valid(_settings):
+		_settings.queue_free()
 	hide()
 	is_open = false
 	get_tree().paused = false

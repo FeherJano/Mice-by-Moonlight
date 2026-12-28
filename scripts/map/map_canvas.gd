@@ -68,6 +68,7 @@ var kept_clear := {}
 var touched := {}
 
 
+var _outside := {} # the cells of close_outside()
 var match_seed := 0 ## What the map is built for (rng may follow a fixed plan: MapLayouts.LAYOUTS).
 
 
@@ -449,10 +450,10 @@ func _other_stairs(interior: Rect2i, plain: Dictionary) -> Dictionary:
 ## A; empty if none fit. The walls along them have no opening (a building keeps its
 ## doors). `to_basement`: they lead to the basement, which has room of its own below
 ## (basement_footprint()); else to a floor just like this one. With `fixed` nothing is
-## left to chance.
-func place_corner_stairs(building: Rect2i, corners: Array = [0, 1, 2, 3], fixed := false, to_basement := false) -> Dictionary:
+## left to chance. `near` (cells): not in just any corner, but as near to there as they fit.
+func place_corner_stairs(building: Rect2i, corners: Array = [0, 1, 2, 3], fixed := false, to_basement := false, near := Vector2.INF) -> Dictionary:
 	for length: int in STAIRS_LENGTHS:
-		var straight := _place_wall_stairs(building, length, not to_basement, fixed)
+		var straight := _place_wall_stairs(building, length, not to_basement, fixed, near)
 		if not straight.is_empty():
 			return straight
 	var interior := building.grow(-1)
@@ -476,7 +477,7 @@ func place_corner_stairs(building: Rect2i, corners: Array = [0, 1, 2, 3], fixed 
 
 ## A straight staircase of `length` cells along one of `building`'s outer walls,
 ## nearest to a corner, with room before its lower end and, with `both`, its upper one.
-func _place_wall_stairs(building: Rect2i, length: int, both: bool, fixed: bool) -> Dictionary:
+func _place_wall_stairs(building: Rect2i, length: int, both: bool, fixed: bool, near := Vector2.INF) -> Dictionary:
 	var interior := building.grow(-1)
 	var options: Array = [] # [cells from the corner, origin, along, side]
 	for wall: Vector2i in DIRECTIONS:
@@ -488,7 +489,8 @@ func _place_wall_stairs(building: Rect2i, length: int, both: bool, fixed: bool) 
 				var before := at if along == axis else long - at - length # free cells before its lower end
 				var after := long - length - before
 				if before >= LANDING and (after >= LANDING or not both):
-					options.append([mini(before, after), first + axis * (at if along == axis else at + length - 1), along, -wall])
+					var far := float(mini(before, after)) if near == Vector2.INF else near.distance_to(Vector2(first) + Vector2(axis) * (at + length / 2.0))
+					options.append([far, first + axis * (at if along == axis else at + length - 1), along, -wall])
 	if not fixed:
 		shuffle(options)
 	var from_corner := range(options.size())
@@ -523,6 +525,8 @@ func _build_by_wall(shape: Dictionary, building: Rect2i, both: bool) -> bool:
 				shape["outline"].append(cell)
 	fill(room, WallKind.EMPTY)
 	draw_stairs(shape, Vector2i.ZERO, false)
+	for cell in landing(shape, false) + (landing(shape, true) if both else []):
+		kept_clear[cell] = true
 	return true
 
 
@@ -583,12 +587,20 @@ func extend(new_size: Vector2i) -> void:
 	MapGenerator.height = new_size.y
 
 
+## Makes what the shape of the map leaves out (MapGenerator.outside) solid, for good.
+func close_outside() -> void:
+	for rect in MapGenerator.outside:
+		fill(rect, WallKind.BORDER)
+		for cell in MapPieces.rect_cells(rect):
+			_outside[cell] = true
+
+
 func get_kind(cell: Vector2i) -> int:
 	return MapGenerator.kind_in(grid, cell)
 
 
 func set_kind(cell: Vector2i, kind: int, diagonal := false) -> void:
-	if MapGenerator.is_inside(cell):
+	if MapGenerator.is_inside(cell) and not _outside.has(cell):
 		var i := MapGenerator.index(cell.x, cell.y)
 		grid[i] = kind | (WallKind.DIAGONAL if diagonal and kind != WallKind.EMPTY else 0) | (grid[i] & WallKind.INDOOR)
 
@@ -1043,7 +1055,7 @@ func place_against_wall(area: Rect2i, kind: int, count := 1, attempts := 60, cel
 				continue
 			if kind == WallKind.CHEST: # wider than its cell
 				if [1, 2, -1, -2].any(func(step: int) -> bool: return not is_free(cell + along * step)) \
-						or is_free(cell + back + along) or is_free(cell + back - along):
+						or is_free(cell + back + along) or is_free(cell + back - along) or beside_thing(Rect2i(cell - along.abs(), Vector2i.ONE + along.abs() * 2)):
 					continue
 				for step: int in [1, 2, -1, -2]:
 					touched[cell + along * step] = true

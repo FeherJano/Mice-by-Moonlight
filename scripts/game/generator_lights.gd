@@ -5,10 +5,10 @@ extends Node2D
 ## then stay. Only for the look: they show nothing and hide nothing (under the fog).
 ## The light stops at the walls; its outline is cast once, when the lamp goes on.
 
-const POLE_REACH := 16.0 ## Cells from the generator to the poles it lights.
-const HOUSE_LAMPS := 6 ## At most, in one building.
+const POLE_REACH := 28.0 ## Cells from the generator to the poles it lights.
+const HOUSE_LAMPS := 14 ## At most, in one building.
 const LAMP_SPACING := 7.0 ## Cells between a building's lamps.
-const LIGHT_RADIUS := 6.5 ## Cells.
+const LIGHT_RADIUS := 8.0 ## Cells.
 const RAYS := 72
 const RINGS := 5
 const LIGHT_COLOR := Color(1.0, 0.76, 0.42)
@@ -62,7 +62,7 @@ static func lamps_of(world: WorldMap, generator: Dictionary) -> Array:
 				if lamps.size() >= HOUSE_LAMPS:
 					break
 				var at := NavGrid.center_of(cell)
-				if _roomy(house, cell, around) and _far_from_all(lamps, at) and _far_from_all(own, at):
+				if center.distance_to(at) < MapLife.POWER_REACH * Rules.CELL_SIZE and _roomy(house, cell, around) and _far_from_all(lamps, at) and _far_from_all(own, at):
 					lamps.append({"at": at, "house": true, "delay": center.distance_to(at) / Rules.CELL_SIZE * 0.03})
 		if lamps.is_empty(): # (lit by those all over)
 			lamps.append({"at": center, "house": true, "delay": 0.0})

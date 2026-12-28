@@ -74,7 +74,7 @@ const WEATHER := {
 ## flickers and such a machine stands still until the generator is done; from then on all is well.
 const ELECTRIC := [Kind.TUBE, Kind.BULBS, Kind.LEDS, Kind.BEACON, Kind.FAN, Kind.SPOTS, Kind.SEARCH, Kind.SCREEN, Kind.CAROUSEL, Kind.CAMERA]
 const ELECTRIC_LAMPS := ["street", "garden", "room", "tube"]
-const POWER_REACH := 15.0
+const POWER_REACH := 28.0
 const DRIFT := Vector2(1100, 640) ## The weather repeats itself after so many pixels.
 const BULB_COLORS := [Color(1.0, 0.85, 0.45), Color(1.0, 0.4, 0.36), Color(0.4, 0.85, 0.95), Color(0.6, 0.95, 0.5)]
 
@@ -735,7 +735,7 @@ static func _find_in_cells(of: WorldMap, look: String, rng: RandomNumberGenerato
 			var cell := Vector2i(x, y)
 			var kind := of.kind_at(cell)
 			if kind == WallKind.EMPTY:
-				if look in FANS and x % 13 == 6 and y % 13 == 6 and of.is_indoor(cell) and rng.randf() < 0.6 and Ambience.is_roomy(of, cell):
+				if look in FANS and x % 19 == 6 and y % 19 == 6 and of.is_indoor(cell) and rng.randf() < 0.35 and Ambience.is_roomy(of, cell):
 					found.append(Thing.new(Kind.FAN, NavGrid.center_of(cell)))
 			elif MapGenerator.free_piece_cells.has(cell) or of.kind_at(cell + Vector2i.LEFT) == kind or of.kind_at(cell + Vector2i.UP) == kind:
 				pass

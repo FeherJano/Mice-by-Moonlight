@@ -57,7 +57,7 @@ const SOUNDS := {
 	"moan": preload("res://assets/sounds/amb_moan.wav"),
 }
 const FOREST_LOUDNESS := -20.0 ## dB, of the forest that goes on under everything.
-const LOUDNESS := {"chirp": -20.0, "flutter": -20.0, "croak": -18.0, "cricket": -24.0, "plop": -20.0, "drip": -20.0,
+const LOUDNESS := {"chirp": -20.0, "flutter": -20.0, "croak": -18.0, "cricket": -24.0, "plop": -33.0, "drip": -33.0,
 	"buzz": -26.0, "owl": -17.0, "rustle": -24.0, "wind": -24.0, "cluck": -22.0, "fire": -20.0, "creak": -24.0, "flap": -22.0,
 	"zap": -25.0, "hiss": -28.0, "clank": -27.0, "bell": -28.0, "tune": -24.0, "moan": -19.0}
 
@@ -97,10 +97,16 @@ func _ready() -> void:
 	var forest: AudioStreamOggVorbis = load("res://assets/sounds/%s.ogg" % ("amb_forest" if MapGenerator.building == "" else "amb_indoor"))
 	forest.loop = true
 	_forest.stream = forest
-	_forest.volume_db = FOREST_LOUDNESS + linear_to_db(maxf(Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds], 0.001))
 	add_child(_forest)
-	if Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds] > 0.0 and MapGenerator.style != "snow": # (nothing sings there: only the wind)
-		_forest.play()
+	_play_forest()
+
+
+## As loud as the settings say, which may change during a match.
+func _play_forest() -> void:
+	var wanted := Settings.world_sounds > 0 and MapGenerator.style != "snow" # (nothing sings there: only the wind)
+	_forest.volume_db = FOREST_LOUDNESS + linear_to_db(maxf(Settings.strength(Settings.world_sounds), 0.001))
+	if wanted != _forest.playing:
+		_forest.playing = wanted
 
 
 ## Sets the layer in the air over the characters, and the one in the tree tops over the fog.
@@ -133,6 +139,7 @@ func _process(frame: float) -> void:
 	if _until_sorted <= 0.0:
 		_until_sorted = 0.4
 		_sort_out()
+		_play_forest()
 	var seen := _seen()
 	for one: Array in seen: # over a flower bed
 		if world.trample(Vector2i((one[0] / Rules.CELL_SIZE).floor())):
@@ -224,7 +231,7 @@ func _blow(delta: float) -> void:
 
 ## Plays `sound` at `at` (Vector2.INF: everywhere), quietly, if not too many do already.
 func say(sound: String, at: Vector2) -> void:
-	var share: float = Settings.WORLD_SOUND_VOLUMES[Settings.world_sounds]
+	var share: float = Settings.strength(Settings.world_sounds)
 	var camera := get_viewport().get_camera_2d()
 	if share <= 0.0 or voices >= VOICES:
 		return

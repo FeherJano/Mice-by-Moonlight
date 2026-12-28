@@ -80,25 +80,36 @@ for _name, _sides in KINDS.items():
         BODIES[_key] = (body(_sides), (SIZE, SIZE))
 
 
-def ground():
-    """What is below one side (64 x 64, the post in the middle, the side down): a pool of blood
-    where the mouse hangs, drops round it, and the trail of those who were brought here."""
-    side = 64
+GROUNDS = ("pool", "wide", "drops", "smear", "old", "pools", "burst")
+
+
+def ground(k=0):
+    """What is below one side (64 x 64, the post in the middle, the side down), of several kinds: a
+    pool where the mouse hangs, a wide one, only drops, a smear of one dragged here, old brown dirt,
+    several small pools, one with splashes far round it."""
+    kind, side = GROUNDS[k], 64
     img = np.zeros((side, side, 4), dtype=np.uint8)
-    blobs = [(0, 17, 9), (5, 20, 6), (-6, 19, 6), (1, 25, 5)]
+    h = lambda n, m: ms._hash(n, m, 62 + k * 7)
+    blobs = {"pool": [(0, 17, 9), (5, 20, 6), (-6, 19, 6), (1, 25, 5)], "wide": [(-3, 18, 11), (7, 20, 9), (-10, 22, 7), (3, 27, 6), (13, 23, 4)],
+             "drops": [(1, 18, 4), (-4, 21, 2.6)], "smear": [(2, 16, 7), (4, 21, 6), (8, 25, 5), (13, 28, 3.6)], "old": [(0, 18, 12), (-8, 21, 8), (8, 17, 8)],
+             "pools": [(-6, 16, 5), (4, 19, 6), (-1, 26, 4), (11, 24, 3.4)], "burst": [(0, 18, 7), (-3, 21, 5)]}[kind]
+    dry = kind == "old"
     for y in range(side):
         for x in range(side):
             px, py = x + 0.5 - 32, y + 0.5 - 32
-            wet = max(1.0 - math.hypot(px - bx, py - by) / r for bx, by, r in blobs) + (ms._hash(x, y, 62) - 0.5) * 0.16
+            wet = max(1.0 - math.hypot(px - bx, py - by) / r for bx, by, r in blobs) + (ms._hash(x, y, 62 + k) - 0.5) * (0.5 if dry else 0.16)
+            if kind == "smear" and (x * 3 - y * 2) % 7 < 2 and wet < 0.5:                                  # streaks
+                continue
             if wet > 0.4:
-                img[y, x] = (84, 8, 12, 235)
+                img[y, x] = (52, 26, 20, 150) if dry else (84, 8, 12, 235)
             elif wet > 0.08:
-                img[y, x] = (112, 14, 18, 215)
-    for k in range(12):
-        angle, far = ms._hash(k, 1, 64) * math.tau, 11 + ms._hash(k, 2, 64) * 5
+                img[y, x] = (62, 34, 24, 110) if dry else (112, 14, 18, 215)
+    for n in range({"drops": 30, "burst": 34, "old": 6}.get(kind, 12)):
+        angle, far = h(n, 1) * math.tau, (6 if kind == "drops" else 11) + h(n, 2) * (9 if kind in ("drops", "burst") else 5)
         x, y = int(32 + math.cos(angle) * far), int(51 + math.sin(angle) * far * 0.8)
-        if y < side and y > 40:
-            img[y, x] = (112, 14, 18, 200)
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1))[:1 + int(h(n, 3) * (4 if kind in ("drops", "burst") else 1))]:
+            if 0 <= x + dx < side and 40 < y + dy < side:
+                img[y + dy, x + dx] = (92, 12, 16, 200)
     return Image.fromarray(img)
 
 
@@ -107,8 +118,9 @@ def main(preview=None):
     sheets = {name: ms.object_sheet(draw, size) for name, (draw, size) in OBJECTS.items()}
     for name, sheet in sheets.items():
         sheet.save(os.path.join(ms.OUT, "objects", name + ".png"))
+    for k in range(len(GROUNDS)):
+        ground(k).save(os.path.join(ms.OUT, "decals", "hook_ground%s.png" % ("_%d" % (k + 1) if k else "")))
     below = ground()
-    below.save(os.path.join(ms.OUT, "decals", "hook_ground.png"))
     if preview:
         out = Image.new("RGB", (1500, 1000), (52, 62, 50))
         for n, (name, sheet) in enumerate(sheets.items()):

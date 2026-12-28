@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dykx6b6t11l8k"
-path="res://.godot/imported/spill_pink.png-765900765a3e1b36cff2599cf6579ae0.ctex"
+uid="uid://b15m22lcvg363"
+path="res://.godot/imported/dried_water_2.png-d2f955d4aa9fb0175bd8d8d40c20f7d4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/things/spill_pink.png"
-dest_files=["res://.godot/imported/spill_pink.png-765900765a3e1b36cff2599cf6579ae0.ctex"]
+source_file="res://assets/sprites/things/dried_water_2.png"
+dest_files=["res://.godot/imported/dried_water_2.png-d2f955d4aa9fb0175bd8d8d40c20f7d4.ctex"]
 
 [params]
 

@@ -2,10 +2,12 @@ class_name WarehouseTheme
 extends NeighborhoodTheme
 ## A big warehouse on two floors, one over the other, all of it indoors: a wide open middle on both,
 ## and round it, along the outer walls, blocks each with a trade of its own (KINDS), some of them none
-## the police should see. Goods on pallets are most of its walls (SETS). Wide roller doors lead from
-## block to block; about a third of them are shut until the generator of a block beside them is done
-## (finish_levels(), MatchObjects.rollers). Both exit gates are garage ramps on the upper floor; the
-## upper floor has openings to jump down through.
+## the police should see. Goods on pallets are most of its obstacles (SETS), nearly all of them so low
+## that one looks over them: they stop who walks, not who looks. Very wide roller doors lead from
+## block to block; most of them are shut until the generator of a block beside them is done
+## (finish_levels(), MatchObjects.rollers), but there is always an open way into every block. Both exit
+## gates are on the upper floor, each with its ramp in a small room of its own that juts out of the
+## building (PORCH); the upper floor has openings to jump down through.
 ##
 ## A preset says which block is where ("floors": rows of LETTERS for the lower and the upper floor,
 ## one letter for each tile, the same letters side by side are one block), where the stairs are and the
@@ -18,10 +20,17 @@ const BELOW := ["chemicals", "drugs", "cold", "meat", "machines", "guns", "hidde
 const ABOVE := ["office", "porter", "packing", "racks", "electronics", "contraband", "workshop", "security", "storage", "dispatch"]
 const PAIRED := ["drugs", "cold", "packing", "racks", "storage", "meat"] ## May take two tiles.
 
-const DOOR := 6 ## Cells: a roller door,
+const SIDE := 30 ## Cells of a tile here (elsewhere MapLayouts.TILE_SIZE).
+const DOORS := [20, 16, 12] ## Cells: a roller door, the longest there is room for,
 const SIDE_DOOR := 3 ## and a narrow way beside some of them.
-const SHUT := 1.0 / 3.0 ## Of the roller doors.
+const SHUT := 0.35 ## Of the roller doors, at most,
+const DOORS_A_GENERATOR := 2 ## and of those one generator opens.
 const RAMP := Vector2i(7, 9)
+const PORCH := Vector2i(17, 14) ## The room before an exit gate: cells across and deep, without its walls,
+const PORCH_WAY := 11 ## and the way into it.
+const TALL := 0.2 ## Of the goods that may be piled high: only these hide what is behind them.
+const TALL_MIDDLE := 0.08 ## (One looks across the middle.)
+const LOWER := ["rack", "rack_cold", "rack_tins", "server_rack"] ## Of these in the open most are low goods instead.
 
 const COLD := Color(0.86, 0.94, 1.0)
 const PALE := Color(0.94, 0.95, 0.86)
@@ -62,17 +71,17 @@ const KINDS := {
 	"hidden": {"floor": "concrete", "goods": ["packets", "load_bricks", "crate_big"], "high": ["load_tall"], "sets": ["counting_room", "stash"], "loops": 2.2,
 		"by_wall": ["safe", "packets", "rack", "filing"], "loose": ["packets", "money_table", "crate"], "flats": ["papers", "drag_marks", "blood_stain_2"], "light": PALE},
 	"chemicals": {"floor": "epoxy_green", "look": "wall_rusty", "goods": ["load_drums", "drums", "load_drums"], "high": ["ibc_white", "ibc_green"], "sets": ["tanks", "drum_store"], "loops": 2.1,
-		"by_wall": ["shelf_bottles", "gas_bottles", "pipes", "control_panel", "ibc_white"], "loose": ["drum_tipped_blue", "drum_tipped_yellow", "drum_tipped_rust", "drum", "drum"], "flats": ["gully", "spill_water"], "spills": 3, "light": SICK},
+		"by_wall": ["shelf_bottles", "gas_bottles", "pipes", "control_panel", "ibc_white"], "loose": ["drum_tipped_blue", "drum_tipped_yellow", "drum_tipped_rust", "drum", "drum"], "flats": ["gully", "puddle_water"], "spills": 3, "light": SICK},
 	"drugs": {"floor": "lab_tiles", "goods": ["packets", "load_drums", "load_bricks"], "high": ["ibc_white", "load_tall"], "sets": ["lab_rows", "distillery", "growing", "lab_cell"], "loops": 1.7,
 		"by_wall": ["shelf_bottles", "drying_rack", "gas_bottles", "lab_table", "still_steel"], "loose": ["drum", "packets", "drum_tipped_yellow"], "flats": ["cables", "drain", "papers"], "spills": 2, "light": SICK},
 	"cold": {"floor": "cold_floor", "look": "wall_panel", "goods": ["ice_blocks", "meat_blocks", "load"], "high": ["load_tall"], "sets": ["cold_cell", "rails", "cold_aisles"], "loops": 1.8,
-		"by_wall": ["cooler_unit", "freezer", "rack_cold", "cooler_unit"], "loose": ["ice_blocks", "hand_truck", "meat_blocks"], "flats": ["drain", "spill_water", "blood_stain_2"], "light": Color(0.7, 0.88, 1.0)},
+		"by_wall": ["cooler_unit", "freezer", "rack_cold", "cooler_unit"], "loose": ["ice_blocks", "hand_truck", "meat_blocks"], "flats": ["drain", "puddle_water", "blood_stain_2"], "light": Color(0.7, 0.88, 1.0)},
 	"meat": {"floor": "meat_tiles", "look": "wall_tiles", "goods": ["meat_blocks", "meat_tub"], "high": ["load_tall"], "sets": ["rails", "cutting", "cutting_island"], "loops": 1.7,
 		"by_wall": ["freezer", "meat_table", "basins", "grinder"], "loose": ["meat_tub", "hand_truck", "meat_blocks"], "flats": ["blood_stain_1", "blood_stain_3", "drag_marks", "blood_stain_2", "gully", "drain"], "light": Color(1.0, 0.9, 0.86)},
 	"machines": {"floor": "tread_plate", "look": "wall_rusty", "goods": ["pump", "drums"], "high": ["transformer", "ibc_white"], "sets": ["boilers", "power", "pump_row"], "loops": 1.4,
 		"by_wall": ["pipes", "control_panel", "fuse_box", "pipes", "compressor"], "loose": ["pump", "drum", "cable_drum"], "flats": ["gully", "oil_stain_1", "cables", "manhole"], "light": ORANGE},
 	"washroom": {"floor": "bathroom", "look": "wall_green", "goods": ["crate_big"], "high": ["load_tall"], "sets": ["showers", "cubicles_wc", "lockers_short"], "loops": 1.4,
-		"by_wall": ["basins", "urinals", "basins", "clothes_lockers", "locker_bench"], "loose": ["bin_blue"], "flats": ["drain", "drain", "spill_water", "drain"], "light": COLD},
+		"by_wall": ["basins", "urinals", "basins", "clothes_lockers", "locker_bench"], "loose": ["bin_blue"], "flats": ["drain", "drain", "puddle_water", "drain"], "light": COLD},
 }
 
 ## Arrangements, a character for each cell; a letter is the top left cell of a thing of "things", the
@@ -88,13 +97,13 @@ const SETS := {
 	"line_short": {"rows": ["V     PPPV     ", "               ", "               ", "               ", "               ", "   T   T   m   ", "               "], "things": {"V": "conveyor", "T": "packing_table"}},
 	"lorries": {"rows": ["A       C    ", "             ", "             ", "             ", "             ", "             ", "             ", "             ", "             ", "             ", "             ", "             "], "things": {"A": "lorry_open", "C": "lorry_white"}},
 	"lorry_alone": {"rows": ["A    PPPm ", "          ", "        M ", "          ", "          ", "          ", "          ", "          ", "          ", "          ", "          ", "          "], "things": {"A": "lorry_green"}},
-	"cubicles": {"rows": ["       i       ", "       i       ", "    D  iD      ", "       i       ", "iwwiiiiiiiiiPPP", "    D  iD      ", "       i       ", "       i       "], "things": {"D": "office_desk"}},
+	"cubicles": {"rows": ["       i        ", "       i        ", "    D  iD       ", "       i        ", "iwwiiiiiiiiiPPPi", "    D  iD       ", "       i        ", "       i        "], "things": {"D": "office_desk"}},
 	"meeting": {"rows": [" c  c  ", "D  D   ", "       ", " c  c  "], "things": {"D": "office_desk", "c": "office_chair"}},
 	"archive": {"rows": ["F  F  PPPF  ", "S           ", "            ", "            ", "            ", "            ", "F  PPPF  F  "], "things": {"F": "filing", "S": "filing:2"}},
 	"booth": {"rows": ["iiiggiiiiii", "iF  E     i", "i         i", "i      c  i", "i         .", "i         .", "i         .", "iiN    iiii", "           "], "things": {"F": "filing", "E": "desk_screens", "N": "counter", "c": "office_chair"}},
 	"lockers": {"rows": ["C   C   PPPC   ", "D   D      D   ", "               ", "               ", "               ", "               ", "C   PPPC   C   ", "D      D   D   "], "things": {"D": "clothes_lockers", "C": "clothes_lockers:2"}},
 	"lockers_short": {"rows": ["C   PPPC   ", "D      D   ", "           ", "           ", "           ", "  B        "], "things": {"D": "clothes_lockers", "C": "clothes_lockers:2", "B": "locker_bench"}},
-	"watch_room": {"rows": ["iiiiiiiiiiiii", "iE   E   E  i", "i           i", "i c   c     i", "i           w", "i           w", "i           i", "iiiggiiPPPiii"], "things": {"E": "desk_screens", "c": "office_chair"}},
+	"watch_room": {"rows": ["iiiiiiiiiiiiii", "iE   E   E   i", "i            i", "i c   c      i", "i            w", "i            w", "i            i", "iiiggiiPPPiiii"], "things": {"E": "desk_screens", "c": "office_chair"}},
 	"benches": {"rows": ["E   E   PPPE   ", "               ", "               ", "               ", "               ", "E   PPPE   E   ", "               "], "things": {"E": "electronics"}},
 	"servers": {"rows": ["S S PPPS S ", "           ", "           ", "           ", "           ", "S S S      ", "           "], "things": {"S": "server_rack"}},
 	"car_repair": {"rows": ["A       B   ", "            ", "            ", "            ", "            ", "            ", "            "], "things": {"A": "car_lift_blue", "B": "car_lift_black"}},
@@ -111,11 +120,12 @@ const SETS := {
 	"lab_cell": {"rows": ["iiiiiiiiiiii", "iT   T     i", "i          i", "i          i", "i          P", "i          P", "g          P", "g          i", "iA    K K  i", "i          i", "i          i", "iiiii...iwwi"], "things": {"T": "lab_table", "A": "still_copper", "K": "packets"}},
 	"cold_cell": {"rows": ["iiiiiiiiiiiiii", "iK   K   K   i", "i            i", "i            i", "i            i", "i            P", "w            P", "w            P", "i            i", "iK       K   i", "i            i", "iiiiii...iiiii"], "things": {"K": "rack_cold"}},
 	"cold_aisles": {"rows": ["K   K   PPPK   ", "               ", "               ", "               ", "               ", "F  F  PPPK     ", "               "], "things": {"K": "rack_cold", "F": "freezer"}},
+	"rail": {"rows": ["A     "], "things": {"A": "meat_rail"}},
 	"rails": {"rows": ["A     PPPA     ", "               ", "               ", "               ", "               ", "A     A        ", "               ", "               ", "               ", "               ", "   A     A     ", "               "], "things": {"A": "meat_rail"}},
 	"cutting": {"rows": ["B   S PPPB   ", "             ", "             ", "             ", "             ", "G T B   B    ", "             ", "             "], "things": {"B": "meat_table", "S": "band_saw", "G": "grinder", "T": "meat_tub"}},
 	"cutting_island": {"rows": ["##ww##", "B   T ", "      "], "things": {"B": "meat_table", "T": "meat_tub"}},
 	"boilers": {"rows": ["B   PPPB   ", "           ", "           ", "           ", "           "], "things": {"B": "boiler_big"}},
-	"power": {"rows": ["T  T  PPPC  ", "            ", "            ", "            ", "            ", "            ", "P   U       ", "P           ", "P           "], "things": {"T": "transformer", "C": "compressor", "U": "control_panel"}},
+	"power": {"rows": ["T  T  PPPC  ", "            ", "            ", "P           ", "P           ", "P           ", "m   U       ", "            ", "            "], "things": {"T": "transformer", "C": "compressor", "U": "control_panel"}},
 	"pump_row": {"rows": ["U PPPU U X  ", "            "], "things": {"U": "pump", "X": "compressor"}},
 	"showers": {"rows": [" s  s  s   s  s  s ", "iiiiiiiiPPPiiiiiiii", " z  z  z   z  z  z "], "things": {"s": "shower:2", "z": "shower"}},
 	"cubicles_wc": {"rows": ["iiiiiiiiiiiiiiiii", "i O i O i O i O i", "i   i   i   i   i", "i   i   i   i   i"], "things": {"O": "toilet"}},
@@ -130,9 +140,9 @@ const LOOPS := [
 	["####ww###PPP##", "#             ", "#             ", "P             ", "P             ", "P             ", "#             ", "#m            ", "              "],
 	["m M PPPm ", "         ", "       M ", "         ", "       m ", "         "],
 	["M m PPP##", "        #", "        #", "        P", "        P", "        P", "       M ", "         "],
-	["M m    ", "       ", "  M    ", "  PPPm ", "       "],
+	["m M    ", "       ", "       ", "       ", "M PPPm ", "       "],
 ]
-const SPILLS := {"spill_green": Color(0.5, 1.0, 0.24), "spill_green_small": Color(0.5, 1.0, 0.24), "spill_amber": Color(1.0, 0.7, 0.25), "spill_pink": Color(1.0, 0.45, 0.8)}
+const SPILLS := {"puddle_chemical": Color(0.62, 0.68, 0.5), "puddle_chemical_2": Color(0.62, 0.68, 0.5), "puddle_chemical_3": Color(0.62, 0.68, 0.5)}
 const SHAPES := [[Vector2i(3, 3)], [Vector2i(4, 3), Vector2i(3, 4)], [Vector2i(4, 4), Vector2i(5, 4), Vector2i(4, 5)]] ## Tiles, by size.
 
 
@@ -144,12 +154,13 @@ class Block extends RefCounted:
 	var area := Rect2i() ## Its cells without its walls, where they are on the map.
 
 
-var _size := Vector2i.ZERO ## Tiles.
+var _size := Vector2i.ZERO ## Tiles, across and down,
+var _tiles: Array[Vector2i] = [] ## and those of them that the building has: it need not be a rectangle.
 var _all: Array[Block] = []
 var _doors: Array = [] ## {a, b: Block, cells: Array[Vector2i] on the map, along: Vector2i, wide: bool}
 var _flights: Array[Dictionary] = [] ## The stairs' shapes.
 var _holes: Array[Rect2i] = [] ## On the lower floor's cells.
-var _gate_places: Array = [] ## [block, outward, the cell on the edge its middle is at (lower floor's cells)]
+var _gate_places: Array = [] ## [block, outward, the cell of the building's outer wall before its room (lower floor's cells)]
 var _claimed := [{}, {}] ## By floor: the cells before doors, stairs, gates and openings.
 var _upstairs := Vector2i.ZERO ## From a cell to the same one of the upper floor.
 
@@ -157,6 +168,9 @@ var _upstairs := Vector2i.ZERO ## From a cell to the same one of the upper floor
 func build(c: MapCanvas, preset: Dictionary) -> void:
 	layout = preset
 	_size = MapLayouts.size_in_tiles(layout)
+	for tile in MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)):
+		if layout["rows"][tile.y][tile.x] != ".":
+			_tiles.append(tile)
 	if layout.has("floors"):
 		for level in 2:
 			_read_floor(layout["floors"][level], level)
@@ -165,9 +179,15 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	_plan_gates(c)
 	_plan_stairs(c)
 	_plan_holes(c)
+	if layout.has("drawn"):
+		for level in 2:
+			_drawn(level, func(_what: String, cells: Rect2i, _block: Block, _turned: bool) -> void: _claim(level, cells))
+	if layout.has("drawn"):
+		_claim(0, MeatPlant.BASEMENT)
 	_plan_doors(c)
-	var whole := Rect2i(Vector2i.ZERO, _size * MapLayouts.TILE_SIZE)
+	var whole := _whole()
 	c.mark_indoor(whole)
+	_fill_outside(c, Vector2i.ZERO)
 	_draw_floor(c, 0)
 	for shape in _flights:
 		c.draw_stairs(shape, Vector2i.ZERO, false)
@@ -177,12 +197,16 @@ func build(c: MapCanvas, preset: Dictionary) -> void:
 	for block: Block in washrooms + _all.filter(func(other: Block) -> bool: return other.level == 0 and other.kind != "washroom"):
 		if c.has_basement():
 			break
-		var down := c.place_corner_stairs(block.area.grow(1), [0, 1, 2, 3], false, true)
+		var down := c.place_corner_stairs(block.area.grow(1), [0, 1, 2, 3], false, true, Vector2(whole.get_center()) if layout.has("drawn") else Vector2.INF)
 		if not down.is_empty():
+			_reserve(c, MapCanvas._bounds(MapCanvas.landing(down, false)).grow(1)) # (a locker beside it may grow by a cell)
 			c.request_level("basement", block.area.grow(1), down, MapCanvas.basement_footprint(down))
 	_furnish_floor(c, 0)
 	# (With no open air round it: it has no windows.)
-	c.level_requests.push_front({"kind": "upper", "building": whole, "stairs": _flights[0], "more_stairs": _flights.slice(1), "footprint": whole, "plan": []})
+	var above := whole
+	for gate: Array in _gate_places:
+		above = above.merge(_porch(gate, 1))
+	c.level_requests.push_front({"kind": "upper", "building": whole, "stairs": _flights[0], "more_stairs": _flights.slice(1), "footprint": above, "plan": []})
 	place_by_match(c)
 	_objectives(c, 0)
 
@@ -196,8 +220,12 @@ func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector
 		super(c, request, area, offset)
 		return
 	_upstairs = offset
-	c.fill(area, WallKind.EMPTY)
-	c.mark_indoor(area)
+	c.fill(area, WallKind.BORDER) # (what is beside the rooms before the gates stays solid)
+	var own := _whole()
+	own.position += offset
+	c.fill(own, WallKind.EMPTY)
+	c.mark_indoor(own)
+	_fill_outside(c, offset)
 	for block in _all:
 		if block.level == 1:
 			block.area.position += offset
@@ -210,7 +238,9 @@ func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector
 	for hole in _holes:
 		_open_hole(c, Rect2i(hole.position + offset, hole.size))
 	for gate: Array in _gate_places:
-		_ramp(c, gate[1], gate[2] + offset)
+		_build_porch(c, gate, offset)
+	if layout.has("drawn"):
+		_build_annex(c, offset)
 	_furnish_floor(c, 1)
 	c._drop_broken_vaults()
 	_fill_pockets(c, area)
@@ -220,12 +250,39 @@ func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector
 
 # --- The plan ----------------------------------------------------------------------------------------
 
+## The building without the rooms before its gates, on the lower floor's cells.
+func _whole() -> Rect2i:
+	return Rect2i(Vector2i.ZERO, _size * SIDE)
+
+
+## The tiles the building does not have (walls between them and the others are drawn over it).
+func _fill_outside(c: MapCanvas, offset: Vector2i) -> void:
+	for tile in MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)):
+		if tile not in _tiles:
+			var rect := _tile_rect(tile)
+			rect.position += offset
+			c.fill(rect, WallKind.BORDER)
+			c.mark_outdoor(rect)
+
+
+## True if nothing of the building lies beyond `tile` that way.
+func _looks_out(tile: Vector2i, way: Vector2i) -> bool:
+	for k in range(1, maxi(_size.x, _size.y)):
+		if tile + way * k in _tiles:
+			return false
+	return true
+
+
+static func _tile_rect(tile: Vector2i) -> Rect2i:
+	return Rect2i(tile * SIDE, Vector2i.ONE * SIDE)
+
+
 func _add_block(kind: String, level: int, tiles: Rect2i) -> Block:
 	var block := Block.new()
 	block.kind = kind
 	block.level = level
 	block.tiles = tiles
-	var side := MapLayouts.TILE_SIZE
+	var side := SIDE
 	block.area = Rect2i(tiles.position * side + Vector2i.ONE, tiles.size * side - Vector2i.ONE) # (a wall belongs to the tile after it)
 	block.area.size -= Vector2i(int(tiles.end.x == _size.x), int(tiles.end.y == _size.y))
 	_all.append(block)
@@ -256,11 +313,30 @@ func _random_plan(c: MapCanvas) -> void:
 		open.x = 3
 	if _size.y > 4 and c.chance(0.4):
 		open.y = 3
-	var middle := Rect2i(Vector2i(c.rng.randi_range(1, _size.x - 1 - open.x), c.rng.randi_range(1, _size.y - 1 - open.y)), open)
-	var corners: Array[Vector2i] = [Vector2i.ZERO, Vector2i(_size.x - 1, 0), Vector2i(0, _size.y - 1), _size - Vector2i.ONE]
+	var middle := Rect2i()
+	while not middle.has_area():
+		var spots: Array = [] # where most of what is round it belongs to the building, too
+		var most := 0
+		for tile in _tiles:
+			var spot := Rect2i(tile, open)
+			if MapPieces.rect_cells(spot).all(func(at: Vector2i) -> bool: return at in _tiles):
+				var round_it := MapPieces.rect_cells(spot.grow(1)).filter(func(at: Vector2i) -> bool: return at in _tiles).size()
+				if round_it > most:
+					most = round_it
+					spots.clear()
+				if round_it == most:
+					spots.append(spot)
+		if spots.is_empty():
+			open = Vector2i(2, 2) # (every shape has room for that: MapGenerator.indoor_layout())
+		else:
+			middle = c.pick(spots)
+	var in_a_corner := func(tile: Vector2i) -> bool: # (walls on two sides that meet)
+		return not middle.has_point(tile) and MapCanvas.DIAGONALS.any(func(way: Vector2i) -> bool: return tile + Vector2i(way.x, 0) not in _tiles and tile + Vector2i(0, way.y) not in _tiles)
+	var corners := _tiles.filter(in_a_corner)
+	var garages := _garages(c, middle)
 	for level in 2:
 		var free := {}
-		for cell in MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)):
+		for cell in _tiles:
 			if not middle.has_point(cell):
 				free[cell] = true
 		_add_block("middle", level, middle)
@@ -268,10 +344,8 @@ func _random_plan(c: MapCanvas) -> void:
 			var corner: Vector2i = c.pick(corners)
 			_add_block("washroom", 0, Rect2i(corner, Vector2i.ONE))
 			free.erase(corner)
-		else: # the garages on opposite sides
-			var lying := c.chance(0.5)
-			for side in 2:
-				var at := Vector2i(side * (_size.x - 1), c.rng.randi_range(0, _size.y - 1)) if lying else Vector2i(c.rng.randi_range(0, _size.x - 1), side * (_size.y - 1))
+		else:
+			for at in garages:
 				_add_block("garage", 1, Rect2i(at, Vector2i.ONE))
 				free.erase(at)
 		var kinds: Array = []
@@ -297,6 +371,19 @@ func _random_plan(c: MapCanvas) -> void:
 			_add_block(kind, level, tiles)
 
 
+## The tiles of the two garages: far from each other, with nothing of the building beyond one of their walls.
+func _garages(c: MapCanvas, middle: Rect2i) -> Array[Vector2i]:
+	var outer := _tiles.filter(func(tile: Vector2i) -> bool:
+		return not middle.has_point(tile) and MapCanvas.DIRECTIONS.any(func(way: Vector2i) -> bool: return _looks_out(tile, way)))
+	var pairs: Array = [] # [how far apart, one, the other]
+	for k in outer.size():
+		for i in k:
+			pairs.append([Vector2(outer[k]).distance_to(outer[i]), outer[k], outer[i]])
+	pairs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var pair: Array = pairs[c.rng.randi_range(0, maxi(pairs.size() / 6, 1) - 1)]
+	return [pair[1], pair[2]]
+
+
 func _block_at(tile: Vector2i, level: int) -> Block:
 	for block in _all:
 		if block.level == level and block.tiles.has_point(tile):
@@ -313,22 +400,33 @@ func _unclaimed(level: int, area: Rect2i) -> bool:
 	return MapPieces.rect_cells(area).all(func(cell: Vector2i) -> bool: return not _claimed[level].has(cell))
 
 
-## A gate in the outer wall of each garage, on the side away from the other.
+## A gate outside the outer wall of each garage, on the side away from the other, in a room of its own.
 func _plan_gates(c: MapCanvas) -> void:
 	var garages := _all.filter(func(block: Block) -> bool: return block.kind == "garage")
 	for k in garages.size():
 		var block: Block = garages[k]
 		var away: Vector2i = block.tiles.position - garages[1 - k].tiles.position
-		var sides := MapCanvas.DIRECTIONS.filter(func(way: Vector2i) -> bool: return not Rect2i(Vector2i.ZERO, _size).has_point(block.tiles.position + way))
+		var sides := MapCanvas.DIRECTIONS.filter(func(way: Vector2i) -> bool: return _looks_out(block.tiles.position, way))
 		sides.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x * away.x + a.y * away.y > b.x * away.x + b.y * away.y)
 		var out: Vector2i = sides[0]
-		var middle := block.area.position + block.area.size / 2 + Vector2i(absi(out.y), absi(out.x)) * c.rng.randi_range(-9, 9)
+		var middle := block.area.position + block.area.size / 2 + Vector2i(absi(out.y), absi(out.x)) * (0 if layout.has("drawn") else c.rng.randi_range(-4, 4))
+		var last := (_size * SIDE - Vector2i.ONE).min(block.tiles.end * SIDE) # (the wall is the next tile's first line, or its own last)
 		if out.x != 0:
-			middle.x = 0 if out.x < 0 else _size.x * MapLayouts.TILE_SIZE - 1
+			middle.x = block.tiles.position.x * SIDE if out.x < 0 else last.x
 		else:
-			middle.y = 0 if out.y < 0 else _size.y * MapLayouts.TILE_SIZE - 1
+			middle.y = block.tiles.position.y * SIDE if out.y < 0 else last.y
 		_gate_places.append([block, out, middle])
-		_claim(1, _before(middle, out, RAMP.x + 4, RAMP.y + 4))
+		_claim(1, _before(middle, out, PORCH_WAY + 2, 6))
+
+
+## The room before a gate (see _gate_places) on the lower floor's cells, `with` cells of wall round it.
+func _porch(gate: Array, with := 0) -> Rect2i:
+	var size := _porch_size()
+	return _before(gate[2] + gate[1] * size.y, gate[1], size.x, size.y).grow(with)
+
+
+func _porch_size() -> Vector2i:
+	return MeatPlant.PORCH if layout.has("drawn") else PORCH
 
 
 ## `wide` x `deep` cells before `middle` (in a wall whose outer side is `out`).
@@ -347,11 +445,15 @@ const FLIGHTS := [["broad", true, "stone"], ["broad corner", true, "stone"], ["w
 
 ## The tiles with stairs: those the preset says, else one or two in the middle and some round it.
 func _plan_stairs(c: MapCanvas) -> void:
+	if layout.has("drawn"):
+		for flight: Array in MeatPlant.FLIGHTS:
+			_drawn_stairs(flight)
+		return
 	var tiles: Array = layout.get("stairs", [])
 	if tiles.is_empty():
 		var inner: Array = []
 		var outer: Array = []
-		for tile in MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)):
+		for tile in _tiles:
 			var kinds := [_block_at(tile, 0).kind, _block_at(tile, 1).kind]
 			if kinds == ["middle", "middle"]:
 				inner.append(tile)
@@ -359,11 +461,11 @@ func _plan_stairs(c: MapCanvas) -> void:
 				outer.append(tile)
 		c.shuffle(inner)
 		tiles = inner.slice(0, 1 if inner.size() < 3 else 2)
-		outer = _spread_points(c, outer, maxi(2, _size.x * _size.y / 5))
+		outer = _spread_points(c, outer, maxi(2, _tiles.size() / 5))
 		tiles.append_array(outer)
 	var all_kinds := "--scenario=flights" in OS.get_cmdline_user_args() # (a test: one of each kind there is)
 	if all_kinds:
-		tiles = MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)).filter(func(tile: Vector2i) -> bool:
+		tiles = _tiles.filter(func(tile: Vector2i) -> bool:
 			return _block_at(tile, 0).kind not in ["washroom", "garage"] and _block_at(tile, 1).kind not in ["washroom", "garage"])
 	var kinds: Array = []
 	for tile: Vector2i in tiles:
@@ -376,7 +478,7 @@ func _plan_stairs(c: MapCanvas) -> void:
 				kinds = MapCanvas.STAIRS_KINDS.keys().map(func(name: String) -> Array:
 					return [name, c.chance(0.6), c.pick(["stone", "metal", "wood"])])
 		var kind: Array = kinds.pop_back()
-		var area := MapLayouts.tile_rect(tile).grow(-4)
+		var area := _tile_rect(tile).grow(-4)
 		for attempt in 80:
 			var along: Vector2i = c.pick(MapCanvas.DIRECTIONS)
 			var shape := MapCanvas.stairs_of(kind[0], Vector2i(c.rng.randi_range(area.position.x, area.end.x - 1), c.rng.randi_range(area.position.y, area.end.y - 1)),
@@ -391,21 +493,120 @@ func _plan_stairs(c: MapCanvas) -> void:
 			break
 
 
+## The staircase of MeatPlant.FLIGHTS, its middle as near as may be to where it is drawn.
+func _drawn_stairs(flight: Array) -> void:
+	var middle: Vector2 = Vector2(flight[2] * SIDE + Vector2i.ONE) + flight[3]
+	var along: Vector2i = flight[4]
+	var best := {}
+	var nearest := INF
+	for from in MapPieces.rect_cells(Rect2i(Vector2i(middle), Vector2i.ONE).grow(9)):
+		var shape := MapCanvas.stairs_of(flight[0], from, along, Vector2i(-along.y, along.x), true)
+		var far := (Rect2(MapCanvas._bounds(shape["cells"])).get_center()).distance_to(middle)
+		if far < nearest:
+			nearest = far
+			best = shape
+	best["material"] = flight[1]
+	_flights.append(best)
+	var room := MapCanvas._stairs_room(best, true)
+	_claim(0, room)
+	_claim(1, room)
+
+
+## Calls `use` (what, its cells on the lower floor, the block, turned by a quarter) for all that MeatPlant
+## draws on a floor.
+func _drawn(level: int, use: Callable) -> void:
+	var plan: Dictionary = MeatPlant.BELOW if level == 0 else MeatPlant.ABOVE
+	for tile: Vector2i in plan:
+		for entry: Array in plan[tile]:
+			var what: String = (entry[0] as String).get_slice(":", 0)
+			var turned := int((entry[0] as String).get_slice(":", 1)) if ":" in entry[0] else 0
+			var size := Vector2i(entry[3], entry[4]) if entry.size() > 3 else SpriteBank.thing_size(what)
+			if turned % 2 != 0:
+				size = Vector2i(size.y, size.x)
+			use.call(what if turned == 0 else entry[0], Rect2i(tile * SIDE + Vector2i.ONE + Vector2i(entry[1], entry[2]), size), _block_at(tile, level), turned % 2 != 0)
+
+
+## Fills `cells` with goods of the block, side by side.
+func _pile(c: MapCanvas, block: Block, cells: Rect2i) -> void:
+	var k := 0
+	for y in range(0, cells.size.y - 1, 2):
+		for x in range(0, cells.size.x - 1, 2):
+			k += 1
+			_stand(c, _square_goods(_goods(c, block, k % 3 == 0)), Rect2i(cells.position + Vector2i(x, y), Vector2i(2, 2)), c.rng.randi_range(0, 3) * PI / 2.0)
+
+
+## The part of the offices that juts out of the building (MeatPlant.ANNEX), two ways into it.
+func _build_annex(c: MapCanvas, offset: Vector2i) -> void:
+	var area: Rect2i = MeatPlant.ANNEX
+	area.position += offset
+	var block := _block_at(MeatPlant.ANNEX_OF, 1)
+	c.fill(area, WallKind.EMPTY)
+	c.outline(area.grow(1), WallKind.BRICK)
+	c.mark_indoor(area.grow(1))
+	MapGenerator.floors.append({"rect": area.grow(1), "kind": KINDS[block.kind]["floor"]})
+	for way: Rect2i in MeatPlant.ANNEX_WAYS:
+		c.fill(Rect2i(way.position + offset, way.size), WallKind.EMPTY)
+		_reserve(c, Rect2i(way.position + offset, way.size).grow(3))
+	for entry: Array in MeatPlant.IN_ANNEX:
+		var from := area.position + Vector2i(entry[1], entry[2])
+		if entry[0] == "m":
+			_pile(c, block, Rect2i(from, Vector2i(entry[3], entry[4])))
+		else:
+			_stand(c, entry[0], Rect2i(from, SpriteBank.thing_size(entry[0])), 0.0)
+	_light(Vector2(area.get_center()) + Vector2(0.5, 0.5), KINDS[block.kind]["light"], "tube", c)
+
+
+## Builds what MeatPlant draws in `block`.
+func _build_drawn(c: MapCanvas, block: Block) -> void:
+	var from := _upstairs if block.level == 1 else Vector2i.ZERO
+	const WALLS := {"i": WallKind.INTERIOR, "#": WallKind.BRICK, "P": WallKind.PALLET, "w": WallKind.WINDOW}
+	var things: Array = [] # (after the walls, up against them)
+	_drawn(block.level, func(what: String, cells: Rect2i, own: Block, _turned: bool) -> void:
+		if own != block:
+			return
+		cells.position += from
+		if WALLS.has(what):
+			for cell in MapPieces.rect_cells(cells):
+				if c.is_free(cell):
+					c.set_kind(cell, WALLS[what])
+			if what == "P": # (no locker or chest within reach of who stands there)
+				for cell in MapPieces.rect_cells(cells.grow(3)):
+					c.touched[cell] = true
+		else:
+			things.append([what, cells]))
+	for thing: Array in things:
+		var cells: Rect2i = thing[1]
+		if thing[0] != "m":
+			_stand_by_walls(c, (thing[0] as String).get_slice(":", 0), cells, int((thing[0] as String).get_slice(":", 1)) * PI / 2.0 if ":" in thing[0] else 0.0)
+			continue
+		_pile(c, block, cells)
+	for thing: Array in things:
+		for cell in MapPieces.rect_cells((thing[1] as Rect2i).grow(1)):
+			c.kept_clear[cell] = true
+
+
 ## Openings in the upper floor, with nothing on the ground under them: a big one in the middle, hatches in some blocks.
 func _plan_holes(c: MapCanvas) -> void:
+	if layout.has("drawn"):
+		for place: Array in MeatPlant.HOLES:
+			var hole := Rect2i(place[0] * SIDE + Vector2i.ONE + place[1], Vector2i(5, 5))
+			_holes.append(hole)
+			_claim(0, hole.grow(2))
+			_claim(1, hole.grow(3))
+		return
 	var places: Array = layout.get("holes", [])
 	if places.is_empty():
 		var middle := _all.filter(func(block: Block) -> bool: return block.level == 1 and block.kind == "middle")
 		places = [[(middle[0] as Block).tiles, Vector2i(10, 8)]]
 		var blocks := _all.filter(func(block: Block) -> bool: return block.level == 1 and block.kind not in ["middle", "garage"])
 		c.shuffle(blocks)
-		for k in mini(maxi(2, _size.x * _size.y / 6), blocks.size()):
+		for k in mini(maxi(2, _tiles.size() / 6), blocks.size()):
 			places.append([blocks[k].tiles, c.pick([Vector2i(5, 5), Vector2i(4, 6)])])
 	places = places.duplicate()
 	while not places.is_empty():
 		var place: Array = places.pop_front()
 		var tiles: Rect2i = place[0]
-		var area := Rect2i(tiles.position * MapLayouts.TILE_SIZE, tiles.size * MapLayouts.TILE_SIZE).grow(-7)
+		var area := Rect2i(tiles.position * SIDE, tiles.size * SIDE).grow(-7)
 		var dug := _holes.size()
 		for attempt in 80:
 			var size: Vector2i = place[1] if c.chance(0.5) else Vector2i(place[1].y, place[1].x)
@@ -426,23 +627,27 @@ func _plan_holes(c: MapCanvas) -> void:
 ## then a narrow way beside it to the middle.
 func _plan_doors(c: MapCanvas) -> void:
 	for level in 2:
-		for tile in MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)):
+		for tile in _tiles:
 			for way: Vector2i in [Vector2i.LEFT, Vector2i.UP]:
 				var a := _block_at(tile, level)
 				var b := _block_at(tile + way, level)
 				if b == null or a == b:
 					continue
 				var along := Vector2i(absi(way.y), absi(way.x))
-				var corner := tile * MapLayouts.TILE_SIZE # (the wall is the first line of this tile)
-				_door(c, a, b, corner, along, way, DOOR)
-				if "middle" in [a.kind, b.kind] and c.chance(0.55):
+				var corner := tile * SIDE # (the wall is the first line of this tile)
+				var beside: bool = c.chance(0.75 if "middle" in [a.kind, b.kind] else 0.3)
+				for wide: int in DOORS:
+					if _door(c, a, b, corner, along, way, wide, beside):
+						break
+				if beside:
 					_door(c, a, b, corner, along, way, SIDE_DOOR)
 
 
-func _door(c: MapCanvas, a: Block, b: Block, corner: Vector2i, along: Vector2i, way: Vector2i, wide: int) -> void:
+func _door(c: MapCanvas, a: Block, b: Block, corner: Vector2i, along: Vector2i, way: Vector2i, wide: int, at_end := false) -> bool:
 	for depth in [5, 3, 2]:
 		for attempt in 40:
-			var first := corner + along * c.rng.randi_range(5, MapLayouts.TILE_SIZE - 5 - wide)
+			var last := SIDE - 3 - wide
+			var first: Vector2i = corner + along * (c.pick([3, last]) if at_end else c.rng.randi_range(3, last)) # (at an end there is room for another beside it)
 			var one: Vector2i = first - way.abs() * depth
 			var other: Vector2i = first + along * (wide - 1) + way.abs() * depth
 			var room := Rect2i(one, other - one + Vector2i.ONE)
@@ -451,16 +656,16 @@ func _door(c: MapCanvas, a: Block, b: Block, corner: Vector2i, along: Vector2i, 
 			var cells: Array[Vector2i] = []
 			for k in wide:
 				cells.append(first + along * k)
-			_doors.append({"a": a, "b": b, "cells": cells, "along": along, "wide": wide == DOOR})
+			_doors.append({"a": a, "b": b, "cells": cells, "along": along, "wide": wide > SIDE_DOOR})
 			_claim(a.level, room)
-			return
+			return true
+	return false
 
 
 # --- Building it --------------------------------------------------------------------------------------
 
 func _draw_floor(c: MapCanvas, level: int) -> void:
 	var from := _upstairs if level == 1 else Vector2i.ZERO
-	c.outline(Rect2i(from, _size * MapLayouts.TILE_SIZE), WallKind.BRICK)
 	for block in _all:
 		if block.level != level:
 			continue
@@ -483,7 +688,7 @@ func _draw_floor(c: MapCanvas, level: int) -> void:
 		var one: Vector2i = cells[0] - across * 4
 		_reserve(c, Rect2i(one, cells[-1] + across * 4 - one + Vector2i.ONE))
 		if door["wide"]:
-			MapGenerator.add_thing(c, "door_sill", _middle_of(cells) * Rules.CELL_SIZE, 0.0 if along.x != 0 else PI / 2.0)
+			MapGenerator.add_thing(c, "door_sill_%d" % cells.size(), _middle_of(cells) * Rules.CELL_SIZE, 0.0 if along.x != 0 else PI / 2.0)
 
 
 ## `area` in pieces that leave the openings of the upper floor out: through them one sees the ground.
@@ -527,6 +732,39 @@ func _open_hole(c: MapCanvas, hole: Rect2i) -> void:
 			c.set_kind(side[0] + side[1] * k, WallKind.RAILING)
 
 
+## A small room that juts out of the garage, wide open to it, with the gate at its far end.
+func _build_porch(c: MapCanvas, gate: Array, offset: Vector2i) -> void:
+	var out: Vector2i = gate[1]
+	var middle: Vector2i = gate[2] + offset
+	var size := _porch_size()
+	var room := Room.new()
+	room.area = _porch(gate)
+	room.area.position += offset
+	room.level = 1
+	c.fill(room.area, WallKind.EMPTY)
+	c.outline(room.area.grow(1), WallKind.BRICK)
+	c.mark_indoor(room.area.grow(1))
+	MapGenerator.floors.append({"rect": room.area.grow(1), "kind": "parking"})
+	var along := Vector2i(absi(out.y), absi(out.x))
+	var way: Array = []
+	for k in PORCH_WAY:
+		way.append(middle + along * (k - PORCH_WAY / 2))
+		c.set_kind(way[-1], WallKind.EMPTY)
+	_reserve(c, _before(middle, out, PORCH_WAY + 2, 6))
+	MapGenerator.add_thing(c, "door_sill_12", _middle_of(way) * Rules.CELL_SIZE, 0.0 if along.x != 0 else PI / 2.0)
+	_ramp(c, out, middle + out * (size.y + 1))
+	if layout.has("drawn"): # (goods in the corners on both sides of the ramp)
+		for side: int in [-1, 1]:
+			var one := middle + out * size.y + along * side * (RAMP.x / 2 + 2)
+			var other := middle + out * (size.y - 3) + along * side * (size.x / 2)
+			_pile(c, gate[0], Rect2i(one.min(other), (one - other).abs() + Vector2i.ONE))
+	for look: String in ["empty_pallets", "drums", "gas_bottles"]:
+		_by_the_wall(c, room, look, true)
+	for back: Vector2i in [out, -out]:
+		MapGenerator.decor.append(["camera", (Vector2(middle + out * (size.y / 2)) + Vector2(0.5, 0.5) + Vector2(along) * (size.x / 2.0 - 0.3) * (1 if back == out else -1)) * Rules.CELL_SIZE,
+			(-Vector2(along) * (1 if back == out else -1) + Vector2(out) * 0.6).normalized()])
+
+
 ## A garage door with its ramp from the street, between two low walls, a lamp turning on each.
 func _ramp(c: MapCanvas, out: Vector2i, middle: Vector2i) -> void:
 	var along := Vector2i(-out.y, out.x)
@@ -562,32 +800,46 @@ func _furnish_block(c: MapCanvas, block: Block) -> void:
 	var room := Room.new()
 	room.area = block.area
 	room.level = block.level
-	if block.kind == "middle":
+	var drawn: bool = layout.has("drawn")
+	if drawn:
+		_build_drawn(c, block)
+	elif block.kind == "middle":
 		_pillars(c, block)
-	var sets: Array = own["sets"].duplicate()
+	var sets: Array = own["sets"].duplicate() if not drawn else []
 	for name: String in sets:
-		_place_set(c, block, SETS[name]["rows"], SETS[name].get("things", {}))
-	if tiles > 1 and block.kind != "middle":
+		if not _place_set(c, block, SETS[name]["rows"], SETS[name].get("things", {})) and name == "rails": # (no meat block without meat)
+			for k in 3:
+				_place_set(c, block, SETS["rail"]["rows"], SETS["rail"]["things"])
+	if tiles > 1 and block.kind != "middle" and not drawn:
 		c.shuffle(sets)
 		for name: String in sets.slice(0, 2):
 			_place_set(c, block, SETS[name]["rows"], SETS[name].get("things", {}))
 	var loops := LOOPS.duplicate()
 	c.shuffle(loops)
-	for k in roundi(own["loops"] * tiles + 0.3):
+	loops = loops.filter(func(rows: Array) -> bool: return not rows.any(func(row: String) -> bool: return "#" in row) or block.kind != "middle" and c.chance(0.3))
+	for k in 0 if drawn else roundi(own["loops"] * tiles * 1.15 + 0.3):
 		_place_set(c, block, loops[k % loops.size()], {})
 	for turn in tiles:
 		for look: String in own["by_wall"]:
 			_by_the_wall(c, room, look, c.chance(0.5))
 	var spills := SPILLS.keys()
 	for k in own.get("spills", 0) * tiles:
-		_spill(c, block, c.pick(spills))
+		if c.chance(0.55): # (long dry: only the mark is left)
+			_lay_down(c, block, c.pick(["dried_chemical", "dried_chemical_2", "dried_chemical_3"]))
+		else:
+			_spill(c, block, c.pick(spills))
 	for turn in tiles:
 		for look: String in own["loose"]:
-			if c.chance(0.8):
+			if c.chance(0.6):
 				_drop(c, look, block.area.grow(-2), 2)
 		for look: String in own["flats"]:
 			_lay_down(c, block, look)
-	_fill_wide_places(c, block)
+	for k in 3 * tiles: # (old dirt; water where the roof or a pipe leaks)
+		_lay_down(c, block, c.pick(["grime_1", "grime_2", "grime_3"]))
+	if c.chance(0.4):
+		_lay_down(c, block, "puddle_water")
+	if not drawn:
+		_fill_wide_places(c, block)
 	c.place_against_wall(block.area, WallKind.LOCKER, 2)
 	if tiles > 1 or c.chance(0.5):
 		c.place_against_wall(block.area, WallKind.LOCKER, 2)
@@ -626,7 +878,6 @@ func _place_set(c: MapCanvas, block: Block, rows: Array, things: Dictionary) -> 
 
 
 func _build_set(c: MapCanvas, block: Block, frame: Frame, rows: Array, things: Dictionary) -> void:
-	var own: Dictionary = KINDS[block.kind]
 	var stand: Array = [] # [look, rect as the frame sees it, turn]
 	for y in rows.size():
 		for x in (rows[y] as String).length():
@@ -637,10 +888,14 @@ func _build_set(c: MapCanvas, block: Block, frame: Frame, rows: Array, things: D
 			var look := ""
 			if things.has(key):
 				look = things[key]
+				if look in LOWER and not c.chance(TALL): # (low goods as wide as it)
+					for across in range(0, SpriteBank.thing_size(look).x, 2):
+						stand.append([_square_goods(_goods(c, block, false)), Rect2(Vector2(at) + Vector2(across, 0), Vector2(2, 2)), 0])
+					continue
 			elif key == "m":
-				look = c.pick(own["goods"])
+				look = _goods(c, block, false)
 			elif key == "M":
-				look = c.pick(own["high"])
+				look = _goods(c, block, true)
 			else:
 				c.set_kind(frame.cell(at), MapCanvas.STAMP_KINDS[key])
 				continue
@@ -657,6 +912,23 @@ func _build_set(c: MapCanvas, block: Block, frame: Frame, rows: Array, things: D
 		_stand_by_walls(c, item[0], frame.rect(Rect2i(rect)), frame.turned(item[2] * PI / 2.0))
 	for cell in MapPieces.rect_cells(frame.rect(Rect2i(Vector2i.ZERO, frame.size)).grow(1)):
 		c.kept_clear[cell] = true # (one runs through and round it)
+	for y in rows.size():
+		for x in (rows[y] as String).length():
+			if rows[y][x] == "P": # no locker or chest within reach of who stands at a pallet
+				for cell in MapPieces.rect_cells(Rect2i(frame.cell(Vector2i(x, y)), Vector2i.ONE).grow(3)):
+					c.touched[cell] = true
+
+
+## Goods of the block: low ones, or if `high` now and then a pile one does not look over.
+func _goods(c: MapCanvas, block: Block, high: bool) -> String:
+	var own: Dictionary = KINDS[block.kind]
+	return c.pick(own["high" if high and c.chance(TALL_MIDDLE if block.kind == "middle" else TALL) else "goods"])
+
+
+## `look` if it takes two cells each way, else a crate that does.
+static func _square_goods(look: String) -> String:
+	look = look.get_slice(":", 0)
+	return look if SpriteBank.thing_size(look) == Vector2i(2, 2) else "crate_big"
 
 
 ## Puts `look` onto the cells `rect`, moved up against the thin walls right beside it.
@@ -669,6 +941,10 @@ static func _stand_by_walls(c: MapCanvas, look: String, rect: Rect2i, turn: floa
 
 
 func _lay_down(c: MapCanvas, block: Block, look: String) -> void:
+	if look == "puddle_water":
+		look = c.pick(["puddle_water", "puddle_water_2", "puddle_water_3", "dried_water", "dried_water_2"])
+	if look == "cables":
+		look = c.pick(["cables", "cables_2", "cables_3", "cables_4", "cables_5", "cables_6", "cables_7"])
 	var size := SpriteBank.thing_size(look)
 	var turns := c.rng.randi_range(0, 3)
 	var box := size if turns % 2 == 0 else Vector2i(size.y, size.x)
@@ -696,16 +972,13 @@ func _fumes(spot: Rect2i, color: Color) -> void:
 
 ## Where much floor is left empty, more goods (in the middle less: it is to be open).
 func _fill_wide_places(c: MapCanvas, block: Block) -> void:
-	var own: Dictionary = KINDS[block.kind]
 	var margin := 6 if block.kind == "middle" else 3
 	for attempt in 40 * block.tiles.size.x * block.tiles.size.y:
 		var spot := c.find_spot(Vector2i(4, 2) if attempt % 2 else Vector2i(2, 4), block.area.grow(-4), margin, 1)
 		if not spot.has_area():
 			continue
 		for k in 2:
-			var look: String = (c.pick(own["high" if (k + attempt) % 3 == 0 else "goods"]) as String).get_slice(":", 0)
-			if SpriteBank.thing_size(look) != Vector2i(2, 2):
-				look = "crate_big"
+			var look := _square_goods(_goods(c, block, (k + attempt) % 3 == 0))
 			var step := Vector2i(2, 0) if attempt % 2 else Vector2i(0, 2)
 			_stand(c, look, Rect2i(spot.position + step * k, Vector2i(2, 2)), c.rng.randi_range(0, 3) * PI / 2.0)
 
@@ -789,16 +1062,15 @@ func _fill_pockets(c: MapCanvas, area: Rect2i) -> void:
 # --- What a match needs --------------------------------------------------------------------------------------
 
 func _objectives(c: MapCanvas, level: int) -> void:
-	var tiles: Array[Vector2i] = []
-	for tile in MapPieces.rect_cells(Rect2i(Vector2i.ZERO, _size)):
-		tiles.append(tile)
+	var tiles := _tiles.duplicate()
 	c.shuffle(tiles)
 	var from := _upstairs if level == 1 else Vector2i.ZERO
 	var below := ceili(Rules.GENERATOR_COUNT / 2.0)
 	var wanted := below if level == 0 else Rules.GENERATOR_COUNT - MapGenerator.count_generators(c.grid)
 	var chosen: Array[Block] = []
-	for unlike in [true, false]: # one to a block as long as there are enough
-		for tile in _spread(tiles, tiles.size()):
+	var outer: Array[Vector2i] = tiles.filter(func(tile: Vector2i) -> bool: return _block_at(tile, level).kind != "middle")
+	for unlike in [true, false]: # one to a block as long as there are enough, none in the middle: its doors are the others'
+		for tile in _spread(outer, outer.size()):
 			var block := _block_at(tile, level)
 			if wanted <= 0 or unlike and block in chosen:
 				continue
@@ -824,19 +1096,18 @@ func _objectives(c: MapCanvas, level: int) -> void:
 	if level == 0:
 		c.shuffle(tiles)
 		for tile in tiles:
-			if c.place_rect(Vector2i.ONE, MapLayouts.tile_rect(tile).grow(-6), WallKind.HATCH, 2).has_area():
+			if c.place_rect(Vector2i.ONE, _tile_rect(tile).grow(-6), WallKind.HATCH, 2).has_area():
 				break
 
 
 ## The part of `tile` that is in the block, on its floor.
 static func _in_block(tile: Vector2i, block: Block, from: Vector2i) -> Rect2i:
-	var rect := MapLayouts.tile_rect(tile)
+	var rect := _tile_rect(tile)
 	return Rect2i(rect.position + from, rect.size).intersection(block.area)
 
 
-## About a third of the roller doors are shut, each until the generator of a block beside it (or, where
-## those have none, the nearest) is done;
-## one gets everywhere without them, and no block has fewer than two ways out.
+## Some of the roller doors are shut (SHUT), each until the generator in one of the two blocks it is
+## between is done; every block keeps a wide door open and can be reached without the shut ones.
 func finish_levels(c: MapCanvas, options: Dictionary) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([c.match_seed, options.get("plan", 0), "doors"])
@@ -848,7 +1119,7 @@ func finish_levels(c: MapCanvas, options: Dictionary) -> void:
 				break
 	var wide := _doors.filter(func(door: Dictionary) -> bool: return door["wide"])
 	var left := roundi(wide.size() * SHUT)
-	for round in 6:
+	for round in DOORS_A_GENERATOR:
 		for item: Array in powered:
 			if left <= 0:
 				break
@@ -858,23 +1129,10 @@ func finish_levels(c: MapCanvas, options: Dictionary) -> void:
 				var door: Dictionary = alone[dice.randi() % alone.size()] if not alone.is_empty() else here[dice.randi() % here.size()]
 				here.erase(door)
 				door["generator"] = item[1]
-				if _all_reached():
+				if _has_open_door(door["a"]) and _has_open_door(door["b"]) and _all_reached():
 					left -= 1
 					break
 				door.erase("generator")
-	var others := wide.filter(func(door: Dictionary) -> bool: return not door.has("generator"))
-	while left > 0 and not others.is_empty() and not powered.is_empty(): # the next block's, too
-		var door: Dictionary = others.pop_at(dice.randi() % others.size())
-		var from: Vector2i = door["cells"][0]
-		var here := powered.filter(func(item: Array) -> bool: return item[0].level == door["a"].level)
-		here.sort_custom(func(a: Array, b: Array) -> bool: return from.distance_squared_to(a[1]) < from.distance_squared_to(b[1]))
-		if here.is_empty() or from.distance_to(here[0][1]) > MapLayouts.TILE_SIZE * 1.7:
-			continue
-		door["generator"] = here[0][1]
-		left -= 1
-		if not _all_reached():
-			door.erase("generator")
-			left += 1
 	for door: Dictionary in wide:
 		MapGenerator.rollers.append({"cells": door["cells"], "generator": door.get("generator", Vector2i(-1, -1))})
 		if door.has("generator"):
@@ -882,12 +1140,17 @@ func finish_levels(c: MapCanvas, options: Dictionary) -> void:
 				c.set_kind(cell, WallKind.ROLLER)
 
 
+func _has_open_door(block: Block) -> bool:
+	return _doors.any(func(door: Dictionary) -> bool: return door["wide"] and not door.has("generator") and block in [door["a"], door["b"]])
+
+
 ## True if there is a narrow way beside it that is always open.
 func _has_side_door(door: Dictionary) -> bool:
 	return _doors.any(func(other: Dictionary) -> bool: return not other["wide"] and other["a"] == door["a"] and other["b"] == door["b"])
 
 
-## True if every block can be reached with the doors shut that have a "generator", and has two ways out.
+## True if every block can be reached with the doors shut that have a "generator", without going over
+## the other floor (nobody would think of it, and the bots don't).
 func _all_reached() -> bool:
 	var ways := {} # block -> those it leads to
 	for block in _all:
@@ -896,21 +1159,13 @@ func _all_reached() -> bool:
 		if not door.has("generator"):
 			ways[door["a"]].append(door["b"])
 			ways[door["b"]].append(door["a"])
-	for shape in _flights:
-		var ends: Array = []
-		for level in 2:
-			for block in _all:
-				if block.level == level and block.tiles.has_point(shape["cells"][0] / MapLayouts.TILE_SIZE):
-					ends.append(block)
-		ways[ends[0]].append(ends[1])
-		ways[ends[1]].append(ends[0])
-	if ways.values().any(func(to: Array) -> bool: return to.size() < 2):
-		return false
-	var seen := {_all[0]: true}
-	var queue: Array = [_all[0]]
-	while not queue.is_empty():
-		for next: Block in ways[queue.pop_back()]:
-			if not seen.has(next):
-				seen[next] = true
-				queue.append(next)
+	var seen := {}
+	for level in 2:
+		var queue: Array = [_all.filter(func(block: Block) -> bool: return block.level == level)[0]]
+		seen[queue[0]] = true
+		while not queue.is_empty():
+			for next: Block in ways[queue.pop_back()]:
+				if not seen.has(next):
+					seen[next] = true
+					queue.append(next)
 	return seen.size() == _all.size()

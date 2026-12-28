@@ -37,6 +37,39 @@ func build(canvas: MapCanvas, preset: Dictionary) -> void:
 	ensure_basement(canvas, tiles)
 
 
+## Cuts a shape out of a random map's rectangle (MapShape): about the "wanted" tiles stay, on a grid of half a
+## tile. `fits` (Callable(missing) -> bool, see MapShape.missing()) says what must not be cut.
+const HALF_TILE := MapLayouts.TILE_SIZE / 2
+const NECK := 3 ## Half tiles: no part of the map is narrower.
+
+
+## False if it found none (the map is a rectangle then, and rather a large one).
+## `attempt`: the more often it was tried, the less it minds the size.
+func cut_out(c: MapCanvas, fits := Callable(), attempt := 0) -> bool:
+	var size := MapLayouts.size_in_tiles(layout)
+	if not layout.has("wanted") or size.x * size.y <= layout["wanted"]:
+		return true
+	var gone := MapShape.missing(c.rng, size * 2, layout["wanted"] * 4, NECK, fits, MapShape.NEAR + 0.04 * attempt)
+	if gone.is_empty():
+		return false
+	MapGenerator.outside = MapShape.rects(gone, size * 2, HALF_TILE)
+	c.close_outside()
+	var rows: Array = []
+	for y in size.y:
+		var row := ""
+		for x in size.x:
+			row += "t" if MapShape.share(MapLayouts.tile_rect(Vector2i(x, y))) > MapShape.FEW else "."
+		rows.append(row)
+	layout["rows"] = rows
+	return true
+
+
+## The size of the map in tiles, without what is outside.
+func tiles_here() -> float:
+	var whole := Rect2i(0, 0, MapGenerator.width, MapGenerator.height)
+	return whole.get_area() * MapShape.share(whole) / float(MapLayouts.TILE_SIZE * MapLayouts.TILE_SIZE)
+
+
 ## On a preset with a "plan" everything so far is the same in every match; what comes after this
 ## is not.
 func place_by_match(c: MapCanvas) -> void:
@@ -348,7 +381,14 @@ func _place_gates(c: MapCanvas, tiles: Dictionary) -> void:
 			for tile: Vector2i in tiles[key]:
 				playable[tile] = true
 	var options: Array = [] # [first cell, along, outward]
-	for tile: Vector2i in playable:
+	for y in MapGenerator.height if not MapGenerator.outside.is_empty() else 0: # (a shape of its own: every cell with the outside beside it)
+		for x in MapGenerator.width:
+			var cell := Vector2i(x, y)
+			if c.is_free(cell):
+				for outward in MapCanvas.DIRECTIONS:
+					if c.get_kind(cell + outward) == WallKind.BORDER and _gate_fits(c, cell, Vector2i(-outward.y, outward.x), outward):
+						options.append([cell, Vector2i(-outward.y, outward.x), outward])
+	for tile: Vector2i in playable if options.is_empty() else {}:
 		var rect := MapLayouts.tile_rect(tile)
 		for outward in MapCanvas.DIRECTIONS:
 			if playable.has(tile + outward):

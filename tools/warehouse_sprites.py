@@ -44,6 +44,7 @@ ms.PALETTE.update({
     "meat_fat": ((178, 140, 126), (218, 188, 172), (244, 222, 210)),
     "meat_dark": ((68, 14, 18), (106, 26, 30), (148, 54, 52)),
     "ice": ((136, 168, 184), (184, 212, 224), (226, 242, 248)),
+    "murk": ((44, 50, 28), (74, 82, 46), (128, 138, 92)),
     "acid": ((58, 122, 20), (104, 184, 36), (176, 236, 92)),
     "amber": ((130, 74, 14), (188, 116, 26), (232, 172, 74)),
     "flask": ((104, 138, 146), (158, 192, 198), (214, 236, 240)),
@@ -1276,28 +1277,76 @@ def drag_marks():
     return _paint(32, 96, at)
 
 
-def spill(rgb, w, h, seed):
-    """Fluid that has run out: a rim, a sheen, bubbles."""
+def puddle(kind, w, h, seed):
+    """Fluid on the floor, which shows through: several pools run into one another, a damp edge round
+    them, drops beside, a dull sheen. "water" only darkens the floor, "chemical" is murky."""
+    deep, rim, shine = {"water": ((20, 27, 34), (12, 16, 20), (150, 168, 180)), "chemical": ((46, 50, 36), (30, 32, 24), (128, 134, 108))}[kind]
+    h01 = lambda n, m: _hash(n, m, 710 + seed)
+    pools = [(w * (0.27 + 0.46 * h01(k, 1)), h * (0.32 + 0.36 * h01(k, 2)), min(w, h) * (0.11 + 0.1 * h01(k, 3)), 1.0 + 0.6 * h01(k, 4)) for k in range(5)]
+    pools += [(w * (0.1 + 0.8 * h01(k, 5)), h * (0.12 + 0.76 * h01(k, 6)), 0.9 + 1.2 * h01(k, 7), 1.0) for k in range(6)]
+
+    def wet(x, y):
+        return sum((r / max(math.hypot((x - cx) / long, y - cy), 0.5)) ** 4 for cx, cy, r, long in pools)
+
     def make():
         def at(x, y):
-            d = _blot(x, y, w, h, seed)
-            if d < 0:
+            if min(x, y, w - 1 - x, h - 1 - y) < 1:
                 return None
-            if d < 0.045:
-                return (*[v * 0.45 for v in rgb], 230)
-            shine = _blot(x + w * 0.16, y + h * 0.18, w, h, seed + 1) - 0.42
-            v = 0.78 + 0.12 * math.sin(x * 0.4 + 2 * math.sin(y * 0.3))
-            if 0 < shine < 0.1 or _hash(x // 2, y // 2, 710 + seed) > 0.985:
-                return (*[min(v2 * 1.45 + 40, 255) for v2 in rgb], 235)
-            return (*[v2 * v for v2 in rgb], 222)
+            v = wet(x + 0.5, y + 0.5) + (_noise(x, y, 711 + seed, 64) - 0.5) * 0.24
+            if v < 0.62:
+                return None
+            if v < 1.0:                                                                                   # damp
+                return (*rim, 46) if (x + y) % 2 or v > 0.82 else None
+            if v < 1.16:
+                return (*rim, 118)
+            wave = math.sin(y * 0.62 + 1.7 * math.sin(x * 0.13 + seed)) + 0.55 * math.sin(x * 0.21 - y * 0.17 + seed * 2)
+            if v > 1.7 and wave > 1.3:                                                                    # what it mirrors
+                return (*shine, 70 if kind == "water" else 84)
+            return (*deep, 100 if kind == "water" else 132) if v < 2.6 else (*deep, 124 if kind == "water" else 158)
         return _paint(w, h, at)
+    return make
+
+
+def dried(kind, w, h, seed):
+    """What is left of a puddle that dried up: the edges it had while it shrank, one within the other,
+    broken here and there, and the floor hardly another colour inside."""
+    mark, stain = {"water": ((16, 18, 20), (20, 22, 24)), "chemical": ((36, 34, 22), (40, 38, 24))}[kind]
+    h01 = lambda n, m: _hash(n, m, 730 + seed)
+    pools = [(w * (0.3 + 0.4 * h01(k, 1)), h * (0.34 + 0.32 * h01(k, 2)), min(w, h) * (0.13 + 0.1 * h01(k, 3))) for k in range(5)]
+
+    def make():
+        def at(x, y):
+            if min(x, y, w - 1 - x, h - 1 - y) < 1:
+                return None
+            d = max(1 - math.hypot(x - cx, y - cy) / (r * 1.7) for cx, cy, r in pools) + (_noise(x // 4, y // 4, 731 + seed, 64) - 0.5) * 0.12
+            if d <= 0:
+                return None
+            gone = _noise(x // 2, y // 2, 732 + seed, 64) < 0.34
+            if (d < 0.07 or 0.24 < d < 0.29 or 0.46 < d < 0.5) and not gone:
+                return (*mark, 150 if d < 0.07 else 104)
+            return (*stain, 62) if (x + y) % 2 or d > 0.3 else (*stain, 38)
+        return _paint(w, h, at)
+    return make
+
+
+def grime(seed):
+    """Old dirt trodden into the floor: soft, big, hardly darker than it."""
+    def make():
+        def at(x, y):
+            spots = [(14 + 36 * _hash(k, 1, 717 + seed), 14 + 36 * _hash(k, 2, 717 + seed), 8 + 9 * _hash(k, 3, 717 + seed)) for k in range(5)]
+            d = max(1 - math.hypot(x - cx, y - cy) / r for cx, cy, r in spots) * 0.7 + (_noise(x, y, 715 + seed, 64) - 0.5) * 0.3
+            if d <= 0.08 or _hash(x, y, 716 + seed) > 0.4 + d:
+                return None
+            return (22, 20, 17, 40 + int(min(d, 0.6) * 60) // 12 * 12)
+        return _paint(64, 64, at)
     return make
 
 
 def oil_stain(seed):
     def make():
         def at(x, y):
-            d = _blot(x, y, 40, 40, seed, 0.6)
+            spots = [(12 + 16 * _hash(k, 1, 718 + seed), 12 + 16 * _hash(k, 2, 718 + seed), 5 + 7 * _hash(k, 3, 718 + seed)) for k in range(4)]
+            d = max(1 - math.hypot(x - cx, y - cy) / r for cx, cy, r in spots) * 0.8 + (_noise(x, y, 719 + seed, 64) - 0.5) * 0.2
             return (24, 22, 26, 90 + min(d * 260, 110)) if d > 0 else None
         return _paint(40, 40, at)
     return make
@@ -1339,8 +1388,8 @@ def gully():
     return _paint(64, 16, at)
 
 
-def threshold():
-    """Under a roller door, 6 cells: a rail worn bright between two bands of yellow and black."""
+def threshold(cells):
+    """Under a roller door, `cells` wide: a rail worn bright between two bands of yellow and black."""
     def at(x, y):
         if y in (6, 7, 8, 9):
             return (118, 122, 130, 255) if y == 7 else (58, 60, 66, 255)
@@ -1349,7 +1398,7 @@ def threshold():
         worn = _noise(x, y, 720, 32) < 0.24
         band = (x + y) // 5 % 2 == 0
         return None if worn else (188, 146, 34, 235) if band else (26, 25, 26, 235)
-    return _paint(96, 16, at)
+    return lambda: _paint(cells * 16, 16, at)
 
 
 def ramp():
@@ -1395,14 +1444,49 @@ def papers():
     return _paint(48, 32, at)
 
 
-def cables():
-    def at(x, y):
-        for k, m in enumerate(((22, 22, 26), (150, 70, 24), (24, 24, 28))):
-            line = 16 + math.sin(x / (9 + k * 3) + k * 2) * (9 - k * 2)
-            if abs(y - line) < 1.1:
-                return (*m, 255)
-        return None
-    return _paint(64, 32, at)
+def cables(k):
+    """Lying about, each picture otherwise: a bundle run straight, one coiled up, a single one with its
+    plug, a tangle, one torn off, two side by side round a corner, thin wires."""
+    dark, grey, rust, blue, red, dull = (24, 24, 28), (70, 72, 76), (118, 66, 34), (40, 58, 82), (98, 40, 34), (108, 96, 52)
+    h = lambda n, m: _hash(n, m, 740 + k)
+    ends, lines = [], [] # [colour, half width, points]
+    if k == 0: # a bundle, tied together now and then
+        lines = [[tone, 1.1, [(x, 14 + n * 2.6 + math.sin(x / 17 + n * 0.3) * 4 + (math.sin(x / 5 + n * 2) * 1.6 if x > 44 else 0)) for x in range(3, 62)]] for n, tone in enumerate((dark, rust, grey))]
+        ends = [(x, 16.6 + math.sin(x / 17 + 0.3) * 4, dull) for x in (14, 32)]
+    elif k == 1: # coiled up, an end sticking out
+        lines = [[dark, 1.2, [(26 + math.cos(t / 9) * (11 - t * 0.024) * 1.15, 16 + math.sin(t / 9) * (11 - t * 0.024)) for t in range(0, 200)]],
+                 [dark, 1.2, [(38.6 + t, 16 + math.sin(t / 5) * 3) for t in range(0, 22)]]]
+    elif k == 2: # an extension lead with its sockets
+        lines = [[dull, 1.2, [(4 + t, 16 + math.sin(t / 7) * 7 * math.exp(-t / 60)) for t in range(0, 46)]]]
+        ends = [(50 + n * 3, 16 + math.sin(46 / 7) * 3.2, (60, 60, 64) if n % 2 else (150, 146, 136)) for n in range(4)]
+    elif k == 3: # a tangle
+        for n, tone in enumerate((dark, blue, dark, red)):
+            lines.append([tone, 0.9, [(32 + math.sin(t / 13 + h(n, 1) * 6) * (17 + 10 * h(n, 2)), 16 + math.sin(t / 9 + h(n, 3) * 6) * (6 + 7 * h(n, 4))) for t in range(0, 70 + int(50 * h(n, 5)))]])
+    elif k == 4: # torn off: the copper shows
+        lines = [[dark, 1.6, [(2 + t, 20 - math.sin(t / 19) * 9) for t in range(0, 44)]]]
+        end = lines[0][2][-1]
+        lines += [[(150, 92, 52), 0.5, [(end[0] + t, end[1] + (n - 1) * t * 0.5) for t in range(0, 7)]] for n in range(3)]
+    elif k == 5: # two round a corner
+        lines = [[tone, 1.2, [(4 + t, 6 + n * 4) for t in range(0, 34 - n * 4)] + [(38 - n * 4 + math.sin(t / 8) * 5, 6 + n * 4 + math.sin(t / 8 - 1.57) * 5 + 5) for t in range(0, 13)] + [(43 - n * 4, 10 + n * 4 + t) for t in range(0, 20 - n * 4)]] for n, tone in enumerate((dark, grey))]
+    else: # thin wires, going apart
+        lines = [[tone, 0.6, [(4 + t, 16 + math.sin(t / (9 + 5 * h(n, 1)) + h(n, 2) * 2) * (n - 1.5) * t * 0.12) for t in range(0, 34 + int(24 * h(n, 3)))]] for n, tone in enumerate((red, dark, blue, dull))]
+
+    def make():
+        def at(x, y):
+            for ex, ey, tone in ends:
+                if abs(x - ex) < 1.6 and abs(y - ey) < 3.6:
+                    return (*tone, 255)
+            best = None
+            for tone, half, points in reversed(lines):
+                far = min((x - px) ** 2 + (y - py) ** 2 for px, py in points) ** 0.5
+                if far <= half:
+                    light = 1.35 if min((x - px) ** 2 + (y + 0.9 - py) ** 2 for px, py in points) ** 0.5 > far and half > 1 else 0.95
+                    return (*(min(255, int(c * light)) for c in tone), 255)
+                if far <= half + 1 and best is None:
+                    best = (8, 8, 10, 90)                                                                 # its shadow
+            return best
+        return _paint(64, 32, at)
+    return make
 
 
 def hole_rim(wide, high):
@@ -1500,25 +1584,25 @@ WALLS = ("wall_tiles", "wall_panel", "wall_rusty", "wall_green", "wall_red")
 # name: (cells across and deep, how it is drawn, "" / "tall": no looking over it / "shaped")
 THINGS = {
     "pallet_heap": ((2, 2), pallet_leaning, "shaped"), "load_bricks": ((2, 2), load_bricks, ""),
-    "gun_crate": ((3, 2), gun_crate(False), ""), "gun_crate_open": ((3, 2), gun_crate(True), ""), "money_table": ((3, 2), money_table, ""), "safe": ((2, 2), safe, "tall"),
+    "gun_crate": ((3, 2), gun_crate(False), ""), "gun_crate_open": ((3, 2), gun_crate(True), ""), "money_table": ((3, 2), money_table, ""), "safe": ((2, 2), safe, ""),
     "pallet_jack": ((2, 3), pallet_jack, "shaped"), "hand_truck": ((1, 1), hand_truck, "shaped"),
     "lorry_white": ((5, 12), lorry("cab_white", "cargo_grey"), "tall"), "lorry_red": ((5, 12), lorry("lift_red", "cab_white"), "tall"),
     "lorry_green": ((5, 12), lorry("car_teal", "cargo_green"), "tall"), "lorry_open": ((5, 12), lorry_open, "tall"),
     "packing_machine": ((4, 4), packing_machine, "tall"), "packing_table": ((4, 2), packing_table, ""),
-    "meat_tub": ((2, 2), meat_tub, ""), "grinder": ((2, 3), grinder, ""), "band_saw": ((2, 2), band_saw, "tall"), "freezer": ((3, 2), freezer, ""),
+    "meat_tub": ((2, 2), meat_tub, ""), "grinder": ((2, 3), grinder, ""), "band_saw": ((2, 2), band_saw, ""), "freezer": ((3, 2), freezer, ""),
     "cooler_unit": ((4, 1), cooler_unit, "tall"), "ice_blocks": ((2, 2), ice_blocks, ""),
     "still_steel": ((3, 3), still("steel"), "tall"), "still_copper": ((3, 3), still("copper"), "tall"), "reactor": ((4, 3), reactor, "tall"),
     "drying_rack": ((4, 1), drying_rack, "tall"), "plant_bed": ((4, 3), heat_lamp_bed, ""),
     "boiler_big": ((4, 5), boiler_big, "tall"), "compressor": ((3, 2), compressor, ""), "transformer": ((3, 3), transformer, "tall"),
-    "control_panel": ((4, 1), control_panel, "tall"), "pump": ((2, 2), pump, ""), "pipes": ((6, 1), pipes, ""), "fuse_box": ((2, 1), fuse_box, "tall"),
+    "control_panel": ((4, 1), control_panel, ""), "pump": ((2, 2), pump, ""), "pipes": ((6, 1), pipes, ""), "fuse_box": ((2, 1), fuse_box, "tall"),
     "server_rack": ((2, 2), server_rack, "tall"), "desk_screens": ((4, 2), desk_screens, ""), "office_chair": ((1, 1), office_chair, ""),
     "archive_boxes": ((2, 2), archive_boxes, "box"), "counter": ((5, 2), counter, ""), "locker_bench": ((4, 1), bench, ""),
     "crt_pile": ((2, 2), crt_pile, ""), "cable_drum": ((2, 2), cable_drum, "shaped"), "engine_hoist": ((2, 3), engine_hoist, ""),
     "car_lift_blue": ((4, 7), car_lift("car_blue"), "tall"), "car_lift_black": ((4, 7), car_lift("car_black"), "tall"), "tool_wall": ((4, 1), tool_wall, ""),
     "basins": ((4, 1), basins, ""), "urinals": ((3, 1), urinals, ""), "shower": ((1, 1), shower, ""),
-    "ibc_white": ((2, 2), ibc_tank("drum_white"), "tall"), "ibc_green": ((2, 2), ibc_tank("acid"), "tall"),
-    "drum_tipped_blue": ((2, 1), drum_tipped("drum_plastic", "acid"), ""), "drum_tipped_yellow": ((2, 1), drum_tipped("drum_yellow", "amber"), ""),
-    "drum_tipped_rust": ((2, 1), drum_tipped("drum_rust", "pink_fluid"), ""),
+    "ibc_white": ((2, 2), ibc_tank("drum_white"), ""), "ibc_green": ((2, 2), ibc_tank("acid"), ""),
+    "drum_tipped_blue": ((2, 1), drum_tipped("drum_plastic", "murk"), ""), "drum_tipped_yellow": ((2, 1), drum_tipped("drum_yellow", "murk"), ""),
+    "drum_tipped_rust": ((2, 1), drum_tipped("drum_rust", "murk"), ""),
     "forklift_yellow": ((2, 4), forklift("drum_yellow"), ""), "forklift_orange": ((2, 4), forklift("lift_orange", "crate"), ""), "forklift_red": ((2, 4), forklift("lift_red"), ""),
 }
 
@@ -1550,7 +1634,7 @@ _versions("lab_table", (4, 2), "", [lab_table(k) for k in range(4)])
 _versions("packets", (2, 2), "box", [packets(k) for k in range(3)])
 _versions("gas_bottles", (2, 1), "tall", [gas_bottles(k) for k in range(3)])
 _versions("office_desk", (3, 2), "", [office_desk(k) for k in range(3)])
-_versions("filing", (3, 1), "tall", [filing(k, 3) for k in range(3)])
+_versions("filing", (3, 1), "", [filing(k, 3) for k in range(3)])
 _versions("clothes_lockers", (4, 1), "tall", [clothes_lockers("locker_blue", 1), clothes_lockers("locker_green", 2), clothes_lockers("office_grey", 3)])
 _versions("electronics", (4, 2), "", [electronics(k) for k in range(2)])
 for _kind in ("bottles", "folders", "parts", "reels"):
@@ -1558,10 +1642,13 @@ for _kind in ("bottles", "folders", "parts", "reels"):
 
 FLAT = {
     "blood_stain_1": blood_stain(48, 32, 1), "blood_stain_2": blood_stain(32, 32, 4), "blood_stain_3": blood_stain(64, 48, 7), "drag_marks": drag_marks,
-    "spill_green": spill((112, 196, 44), 64, 48, 2), "spill_green_small": spill((112, 196, 44), 32, 32, 5), "spill_amber": spill((186, 122, 34), 48, 48, 3),
-    "spill_pink": spill((190, 72, 140), 48, 32, 6), "spill_water": spill((62, 84, 104), 48, 32, 9),
-    "oil_stain_1": oil_stain(1), "oil_stain_2": oil_stain(5), "drain": drain, "manhole": manhole, "gully": gully, "door_sill": threshold,
-    "ramp": ramp, "tyre_marks": tyre_marks, "papers": papers, "cables": cables, "lorry_bay": parking_box,
+    "puddle_water": puddle("water", 64, 48, 2), "puddle_water_2": puddle("water", 48, 48, 9), "puddle_water_3": puddle("water", 80, 48, 14),
+    "puddle_chemical": puddle("chemical", 64, 48, 4), "puddle_chemical_2": puddle("chemical", 48, 32, 6), "puddle_chemical_3": puddle("chemical", 64, 64, 11),
+    "dried_water": dried("water", 64, 48, 21), "dried_water_2": dried("water", 48, 48, 26),
+    "dried_chemical": dried("chemical", 64, 48, 23), "dried_chemical_2": dried("chemical", 48, 32, 28), "dried_chemical_3": dried("chemical", 64, 64, 33),
+    "grime_1": grime(1), "grime_2": grime(4), "grime_3": grime(8),
+    "oil_stain_1": oil_stain(1), "oil_stain_2": oil_stain(5), "drain": drain, "manhole": manhole, "gully": gully, "door_sill_12": threshold(12), "door_sill_16": threshold(16), "door_sill_20": threshold(20),
+    "ramp": ramp, "tyre_marks": tyre_marks, "papers": papers, "cables": cables(0), "cables_2": cables(1), "cables_3": cables(2), "cables_4": cables(3), "cables_5": cables(4), "cables_6": cables(5), "cables_7": cables(6), "lorry_bay": parking_box,
     "hatch_rim_5x5": hole_rim(5, 5), "hatch_rim_4x6": hole_rim(4, 6), "hatch_rim_10x8": hole_rim(10, 8),
 }
 

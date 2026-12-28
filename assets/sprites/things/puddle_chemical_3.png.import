@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://duyspe72v8tcc"
-path="res://.godot/imported/door_sill.png-7e6e8481ccf057e2330ce21477602ba3.ctex"
+uid="uid://c05neejd1wc3q"
+path="res://.godot/imported/puddle_chemical_3.png-95d3e3167f63328f3b5b6ef68d6d6376.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/things/door_sill.png"
-dest_files=["res://.godot/imported/door_sill.png-7e6e8481ccf057e2330ce21477602ba3.ctex"]
+source_file="res://assets/sprites/things/puddle_chemical_3.png"
+dest_files=["res://.godot/imported/puddle_chemical_3.png-95d3e3167f63328f3b5b6ef68d6d6376.ctex"]
 
 [params]
 
