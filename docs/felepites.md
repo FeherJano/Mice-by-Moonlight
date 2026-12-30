@@ -262,7 +262,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `edge_sprites.py` | ami a kültéri pályák szélén túl van: erdő, kertváros, farm (a make_sprites.py is futtatja) |
 | `hospital_sprites.py` | a kórház ágyai, műszerei, táblái, padlói, falai, és a beltéri pályák széle (`edges/`; a make_sprites.py is futtatja) |
 | `school_sprites.py` | az iskola padjai, táblái, törmeléke, az udvar tárgyai, a lyukak széle, padlók, falak (a make_sprites.py is futtatja) |
-| `make_icon.py` | a játék ikonja: `app_icon.png` (projekt, ablak) és `app_icon.ico` (exe), minden méret külön rajzolva |
+| `make_icon.py` | a játék ikonja: `app_icon.png` (projekt, ablak) és `app_icon.ico` (exe), és az indítókép (`boot_splash.png`); minden méret külön rajzolva |
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |

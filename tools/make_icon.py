@@ -2,7 +2,8 @@
 
     python tools/make_icon.py [PREVIEW.png]
 
-Writes assets/ui/app_icon.png (the project's and the window's) and app_icon.ico (the exe's). Pixel art, so
+Writes assets/ui/app_icon.png (the project's and the window's), app_icon.ico (the exe's) and
+boot_splash.png (shown while the game starts: the icon and the name). Pixel art, so
 every size is drawn on a grid of its own, not shrunk; the smallest is drawn by hand (BY_HAND).
 """
 import math
@@ -11,9 +12,10 @@ import struct
 import sys
 from io import BytesIO
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "ui")
+FONT = os.path.join(OUT, "..", "fonts", "Raleway-Bold.ttf")
 NIGHT = [(18, 18, 38), (24, 25, 52), (32, 34, 68), (42, 46, 86)]  # from the edge to the moon
 FRAME, FRAME_LIGHT = (92, 60, 40), (136, 92, 58)
 MOON = [(246, 232, 186), (228, 208, 156), (200, 176, 128)]
@@ -158,12 +160,22 @@ def write_ico(path, pictures):
             file.write(data)
 
 
+def splash(picture):
+    """On the colour of boot_splash/bg_color (project.godot)."""
+    image = Image.new("RGB", (640, 360), (5, 5, 10))
+    image.paste(picture, (192, 20), picture)
+    font = ImageFont.truetype(FONT, 44)
+    ImageDraw.Draw(image).text((320, 322), "Mice by Moonlight", MOON[0], font, "mm")
+    return image
+
+
 def main():
     drawn = {side: icon(side) for side in (16, 32, 48, 64)}
     large = drawn[64].resize((256, 256), Image.NEAREST)
     pictures = [*drawn.values(), drawn[64].resize((128, 128), Image.NEAREST), large]
     large.save(os.path.join(OUT, "app_icon.png"))
     write_ico(os.path.join(OUT, "app_icon.ico"), pictures)
+    splash(large).save(os.path.join(OUT, "boot_splash.png"))
     if len(sys.argv) > 1:
         sheet = Image.new("RGB", (1400, 620), (240, 240, 240))
         sheet.paste((32, 32, 36), (0, 420, 1400, 620))
