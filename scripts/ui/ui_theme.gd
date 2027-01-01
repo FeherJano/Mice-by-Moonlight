@@ -162,6 +162,13 @@ static func _style_popups(t: Theme) -> void:
 	t.set_icon("checked", "PopupMenu", _texture("check_on"))
 	t.set_icon("unchecked", "PopupMenu", _texture("check_off"))
 	t.set_constant("v_separation", "PopupMenu", 6)
+	var line := StyleBoxLine.new() # (headings in a list: a small word in a thin line)
+	line.color = Color(MUTED, 0.6)
+	line.thickness = 1
+	for side in ["labeled_separator_left", "labeled_separator_right", "separator"]:
+		t.set_stylebox(side, "PopupMenu", line)
+	t.set_font_size("font_separator_size", "PopupMenu", 13)
+	t.set_color("font_separator_color", "PopupMenu", MUTED)
 	t.set_stylebox("panel", "TooltipPanel", _box("tooltip", 4, Vector4(8, 5, 8, 5)))
 	t.set_color("font_color", "TooltipLabel", INK)
 

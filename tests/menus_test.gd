@@ -154,7 +154,20 @@ func _looks() -> void:
 	lobby._looks._buttons[Rules.Role.MOUSE][3].pressed.emit()
 	lobby._looks._buttons[Rules.Role.CAT][1].pressed.emit()
 	_check("chosen, and remembered", Network.players[1]["looks"] == {Rules.Role.MOUSE: 3, Rules.Role.CAT: 1} and Settings.looks[Rules.Role.CAT] == 1)
-	_check("the modes, maps and bots are explained", lobby._options["mode"].tooltip_text.contains("three times") and lobby._options["layout"].get_item_tooltip(1).contains("forest"))
+	_check("the modes, maps and bots are explained", lobby._options["mode"].tooltip_text.contains("three times") and lobby._options["layout"].get_item_tooltip(2).contains("forest"))
+	var maps: OptionButton = lobby._options["layout"]
+	var headings := range(maps.item_count).filter(func(i: int) -> bool: return maps.is_item_separator(i)).map(func(i: int) -> String: return maps.get_item_text(i))
+	_check("the maps are in two groups: %s" % [headings], headings == ["Outdoor", "Indoor"])
+	var before: int = Network.setup["layout"]
+	var right := true
+	for i in maps.item_count:
+		if not maps.is_item_separator(i):
+			maps.select(i)
+			maps.item_selected.emit(i)
+			var layout: int = Network.setup["layout"]
+			right = right and maps.selected == i and maps.get_item_text(i) == ("Random" if layout < 0 else MapLayouts.LAYOUTS[layout]["name"])
+	_check("each picks the map it names", right)
+	Network.change_setup("layout", before)
 	await _shot("lobby")
 	Network.start_match()
 	for k in 3000:

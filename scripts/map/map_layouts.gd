@@ -31,33 +31,33 @@ const TILE_SIZE := 40
 ## with `generate(1, 0, layout, {"plan": n})`; tests/map_preview.tscn draws maps.
 const LAYOUTS := [
 	{
-		"name": "Pine Hollow",
+		"name": "Mouser's Dwelling",
 		"theme": MapGenerator.MapType.WOODLAND, "style": "forest", "random": true, "plan": 8,
 		"rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"],
 		"ground": [Color(0.17, 0.2, 0.135), Color(0.165, 0.2, 0.14), Color(0.175, 0.2, 0.13)],
 		"walls": [],
 	},
 	{
-		"name": "Sycamore Street",
+		"name": "Pawdonfield",
 		"theme": MapGenerator.MapType.NEIGHBORHOOD, "random": true, "plan": 14, "landmark": "playground",
 		"rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"],
 		"walls": [],
 	},
 	{
-		"name": "Harrow Farm",
+		"name": "Coldwhisker Farm",
 		"theme": MapGenerator.MapType.FARM, "style": "farm", "random": true, "plan": 3, "farmhouse": "middle", "shack": "corner",
 		"rows": ["ttttt", "ttttt", "ttttt", "ttttt", "ttttt"],
 		"ground": [Color(0.3, 0.29, 0.15), Color(0.29, 0.29, 0.155), Color(0.31, 0.29, 0.15)],
 		"walls": [],
 	},
 	{ # (see WarehouseTheme: the lower floor and the upper, a letter for each tile)
-		"name": "Black Paw Depot",
+		"name": "Gideon Mouse Plant",
 		"theme": MapGenerator.MapType.WAREHOUSE, "side": 30, "building": "warehouse", "random": true, "plan": 1,
 		"rows": ["tttt", "tttt", "tttt", "tttt"],
 		"floors": [["cdrf", "eoom", "soof", "hgsw"], ["elkp", "rooE", "Woob", "tsva"]], "drawn": true, # (what is in them: MeatPlant)
 	},
 	{ # (see HospitalTheme: a tile is a room or a part of one; what is in them: HospitalRooms)
-		"name": "Saint Tabby's Asylum",
+		"name": "Purry's Memorial Institute",
 		"theme": MapGenerator.MapType.HOSPITAL, "side": 32, "building": "hospital", "random": true, "plan": 1,
 		"rows": ["ttt", "ttt", "ttt", "ttt", "ttt", "ttt"],
 		"rooms": [["wash", Vector2i(0, 0), 0], ["surgery", Vector2i(1, 0), 0], ["waiting", Vector2i(2, 0), 0], ["lab", Vector2i(0, 1), 0], ["hall", Vector2i(1, 1), 0], ["xray", Vector2i(2, 1), 0],
@@ -66,11 +66,11 @@ const LAYOUTS := [
 		"exits": [[Vector2i(2, 0), Vector2i.UP], [Vector2i(0, 5), Vector2i.DOWN]],
 	},
 	{ # (what is where: SchoolRooms.PRESET)
-		"name": "Mousington Grammar",
+		"name": "Mousewich Elementary School",
 		"theme": MapGenerator.MapType.SCHOOL, "side": 24, "building": "school", "random": true, "plan": 1, "rows": SchoolTheme.ROWS,
 	},
 	{ # (what is where: LaboratoryRooms.PRESET)
-		"name": "Pawkins Laboratory",
+		"name": "Pawkins National Laboratory",
 		"theme": MapGenerator.MapType.LABORATORY, "side": 24, "building": "laboratory", "random": true, "plan": 1, "rows": SchoolTheme.ROWS,
 	},
 ]

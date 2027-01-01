@@ -195,7 +195,7 @@ const LOG_HOUSES := {
 		"door": Vector2(14, 19), "up": 1.0, "paint": Color(0.93, 0.92, 0.86),
 		"floors": {"h0": "wood_floor", "l0": "wood_floor", "b0": "wood_floor", "e0": "vinyl", "u0": "wood_floor", "p0": "deck",
 			"h1": "wood_floor", "b1": "wood_floor", "c1": "wood_floor", "x1": "wood_floor"}},
-	# (The one in the middle of Harrow Farm: a parlour to sit round in, a study, a dining room.)
+	# (The one in the middle of Coldwhisker Farm: a parlour to sit round in, a study, a dining room.)
 	"homestead": {"rows": [
 		"#####ww###############++##################",
 		"#eeeeeeeeeeeeeeeeeihhhhhhhhiuuuuuuuuuuuuu#",

@@ -155,16 +155,16 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `map_theme.gd` | pályatípus alaposztály |
 | `suburb_theme.gd` | a loopok és tile-ok, amelyekből a többi kinti téma épít |
 | `maze_tiles.gd` | a nagy loopok és a shack alaprajzai (`MazeTiles`) |
-| `neighborhood_theme.gd` | kertváros (és Sycamore Street) utcákkal, házakkal, kertekkel |
-| `woodland_theme.gd` | erdő (és Pine Hollow): táborok, tó, erdészház, farakodó |
-| `farm_theme.gd` | farm (és Harrow Farm): parcellák, termés, tanya, pajta, istálló |
-| `warehouse_theme.gd` | raktár (és Black Paw Depot): két szint, blokkok, görgős kapuk, garázsok |
-| `meat_plant.gd` | a Black Paw Depot rajza blokkonként: berendezés, lépcsők, lyukak, a kiugró iroda |
-| `hospital_theme.gd` | kórház (és Saint Tabby's Asylum): szobák, folyosók, csarnok, bejáratok udvarral |
+| `neighborhood_theme.gd` | kertváros (és Pawdonfield) utcákkal, házakkal, kertekkel |
+| `woodland_theme.gd` | erdő (és Mouser's Dwelling): táborok, tó, erdészház, farakodó |
+| `farm_theme.gd` | farm (és Coldwhisker Farm): parcellák, termés, tanya, pajta, istálló |
+| `warehouse_theme.gd` | raktár (és Gideon Mouse Plant): két szint, blokkok, görgős kapuk, garázsok |
+| `meat_plant.gd` | a Gideon Mouse Plant rajza blokkonként: berendezés, lépcsők, lyukak, a kiugró iroda |
+| `hospital_theme.gd` | kórház (és Purry's Memorial Institute): szobák, folyosók, csarnok, bejáratok udvarral |
 | `hospital_rooms.gd` | a kórház szobáinak rajza: berendezés, ajtók, raklapok, padló, fény |
-| `school_theme.gd` | iskola (és Mousington Grammar): két szint egy udvar körül, lépcsők, lyukak, áttört falak |
+| `school_theme.gd` | iskola (és Mousewich Elementary School): két szint egy udvar körül, lépcsők, lyukak, áttört falak |
 | `school_rooms.gd` | az iskola termeinek és udvarának rajza, a preset kiosztása |
-| `laboratory_theme.gd` | laboratórium (és Pawkins Laboratory): levágott sarkú laborok, két emeleti rész leugrókkal, a hasadék csarnoka, kijárati kamrák |
+| `laboratory_theme.gd` | laboratórium (és Pawkins National Laboratory): levágott sarkú laborok, két emeleti rész leugrókkal, a hasadék csarnoka, kijárati kamrák |
 | `laboratory_rooms.gd` | a labor szobáinak rajza, a folyosói holmik, a preset kiosztása |
 | `style_theme.gd` | kültéri stílusok: havas falu, tábor, vásár, roncstelep |
 | `indoor_theme.gd` | beltéri pályák: garázs, társasház, börtön, mind udvarral |

@@ -128,7 +128,7 @@ func _make_option(grid: GridContainer, key: String, title: String, names: Array)
 		option.add_item(text)
 	grid.add_child(option)
 	option.item_selected.connect(func(index: int) -> void:
-		Network.change_setup(key, MatchSetup.layouts(Network.setup["mode"])[index][1] if key == "layout" \
+		Network.change_setup(key, option.get_item_metadata(index) if key == "layout" \
 			else _cat_choices[index] if key == "cat" else index))
 	_options[key] = option
 	_advanced_labels[key] = label
@@ -158,11 +158,19 @@ func _refresh_setup() -> void:
 	_refresh_first_cat()
 	var map: OptionButton = _options["layout"]
 	map.clear()
+	var tips: Array = []
+	var group := ""
 	for choice: Array in MatchSetup.layouts(setup["mode"]):
+		if MatchSetup.map_group(choice[1]) != group: # (a thin line with "Outdoor" or "Indoor" in it)
+			group = MatchSetup.map_group(choice[1])
+			map.add_separator(group)
+			tips.append("")
 		map.add_item(choice[0])
+		map.set_item_metadata(map.item_count - 1, choice[1])
+		tips.append(Tips.MAPS.get(choice[0], ""))
 		if choice[1] == setup["layout"]:
 			map.select(map.item_count - 1)
-	Tips.explain(map, MatchSetup.layouts(setup["mode"]).map(func(choice: Array) -> String: return Tips.MAPS.get(choice[0], "")))
+	Tips.explain(map, tips)
 	_sandbox_check.set_pressed_no_signal(setup["sandbox"])
 	_cheats_check.set_pressed_no_signal(setup["cheats"])
 	_cheats_check.visible = setup["sandbox"]

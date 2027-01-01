@@ -38,7 +38,7 @@ Godot is `C:\Program Files\Godot\Godot.exe`. After adding a `class_name` script,
 ```
 Godot --path . -- --test=mouse --scenario=showcase --map=test --seed=1 --fog --zoom=2 --shot=OUT.png "--spots=41,31;38,31" --other=-7,-2
 ```
-Spots are cells; the mouse stands 3 cells below a spot, the cat at `--other` from it. Files are OUT_1.png and so on. Maps: 0 Pine Hollow, 1 Sycamore Street, 2 Harrow Farm, 3 Black Paw Depot, 4 Saint Tabby's Asylum, 5 Mousington Grammar, 6 Pawkins Laboratory, -1 random, -20 to -25 indoor, -30 to -35 outdoor styles, test, -10 and -11 the chase mode's. Speed: `--scenario=perf`, run alone and with the charger in; compare with the old version by running the two in turns.
+Spots are cells; the mouse stands 3 cells below a spot, the cat at `--other` from it. Files are OUT_1.png and so on. Maps: 0 Mouser's Dwelling, 1 Pawdonfield, 2 Coldwhisker Farm, 3 Gideon Mouse Plant, 4 Purry's Memorial Institute, 5 Mousewich Elementary School, 6 Pawkins National Laboratory, -1 random, -20 to -25 indoor, -30 to -35 outdoor styles, test, -10 and -11 the chase mode's. Speed: `--scenario=perf`, run alone and with the charger in; compare with the old version by running the two in turns.
 
 ## Release
 `python tools/release.py` makes `../Game/` (exe, readme, licences: only what players need, put nothing else there) and `../MiceByMoonlight.zip`. This project is in `Source/`. Their readme is `release/README.txt` (Hungarian and English): keep it true when controls or joining change.

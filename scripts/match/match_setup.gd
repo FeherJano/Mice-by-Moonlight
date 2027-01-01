@@ -53,6 +53,13 @@ static func layouts(mode: int) -> Array:
 	return list
 
 
+## The heading above this map in the lobby's list ("" for none).
+static func map_group(layout: int) -> String:
+	if layout < 0 or layout >= MapLayouts.LAYOUTS.size():
+		return ""
+	return "Indoor" if MapLayouts.LAYOUTS[layout].has("building") else "Outdoor"
+
+
 static func is_random(setup: Dictionary) -> bool:
 	return setup["layout"] in [-1, MapLayouts.CHASE_RANDOM]
 

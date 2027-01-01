@@ -21,7 +21,7 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - Fal és tárgy csak 45 fok többszörösében áll. A szabálytalan terep pixelkockákból épül.
 
 **Játék**
-- Sok raklap, kevés ablak: legalább kétszer annyi raklap. Összehasonlításul: Black Paw 65, Harrow Farm 63, iskola 61, kórház 53, Sycamore 33, Pine Hollow 28.
+- Sok raklap, kevés ablak: legalább kétszer annyi raklap. Összehasonlításul: Gideon 65, Coldwhisker Farm 63, iskola 61, kórház 53, Pawdonfield 33, Mouser's Dwelling 28.
 - Egy épületszinten egy, ritkán két ablak. Átlátszó, de tömör falból (üveg, léckerítés) szintenként legfeljebb kettő, röviden.
 - Minden szobának legyen legalább két kijárata, és a közepén vagy mellette valami, amit körbe lehet futni.
 - Szekrény ne álljon közvetlenül a raklapot ledobó mögött. Szekrény, láda és kampó ne szűkítse a lépcső előterét.

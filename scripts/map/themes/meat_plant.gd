@@ -1,6 +1,6 @@
 class_name MeatPlant
 extends RefCounted
-## The Black Paw Depot tile by tile, after the plan of the Gideon Meat Plant: what stands where, on both
+## The Gideon Mouse Plant tile by tile, after the plan of the Gideon Meat Plant: what stands where, on both
 ## floors, for WarehouseTheme (layout "drawn").
 ##
 ## An entry of a tile is [what, x, y, across, down] in cells from the tile's first free one (there are 29

@@ -524,7 +524,10 @@ texture_margin_bottom = 6.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_o8nnv"]
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_o8nnv"]
+color = Color(0.50980395, 0.42352942, 0.32941177, 0.6)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_n6m8t"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -537,7 +540,7 @@ texture_margin_bottom = 8.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_n6m8t"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_b5lb7"]
 content_margin_left = 2.0
 content_margin_top = 2.0
 content_margin_right = 2.0
@@ -550,7 +553,7 @@ texture_margin_bottom = 8.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_b5lb7"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_d0oow"]
 content_margin_left = 2.0
 content_margin_top = 2.0
 content_margin_right = 2.0
@@ -563,7 +566,7 @@ texture_margin_bottom = 6.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_d0oow"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_7yt5p"]
 content_margin_left = 18.0
 content_margin_top = 4.0
 content_margin_right = 18.0
@@ -576,7 +579,7 @@ texture_margin_bottom = 8.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_7yt5p"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wd2xa"]
 content_margin_left = 8.0
 content_margin_top = 5.0
 content_margin_right = 8.0
@@ -589,25 +592,12 @@ texture_margin_bottom = 8.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wd2xa"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
-texture = ExtResource("11_ko5j6")
-texture_margin_left = 6.0
-texture_margin_top = 6.0
-texture_margin_right = 6.0
-texture_margin_bottom = 6.0
-axis_stretch_horizontal = 2
-axis_stretch_vertical = 2
-
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_sefkj"]
 content_margin_left = 8.0
 content_margin_top = 8.0
 content_margin_right = 8.0
 content_margin_bottom = 8.0
-texture = ExtResource("12_jof8y")
+texture = ExtResource("11_ko5j6")
 texture_margin_left = 6.0
 texture_margin_top = 6.0
 texture_margin_right = 6.0
@@ -633,6 +623,19 @@ content_margin_left = 8.0
 content_margin_top = 8.0
 content_margin_right = 8.0
 content_margin_bottom = 8.0
+texture = ExtResource("12_jof8y")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_k87o4"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
 texture = ExtResource("13_vlrnd")
 texture_margin_left = 8.0
 texture_margin_top = 8.0
@@ -641,7 +644,7 @@ texture_margin_bottom = 8.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_k87o4"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ril2j"]
 content_margin_left = 8.0
 content_margin_top = 8.0
 content_margin_right = 8.0
@@ -783,16 +786,21 @@ PanelContainer/styles/panel = SubResource("StyleBoxTexture_2dn4p")
 PopupMenu/colors/font_color = Color(0.20392157, 0.14117648, 0.09411765, 1)
 PopupMenu/colors/font_disabled_color = Color(0.50980395, 0.42352942, 0.32941177, 1)
 PopupMenu/colors/font_hover_color = Color(0.20392157, 0.14117648, 0.09411765, 1)
+PopupMenu/colors/font_separator_color = Color(0.50980395, 0.42352942, 0.32941177, 1)
 PopupMenu/constants/v_separation = 6
+PopupMenu/font_sizes/font_separator_size = 13
 PopupMenu/icons/checked = ExtResource("7_vets7")
 PopupMenu/icons/radio_checked = ExtResource("8_73lq4")
 PopupMenu/icons/radio_unchecked = ExtResource("9_ftr7c")
 PopupMenu/icons/unchecked = ExtResource("10_cjkfm")
 PopupMenu/styles/hover = SubResource("StyleBoxTexture_adlyf")
-PopupMenu/styles/panel = SubResource("StyleBoxTexture_o8nnv")
+PopupMenu/styles/labeled_separator_left = SubResource("StyleBoxLine_o8nnv")
+PopupMenu/styles/labeled_separator_right = SubResource("StyleBoxLine_o8nnv")
+PopupMenu/styles/panel = SubResource("StyleBoxTexture_n6m8t")
+PopupMenu/styles/separator = SubResource("StyleBoxLine_o8nnv")
 ProgressBar/colors/font_color = Color(0.20392157, 0.14117648, 0.09411765, 1)
-ProgressBar/styles/background = SubResource("StyleBoxTexture_n6m8t")
-ProgressBar/styles/fill = SubResource("StyleBoxTexture_b5lb7")
+ProgressBar/styles/background = SubResource("StyleBoxTexture_b5lb7")
+ProgressBar/styles/fill = SubResource("StyleBoxTexture_d0oow")
 ScrollContainer/constants/scrollbar_h_separation = 8
 SectionLabel/base_type = &"Label"
 SectionLabel/colors/font_color = Color(0.5411765, 0.38431373, 0.24313726, 1)
@@ -808,12 +816,12 @@ SpinBox/icons/up_disabled = ExtResource("27_pk2vs")
 SpinBox/icons/up_hover = ExtResource("27_pk2vs")
 SpinBox/icons/up_pressed = ExtResource("27_pk2vs")
 TitleRibbon/base_type = &"PanelContainer"
-TitleRibbon/styles/panel = SubResource("StyleBoxTexture_d0oow")
+TitleRibbon/styles/panel = SubResource("StyleBoxTexture_7yt5p")
 TooltipLabel/colors/font_color = Color(0.20392157, 0.14117648, 0.09411765, 1)
-TooltipPanel/styles/panel = SubResource("StyleBoxTexture_7yt5p")
+TooltipPanel/styles/panel = SubResource("StyleBoxTexture_wd2xa")
 VBoxContainer/constants/separation = 8
-VScrollBar/styles/grabber = SubResource("StyleBoxTexture_wd2xa")
-VScrollBar/styles/grabber_highlight = SubResource("StyleBoxTexture_sefkj")
-VScrollBar/styles/grabber_pressed = SubResource("StyleBoxTexture_scy5f")
-VScrollBar/styles/scroll = SubResource("StyleBoxTexture_gkv7m")
-VScrollBar/styles/scroll_focus = SubResource("StyleBoxTexture_k87o4")
+VScrollBar/styles/grabber = SubResource("StyleBoxTexture_sefkj")
+VScrollBar/styles/grabber_highlight = SubResource("StyleBoxTexture_scy5f")
+VScrollBar/styles/grabber_pressed = SubResource("StyleBoxTexture_gkv7m")
+VScrollBar/styles/scroll = SubResource("StyleBoxTexture_k87o4")
+VScrollBar/styles/scroll_focus = SubResource("StyleBoxTexture_ril2j")
