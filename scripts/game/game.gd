@@ -195,6 +195,7 @@ func _add_things_on_the_map() -> void:
 	life.add_layers(self)
 	_music.name = "MatchMusic"
 	_music.characters = _characters
+	_music.objects = _objects
 	add_child(_music)
 	var auras := Auras.new()
 	auras.name = "Auras"

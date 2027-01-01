@@ -60,7 +60,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `ground_items.gd` | a földön lévő tárgyak |
 | `infection.gd` | az Infection Tag mód: idő, cincogás, átváltozás, befejezés |
 | `level_window.gd` | az emelet alatti földszint élő képe, és esés közben az elhagyott emelet elhaladó képe |
-| `match_music.gd` | zene meccs közben: nyugodt, üldözéskor feszült |
+| `match_music.gd` | zene meccs közben: nyugodt, üldözéskor feszült, az endgame collapse alatt ketyegő, a hátralévő idővel együtt haladva |
 | `match_objects.gd` | raklapok, generátorok, kampók, kijárati kapuk állapota és rajza |
 | `match_rules.gd` | a szerver meccsszabályai: Space/E, skill checkek, kampó, menekülés, meccs vége |
 | `match_stats.gd` | ki mit csinált a meccsben, pontszámok |
@@ -270,6 +270,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |
 | `make_sounds.py` | a generált hangok előállítása (python) |
+| `make_endgame.py` | az endgame collapse harangja és zenéje (python, numpy, ffmpeg) |
 | `make_music.py` | a menü zenéje és a beltéri alapzaj (python, numpy, ffmpeg) |
 | `make_sprites.py` | a sprite-ok generátora |
 | `make_ui.py` | a menük képei |

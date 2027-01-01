@@ -3864,6 +3864,19 @@ func _music_follows() -> void:
 		_check("%s: calm music" % Rules.role_name(c.role), music.wanted() == "calm")
 		_mouse.in_chase = true
 		_check("%s: chase music" % Rules.role_name(c.role), music.wanted() == "chase")
+	var tolls: int = _game._sounds.played()
+	_objects.set_collapse(Rules.COLLAPSE_TIME)
+	_check("the collapse begins: everyone hears it", _game._sounds.played() == tolls + 1)
+	_objects.set_collapse(Rules.COLLAPSE_TIME * 0.5)
+	_check("but only once", _game._sounds.played() == tolls + 1)
+	_check("its music, even in a chase", music.wanted() == "collapse")
+	await _seconds(1.5)
+	var tune: AudioStreamPlayer = music._players["collapse"]
+	_check("as long as the collapse (%.1f s)" % tune.stream.get_length(), absf(tune.stream.get_length() - Rules.COLLAPSE_TIME - 3.0) < 0.5)
+	var off := tune.get_playback_position() - (Rules.COLLAPSE_TIME - _objects.collapse_left)
+	_check("in step with the time left (%.2f s off)" % off, tune.playing and absf(off) < 0.6)
+	_objects.set_collapse(-1.0)
+	_check("called off: the chase music again", music.wanted() == "chase")
 	_mouse._chase_left = 30.0
 	await _seconds(MatchMusic.FADE_OUT + 1.5)
 	_check("only the chase music plays", music.is_playing("chase") and not music.is_playing("calm") and not Network.menu_music.is_playing())

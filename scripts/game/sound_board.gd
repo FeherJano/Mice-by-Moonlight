@@ -48,6 +48,7 @@ const SOUNDS := {
 	"hatch": preload("res://assets/sounds/hatch.wav"),
 	"crows": preload("res://assets/sounds/crows.wav"),
 	"gate": preload("res://assets/sounds/gate.wav"),
+	"endgame": preload("res://assets/sounds/endgame.ogg"), # (the same everywhere: MatchObjects, as the collapse begins)
 	"roller": preload("res://assets/sounds/roller.wav"),
 	"item": preload("res://assets/sounds/item.wav"),
 	"squeak": preload("res://assets/sounds/squeak.wav"),

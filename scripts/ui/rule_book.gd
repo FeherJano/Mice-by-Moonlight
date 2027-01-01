@@ -107,7 +107,7 @@ Now and then a [b]skill check[/b] comes. If you fail, you lose {fail}% of the wo
 A generator also feeds what hangs on it: lamps around it stop flickering, and in a warehouse the shut roller doors of its block roll up and stay open.
 When enough generators run, hold {interact} at the switch beside a gate for {gate} until it opens, then run out.
 
-From the first open gate on the [b]collapse[/b] begins: whoever is still on the map after {collapse} dies.
+From the first open gate on the [b]collapse[/b] begins: whoever is still on the map after {collapse} dies. Everyone hears the bell that begins it, and then a clock that ticks faster and faster.
 
 [b]The hatch:[/b] if only one mouse is left, a hatch opens somewhere. {vault} beside it, and you are out. If the cat closes it, the gates get power and the collapse begins.""",
 

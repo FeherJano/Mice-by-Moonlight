@@ -754,6 +754,8 @@ func _objectives_state(required: int, is_powered: bool, collapse: float) -> void
 	if is_powered and not powered:
 		reveal_gates_until = Time.get_ticks_msec() / 1000.0 + Rules.GATE_REVEAL_TIME
 	powered = is_powered
+	if collapse > 0.0 and collapse_left < 0.0: # (everybody hears it, wherever they are)
+		SoundBoard.ui_from(self, "endgame")
 	collapse_left = collapse
 	queue_redraw()
 
