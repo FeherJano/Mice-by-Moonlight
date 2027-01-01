@@ -70,9 +70,13 @@ func build_level(c: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector
 	_floor(c, 1)
 	_equip(c)
 	c._drop_broken_vaults()
-	WarehouseTheme._fill_pockets(c, area)
+	_fill_up(c, area)
 	place_by_match(c)
 	_objectives(c)
+
+
+func _fill_up(c: MapCanvas, area: Rect2i) -> void:
+	WarehouseTheme._fill_pockets(c, area)
 
 
 # --- The plan ----------------------------------------------------------------------------------------
@@ -271,17 +275,13 @@ func _floor(c: MapCanvas, level: int) -> void:
 		c.mark_indoor(rect.grow(1))
 	for rect: Rect2i in ways:
 		c.fill(rect, WallKind.EMPTY)
-		MapGenerator.floors.append({"rect": rect.grow(1), "kind": "school_tiles"})
-	for kind: int in [WallKind.BRICK, WallKind.INTERIOR]:
-		MapGenerator.wall_looks.append([_map.rect(Rect2i(Vector2i.ZERO, _size)).grow(YARD.y + 2), kind, "wall_school"])
+		_floor_way(rect.grow(1))
+	_face_walls()
 	for room: Dictionary in _rooms:
 		c.outline(room["box"], WallKind.BRICK)
 		c.fill((room["box"] as Rect2i).grow(-1), WallKind.EMPTY)
 		for part in MapPieces.without(room["box"], gone):
-			MapGenerator.floors.append({"rect": part, "kind": room["plan"]["floor"]})
-		if room["plan"].has("look"):
-			for kind: int in [WallKind.BRICK, WallKind.INTERIOR]:
-				MapGenerator.wall_looks.append([room["box"], kind, room["plan"]["look"]])
+			MapGenerator.floors.append({"rect": part, "kind": _floor_of(room)})
 	_court(c)
 	_cut_doors(c)
 	_ways_between(c)
@@ -298,6 +298,25 @@ func _floor(c: MapCanvas, level: int) -> void:
 		var lying := SpriteBank.thing("hole_%dx%d" % [hole.size.x, hole.size.y]).is_empty()
 		var size := Vector2i(hole.size.y, hole.size.x) if lying else hole.size
 		MapGenerator.add_thing(c, "hole_%dx%d" % [size.x, size.y], (Vector2(hole.position) + Vector2(hole.size) / 2.0) * Rules.CELL_SIZE, PI / 2.0 if lying else 0.0)
+
+
+## The floor of the corridor `rect`.
+func _floor_way(rect: Rect2i) -> void:
+	MapGenerator.floors.append({"rect": rect, "kind": "school_tiles"})
+
+
+func _floor_of(room: Dictionary) -> String:
+	return room["plan"]["floor"]
+
+
+## What the walls look like. (The first look that is noted for a place counts.)
+func _face_walls() -> void:
+	for kind: int in [WallKind.BRICK, WallKind.INTERIOR]:
+		MapGenerator.wall_looks.append([_map.rect(Rect2i(Vector2i.ZERO, _size)).grow(YARD.y + 2), kind, "wall_school"])
+	for room: Dictionary in _rooms:
+		if room["plan"].has("look"):
+			for kind: int in [WallKind.BRICK, WallKind.INTERIOR]:
+				MapGenerator.wall_looks.append([room["box"], kind, room["plan"]["look"]])
 
 
 ## Nothing is put there.

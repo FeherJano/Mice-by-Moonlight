@@ -44,6 +44,14 @@ const RUBBISH := {
 	"school_tiles": {Kind.PAPER: 3.0, Kind.RUBBLE: 2.2, Kind.CRACK: 2.4, Kind.LEAVES: 1.4, Kind.SPLINTERS: 1.0, Kind.SHARDS: 1.0},
 	"school_wash": {Kind.PAPER: 2.0, Kind.SHARDS: 1.8, Kind.CRACK: 2.4, Kind.RUBBLE: 1.6, Kind.RAG: 1.4},
 	"school_yard": {Kind.DRY: 4.0, Kind.LEAVES: 4.0, Kind.TUFT: 1.6, Kind.PEBBLES: 1.6, Kind.STICKS: 1.6, Kind.PAPER: 0.6},
+	"lab_hall": {Kind.PAPER: 2.4, Kind.SHARDS: 1.8, Kind.WRAP: 1.4, Kind.SCRAP: 0.8, Kind.CRACK: 0.8},
+	"lab_white": {Kind.PAPER: 2.4, Kind.SHARDS: 1.8, Kind.WRAP: 1.4, Kind.SCRAP: 0.8, Kind.CRACK: 0.8},
+	"lab_blue": {Kind.PAPER: 3.0, Kind.SCRAP: 1.8, Kind.CANS: 0.8, Kind.BUTTS: 1.0},
+	"lab_concrete": {Kind.RUBBLE: 2.4, Kind.CRACK: 3.0, Kind.SHARDS: 1.4, Kind.SCRAP: 1.6, Kind.PAPER: 0.8},
+	"lab_hall_burnt": {Kind.RUBBLE: 2.4, Kind.CRACK: 3.0, Kind.SHARDS: 1.4, Kind.SCRAP: 1.6, Kind.PAPER: 0.8},
+	"lab_white_burnt": {Kind.RUBBLE: 2.4, Kind.CRACK: 3.0, Kind.SHARDS: 1.4, Kind.SCRAP: 1.6, Kind.PAPER: 0.8},
+	"lab_grate": {Kind.PAPER: 1.6, Kind.SCRAP: 1.4},
+	"padded": {Kind.RAG: 2.0, Kind.PAPER: 0.6},
 	"checker": {Kind.CANS: 1.6, Kind.SHARDS: 2.4, Kind.PAPER: 1.8, Kind.CRACK: 1.8, Kind.RAG: 1.0, Kind.SPLINTERS: 1.0},
 	"gravel": {Kind.DRY: 4.0, Kind.PEBBLES: 2.4, Kind.LEAVES: 2.4, Kind.STICKS: 1.4, Kind.CANS: 0.6, Kind.PAPER: 0.6},
 	"bathroom": {Kind.PAPER: 2.2, Kind.SHARDS: 1.0, Kind.BUTTS: 1.6, Kind.RAG: 1.2, Kind.CRACK: 1.6, Kind.CANS: 0.5},
@@ -54,7 +62,7 @@ const RUBBISH := {
 static func find(world: WorldMap) -> Array:
 	var found: Array = []
 	_find_below(world, found)
-	if MapGenerator.building in ["warehouse", "hospital", "school"]:
+	if MapGenerator.building in ["warehouse", "hospital", "school", "laboratory"]:
 		_find_rubbish(world, found)
 	if MapGenerator.building != "":
 		return found

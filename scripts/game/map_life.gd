@@ -8,8 +8,9 @@ extends Node2D
 ## Where what is follows from the map (find()): from its big things (ON_THINGS) and walls
 ## (ON_WALLS), its windows, and what the theme asked for (MapGenerator.decor).
 ##
-## Three layers: the light, added to the ground; what hangs in the air; both under the fog. And
-## what is on top of a thing, which shows above the fog together with that thing.
+## Four layers: the light, added to the ground; the little things; both under the fog. What is on
+## top of a thing, which shows above the fog together with that thing. And what hangs from the
+## ceiling (Thing.is_overhead()): faint, and over the characters, for one walks under it.
 
 ## The first ones are the rows of ambient/life.png (tools/ambient_sprites.py).
 enum Kind { FIRE, CANDLE, LANTERN, TUBE, WIRE, SHUTTER, PUFF, EMBERS, STEAM, BULBS, LEDS, BEACON, FAN, SPOTS, SEARCH, SCREEN, CAROUSEL, GLOW, LAMP, HEARTH, CAMERA, FUMES }
@@ -38,7 +39,6 @@ const ON_THINGS := {
 	"outdoor/fair": {Vector2i(7, 7): [Kind.CAROUSEL, Vector2.ZERO], Vector2i(4, 4): [Kind.BULBS, Vector2.ZERO], Vector2i(5, 5): [Kind.BULBS, Vector2.ZERO],
 		Vector2i(3, 3): [Kind.BULBS, Vector2.ZERO], Vector2i(3, 6): [Kind.STEAM, Vector2(0, -1)], Vector2i(2, 3): [Kind.STEAM, Vector2.ZERO]},
 	"outdoor/junkyard": {Vector2i(3, 3): [Kind.FIRE, Vector2.ZERO], Vector2i(5, 7): [Kind.BEACON, Vector2(0, -2)]},
-	"indoor/laboratory": {Vector2i(3, 6): [Kind.LEDS, Vector2(0, 2)]},
 }
 ## Look -> what hangs on the walls indoors and how likely each is. "": the maps without a style.
 ## Only what belongs there: no cold tubes and torn wires in a barn, a cabin or a tent.
@@ -52,17 +52,17 @@ const ON_WALLS := {
 	"outdoor/junkyard": {Kind.LANTERN: 1.0, Kind.WIRE: 0.7},
 	"indoor/warehouse": {Kind.TUBE: 2.0, Kind.WIRE: 0.5},
 	"indoor/garage": {Kind.TUBE: 2.0, Kind.WIRE: 0.5},
-	"indoor/laboratory": {Kind.TUBE: 1.5, Kind.STEAM: 0.8, Kind.SCREEN: 1.0},
+	"indoor/laboratory": {Kind.TUBE: 1.0, Kind.STEAM: 0.8, Kind.SCREEN: 0.7, Kind.WIRE: 0.7},
 	"indoor/apartments": {Kind.LANTERN: 1.4, Kind.CANDLE: 0.7, Kind.SCREEN: 0.8},
 	"indoor/school": {Kind.WIRE: 0.8, Kind.TUBE: 0.6, Kind.CANDLE: 0.5},
 	"indoor/prison": {Kind.TUBE: 2.0, Kind.STEAM: 0.4},
 	"indoor/hospital": {Kind.WIRE: 1.0, Kind.STEAM: 0.5, Kind.CANDLE: 0.4},
 }
 ## Looks whose high things (WallKind.SHED) carry lights, and which.
-const ON_SHEDS := {"outdoor/fair": Kind.BULBS, "indoor/laboratory": Kind.LEDS}
+const ON_SHEDS := {"outdoor/fair": Kind.BULBS}
 ## Looks with a fan under the ceiling of their open rooms: its shadow turns on the floor.
 const FANS := ["indoor/warehouse", "indoor/apartments", "indoor/garage"]
-## What drifts through the air outdoors: [how many, colours, pixels a second, sway, side in pixels].
+## What drifts through the air outdoors, indoors over the parts of the map named in MapGenerator.decor ("ash"): [how many, colours, pixels a second, sway, side in pixels].
 const WEATHER := {
 	"outdoor/snow": [130, [Color(0.92, 0.95, 1.0, 0.85), Color(0.8, 0.86, 0.98, 0.6)], Vector2(9, 26), 9.0, 2.0],
 	"outdoor/camp": [14, [Color(0.86, 0.9, 0.6, 0.45)], Vector2(5, -3), 14.0, 1.0],
@@ -70,12 +70,15 @@ const WEATHER := {
 	"outdoor/farm": [22, [Color(0.88, 0.76, 0.4, 0.6), Color(0.72, 0.6, 0.32, 0.6)], Vector2(20, 5), 10.0, 1.0],
 	"outdoor/fair": [14, [Color(0.95, 0.35, 0.4, 0.7), Color(0.35, 0.8, 0.85, 0.7), Color(0.98, 0.82, 0.35, 0.7)], Vector2(7, 12), 16.0, 2.0],
 	"outdoor/junkyard": [22, [Color(0.5, 0.48, 0.46, 0.5), Color(0.34, 0.32, 0.32, 0.6)], Vector2(10, -6), 12.0, 1.0],
+	"indoor/laboratory": [90, [Color(0.72, 0.76, 0.84, 0.5), Color(0.5, 0.54, 0.62, 0.55), Color(1.0, 0.5, 0.24, 0.6)], Vector2(3, -7), 12.0, 1.0], # (ash, where the map asks for it)
 }
 ## What the generators of a match feed. Near one (POWER_REACH cells, on its floor) such a lamp only
 ## flickers and such a machine stands still until the generator is done; from then on all is well.
 const ELECTRIC := [Kind.TUBE, Kind.BULBS, Kind.LEDS, Kind.BEACON, Kind.FAN, Kind.SPOTS, Kind.SEARCH, Kind.SCREEN, Kind.CAROUSEL, Kind.CAMERA]
 const ELECTRIC_LAMPS := ["street", "garden", "room", "tube"]
 const POWER_REACH := 28.0
+const CEILING_LAMPS := ["room", "tube"] ## The sorts that hang from the ceiling.
+const FAINT := 0.45 ## How much one sees of what hangs from the ceiling, which nobody sees.
 const DRIFT := Vector2(1100, 640) ## The weather repeats itself after so many pixels.
 const BULB_COLORS := [Color(1.0, 0.85, 0.45), Color(1.0, 0.4, 0.36), Color(0.4, 0.85, 0.95), Color(0.6, 0.95, 0.5)]
 
@@ -109,6 +112,10 @@ class Thing extends RefCounted:
 		age = float(hash([what, where]) % 1000) / 50.0
 		next = 1.0 + fposmod(age, 7.0)
 
+	## Hangs from the ceiling: one walks under it.
+	func is_overhead() -> bool:
+		return kind == Kind.FAN or kind == Kind.LAMP and sort in CEILING_LAMPS
+
 	func on_top() -> bool:
 		return piece >= 0 or cell.x >= 0
 
@@ -122,6 +129,7 @@ var things: Array[Thing] = []
 var _fed_by := -1
 var _done_for := {} # generator that is done -> for how many seconds
 var _near: Array[Thing] = []
+var _signs: Array = [] # of MapGenerator.flats: those on the walls near by, over the heads too
 var _shown: Array[Thing] = []
 var _until_sorted := 0.0
 var _waited := 0.0
@@ -130,7 +138,9 @@ var _sheet: Texture2D
 var _halo: Texture2D
 var _light := Node2D.new()
 var _tops := Node2D.new()
+var _over := Node2D.new()
 var _weather: Array = []
+var _ash := Rect2i() ## Cells of the ground floor under a roof where it drifts too.
 var _flakes: Array[Array] = [] # [where, phase, colour]
 
 
@@ -146,6 +156,9 @@ func _ready() -> void:
 	_light.show_behind_parent = true
 	add_child(_light)
 	_weather = WEATHER.get(MapGenerator.look(), [])
+	for item: Array in MapGenerator.decor:
+		if item[0] == "ash":
+			_ash = item[2]
 	if not _weather.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
@@ -160,6 +173,10 @@ func add_layers(parent: Node) -> void:
 	_tops.draw.connect(_draw_tops)
 	parent.add_child(_tops)
 	parent.move_child(_tops, fog.get_index() + 1)
+	_over.name = "MapLifeOverhead"
+	_over.z_index = fog.z_index + FogOfWar.OVERHEAD
+	_over.draw.connect(_draw_overhead)
+	parent.add_child(_over)
 
 
 func _process(frame: float) -> void:
@@ -186,6 +203,7 @@ func _process(frame: float) -> void:
 	queue_redraw()
 	_light.queue_redraw()
 	_tops.queue_redraw()
+	_over.queue_redraw()
 
 
 func _is_seen(thing: Thing) -> bool:
@@ -229,6 +247,7 @@ func _starve(thing: Thing) -> void:
 
 func _sort_out() -> void:
 	_near.clear()
+	_signs.clear()
 	var camera := get_viewport().get_camera_2d()
 	if camera == null:
 		return
@@ -237,6 +256,9 @@ func _sort_out() -> void:
 	for thing in things:
 		if thing.at.distance_to(middle) < REACH or thing.at.distance_to(below) < REACH:
 			_near.append(thing)
+	for flat: Dictionary in MapGenerator.flats:
+		if flat["look"].begins_with("sign_") and minf(flat["at"].distance_to(middle), flat["at"].distance_to(below)) < REACH:
+			_signs.append(flat)
 
 
 func _step(thing: Thing, delta: float) -> void:
@@ -392,14 +414,28 @@ func _glow(where: Vector2, color: Color, radius: float, strength: float) -> void
 func _draw() -> void:
 	_draw_weather()
 	for thing in _shown:
-		if not thing.on_top():
+		if not thing.on_top() and not _hangs_in_sight(thing):
 			_draw_thing(self, thing)
 
 
 func _draw_tops() -> void:
 	for thing in _shown:
-		if thing.on_top() or thing.under >= 0 and fog.enabled and fog.shows_piece(thing.under):
+		if thing.on_top() or not thing.is_overhead() and thing.under >= 0 and fog.enabled and fog.shows_piece(thing.under):
 			_draw_thing(_tops, thing)
+
+
+## What hangs from the ceiling is drawn over the characters where one sees them, elsewhere under the fog.
+func _hangs_in_sight(thing: Thing) -> bool:
+	return thing.is_overhead() and (fog.sees(thing.at) or thing.under >= 0 and fog.shows_piece(thing.under))
+
+
+func _draw_overhead() -> void:
+	for thing in _shown:
+		if _hangs_in_sight(thing):
+			_draw_thing(_over, thing)
+	for flat: Dictionary in _signs:
+		if fog.sees(flat["at"]):
+			SpriteBank.draw_thing(_over, flat["look"], flat["at"], flat["turn"])
 
 
 func _draw_thing(canvas: CanvasItem, thing: Thing) -> void:
@@ -489,12 +525,13 @@ func _draw_lamp(canvas: CanvasItem, thing: Thing) -> void:
 	var glass := Color(0.24, 0.24, 0.26).lerp(thing.color.lightened(0.5), thing.lit)
 	match thing.sort:
 		"tube":
-			canvas.draw_rect(Rect2((thing.at - Vector2(11, 3)).round(), Vector2(22, 6)), Color(0.16, 0.17, 0.2, 0.9))
-			canvas.draw_rect(Rect2((thing.at - Vector2(9, 1)).round(), Vector2(18, 2)), glass)
+			canvas.draw_rect(Rect2((thing.at - Vector2(11, 3)).round(), Vector2(22, 6)), Color(0.16, 0.17, 0.2, FAINT))
+			canvas.draw_rect(Rect2((thing.at - Vector2(9, 1)).round(), Vector2(18, 2)), Color(glass, FAINT + 0.2))
 		"room":
-			canvas.draw_rect(Rect2((thing.at - Vector2(4, 3)).round(), Vector2(8, 6)), Color(0.2, 0.16, 0.13, 0.85))
-			canvas.draw_rect(Rect2((thing.at - Vector2(3, 4)).round(), Vector2(6, 8)), Color(0.2, 0.16, 0.13, 0.85))
-			canvas.draw_rect(Rect2((thing.at - Vector2(2, 2)).round(), Vector2(4, 4)), glass)
+			canvas.draw_rect(Rect2((thing.at - Vector2(4, 3)).round(), Vector2(8, 6)), Color(0.2, 0.16, 0.13, FAINT))
+			for y: float in [-4.0, 3.0]:
+				canvas.draw_rect(Rect2((thing.at + Vector2(-3, y)).round(), Vector2(6, 1)), Color(0.2, 0.16, 0.13, FAINT))
+			canvas.draw_rect(Rect2((thing.at - Vector2(2, 2)).round(), Vector2(4, 4)), Color(glass, FAINT + 0.2))
 		"crack": # out of the wall behind it, wider where it leaves it
 			var along := thing.way.orthogonal()
 			for k in CRACK.size():
@@ -577,7 +614,7 @@ func _draw_weather() -> void:
 		where = view.position + (where - view.position).posmodv(DRIFT)
 		if view.has_point(where):
 			var cell := Vector2i((where / Rules.CELL_SIZE).floor())
-			if MapGenerator.is_inside(cell) and not world.is_indoor(cell) and world.kind_at(cell) != WallKind.BORDER:
+			if MapGenerator.is_inside(cell) and (_ash.has_point(cell) or not world.is_indoor(cell)) and world.kind_at(cell) != WallKind.BORDER:
 				draw_rect(Rect2(where.round(), side), flake[2])
 
 

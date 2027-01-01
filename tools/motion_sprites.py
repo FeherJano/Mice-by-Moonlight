@@ -248,6 +248,18 @@ def mouse_dive(c, frame):
     mouse_head(c, long - 0.6, 0.0, 0.0, high - 0.6)
 
 
+def mouse_fall(c, frame):
+    """Falling, belly down: all four limbs flung out and paddling, its tail whipping."""
+    kick = [0.0, 1.0, 0.0, -1.0][frame]
+    for side in (-1, 1):
+        fore, hind = (8.6 + side * kick * 1.8, side * (9.0 - abs(kick))), (-8.8 + side * kick * 2.0, side * (8.4 + abs(kick) * 0.8))
+        c.capsule([(4.0, side * 3.4), (fore[0] - 0.8, fore[1] - side)], 1.2, "fur", 5.0)
+        c.ellipse(fore[0], fore[1], 1.7, 1.4, "pink", 5.6)
+        c.capsule([(-4.0, side * 3.4), (hind[0] + 0.8, hind[1] - side)], 1.4, "fur", 5.0)
+        c.ellipse(hind[0], hind[1], 1.8, 1.4, "pink", 5.6)
+    kit.mouse_figure(c, (7.0, 4.6), (7.4, kick * 0.8), 5.6, [], [(-11.0, 3.0 * kick + 1.0), (-14.0, -3.4 * kick), (-16.5, -1.0 - 2.0 * kick)])
+
+
 def mouse_door(c, frame, tail=((-9.0, 2.0), (-12.0, 0.8))):
     """At a pair of doors: 0 paws out, 1 on the handles, 2 to 5 pulling them apart until
     the arms are wide. Backward it pushes them shut."""
@@ -468,6 +480,17 @@ def cat_over(c, frame):
                    0.0, 0.8 if frame in (0, 2, 5) else 0.0)
 
 
+def cat_fall(c, frame):
+    """Falling: legs spread wide, feeling for the ground."""
+    kick = [0.0, 1.0, 0.0, -1.0][frame]
+    _cat_arms(c, {-1: (12.6 - kick * 1.8, -9.6), 1: (12.6 + kick * 1.8, 9.6)}, 6.0)
+    for side in (-1, 1):
+        x, y = -11.6 + side * kick * 1.8, side * 9.4
+        c.capsule([(-5.4, side * 4.0), (x + 1.0, y - side)], 1.8, "cat", 5.6)
+        c.ellipse(x, y, 2.3, 1.9, "cat", 6.4)
+    kit.cat_figure(c, (9.6, 5.6), (10.0, kick * 0.6), 7.0, [], frame * 1.6, 0.0, 0.0, 0.8)
+
+
 def cat_strike(c, frame):
     """A swing with its right paw: 0 drawn back, 1 up beside it, 2 coming round, 3 across,
     4 past, 5 back on its feet. A lunge: 6 flung out with both paws, 7 they close."""
@@ -526,6 +549,7 @@ POSES = {  # name: (drawing(canvas, frame), frames, side)
     "mouse_peek": (mouse_peek, 4, 44),
     "mouse_over": (mouse_over, 7, 40),
     "mouse_dive": (mouse_dive, 2, 44),
+    "mouse_fall": (mouse_fall, 4, 44),
     "mouse_lever": (mouse_lever, 4, 32),
     "mouse_pulled": (mouse_pulled, 4, 32),
     "mouse_hang": (mouse_hang, 8, 44),
@@ -537,6 +561,7 @@ POSES = {  # name: (drawing(canvas, frame), frames, side)
     "cat_door": (cat_door, 8, 48),
     "cat_grab": (cat_grab, 8, 48),
     "cat_over": (cat_over, 8, 48),
+    "cat_fall": (cat_fall, 4, 48),
     "cat_strike": (cat_strike, 8, 48),
     "cat_dazed": (cat_dazed, 8, 48),
     "cat_licking": (cat_licking, 6, 48),

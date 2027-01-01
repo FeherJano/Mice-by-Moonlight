@@ -929,14 +929,6 @@ def edge_warehouse(x, y):
     return (v, v, v + 4)
 
 
-def edge_laboratory(x, y):
-    seam = x % 48 in (0, 1) or y in (46, 47)
-    if 20 < y < 24:
-        return (40, 96, 110)
-    v = 70 if seam else 142 + (_n(x, y, 270, 24) - 0.5) * 20 + (_hash(x, y, 271) - 0.5) * 5
-    return _window(x, y, 148, 88, 34, 70, False, (96, 104, 110)) or (v - 12, v - 2, v)
-
-
 def edge_garage(x, y):
     if 20 < y < 34:
         return (170, 134, 36) if (x + y) // 12 % 2 else (32, 32, 34)
@@ -1088,7 +1080,7 @@ def edge_cellar(x, y):
     return (74 + v, 70 + v, 68 + v)
 
 
-EDGES = {"cellar": edge_cellar, "hospital": edge_hospital, "warehouse": edge_warehouse, "laboratory": edge_laboratory, "garage": edge_garage, "apartments": edge_apartments,
+EDGES = {"cellar": edge_cellar, "hospital": edge_hospital, "warehouse": edge_warehouse, "garage": edge_garage, "apartments": edge_apartments,
          "school": edge_school, "prison": edge_prison, "yard": edge_yard}
 
 

@@ -59,7 +59,7 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `hatch_glow.gd` | a hatch fénye: nyitva hideg fény, zárva villogó piros lámpák |
 | `ground_items.gd` | a földön lévő tárgyak |
 | `infection.gd` | az Infection Tag mód: idő, cincogás, átváltozás, befejezés |
-| `level_window.gd` | az emelet alatti földszint élő képe |
+| `level_window.gd` | az emelet alatti földszint élő képe, és esés közben az elhagyott emelet elhaladó képe |
 | `match_music.gd` | zene meccs közben: nyugodt, üldözéskor feszült |
 | `match_objects.gd` | raklapok, generátorok, kampók, kijárati kapuk állapota és rajza |
 | `match_rules.gd` | a szerver meccsszabályai: Space/E, skill checkek, kampó, menekülés, meccs vége |
@@ -164,8 +164,10 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `hospital_rooms.gd` | a kórház szobáinak rajza: berendezés, ajtók, raklapok, padló, fény |
 | `school_theme.gd` | iskola (és Mousington Grammar): két szint egy udvar körül, lépcsők, lyukak, áttört falak |
 | `school_rooms.gd` | az iskola termeinek és udvarának rajza, a preset kiosztása |
+| `laboratory_theme.gd` | laboratórium (és Pawkins Laboratory): levágott sarkú laborok, két emeleti rész leugrókkal, a hasadék csarnoka, kijárati kamrák |
+| `laboratory_rooms.gd` | a labor szobáinak rajza, a folyosói holmik, a preset kiosztása |
 | `style_theme.gd` | kültéri stílusok: havas falu, tábor, vásár, roncstelep |
-| `indoor_theme.gd` | beltéri pályák: garázs, labor, társasház, börtön, mind udvarral |
+| `indoor_theme.gd` | beltéri pályák: garázs, társasház, börtön, mind udvarral |
 | `test_theme.gd` | a Test map |
 | `tutorial_theme.gd` | a tutorial pályája |
 
@@ -225,6 +227,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `ledge_test.gd` | a kiálló párkányok nem akasztják meg a futót |
 | `hospital_test.gd` | a kórház: kapuk az udvarokban, minden elérhető, nincs túl szűk rés |
 | `school_test.gd` | az iskola: két szint, lyukak szabad föld fölött, minden elérhető, nincs túl szűk rés |
+| `laboratory_test.gd` | a labor: szintek, lépcsők, leugrók szabad föld fölött, minden elérhető, nincs túl szűk rés |
 | `loadout_test.gd` | perkek és tárgy a lobbyból a meccsbe, statisztika |
 | `online_test.gd` | csatlakozás kóddal egy saját kis noray szerveren át (`-- --real`: az igazin) |
 | `lobby_test.gd` | a menüből meccsbe és vissza |
@@ -262,6 +265,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `edge_sprites.py` | ami a kültéri pályák szélén túl van: erdő, kertváros, farm (a make_sprites.py is futtatja) |
 | `hospital_sprites.py` | a kórház ágyai, műszerei, táblái, padlói, falai, és a beltéri pályák széle (`edges/`; a make_sprites.py is futtatja) |
 | `school_sprites.py` | az iskola padjai, táblái, törmeléke, az udvar tárgyai, a lyukak széle, padlók, falak (a make_sprites.py is futtatja) |
+| `laboratory_sprites.py` | a labor gépei, hordói, a tartály, a hasadék, ketrecek, padlók, falak, a pálya szélének fala (a make_sprites.py is futtatja) |
 | `make_icon.py` | a játék ikonja: `app_icon.png` (projekt, ablak) és `app_icon.ico` (exe), és az indítókép (`boot_splash.png`); minden méret külön rajzolva |
 | `outdoor_sprites.py` | a kültéri stílusok falai, tárgyai, fái, talajai (a make_sprites.py is futtatja) |
 | `indoor_sprites.py` | a beltéri pályák falai, bútorai, padlói (a make_sprites.py is futtatja) |

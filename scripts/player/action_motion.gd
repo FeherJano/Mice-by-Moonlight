@@ -102,6 +102,7 @@ const SOUNDS := {
 	"medium vault": [[0.0, "vault"], [0.25, "vault_clatter"], [0.56, "vault_land"]],
 	"fast vault": [[0.0, "vault_dash"]],
 	"cat vault": [[0.0, "vault"]],
+	"fall": [[0.0, "vault_dash"]],
 }
 
 

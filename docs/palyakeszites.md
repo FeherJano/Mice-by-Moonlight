@@ -1,6 +1,6 @@
 # Új pálya vagy stílus készítése
 
-Az eddigi pályák (kertváros, erdő, farm, raktár, kórház, iskola) közben tanultak egy helyen. Új pálya előtt ezt elég elolvasni; a részletek a `palyak.md`-ben vannak, ott csak keresni érdemes.
+Az eddigi pályák (kertváros, erdő, farm, raktár, kórház, iskola, laboratórium) közben tanultak egy helyen. Új pálya előtt ezt elég elolvasni; a részletek a `palyak.md`-ben vannak, ott csak keresni érdemes.
 
 ## A munka menete
 
@@ -43,6 +43,8 @@ A preset egy átgondolt, állandó alaprajz. A véletlen pálya ugyanazokat a sz
 - A folyosó is játéktér: ágy, törmelék, széksor akadálynak, néhol raklapos torlasz. Ferde tárgynál az egyik vég a falhoz ér, a másiknál marad legalább 3 cella.
 - Többszintes, forgatható pálya: egy terv szerint gondolkodni, és egy `Frame`-mel a térképre tenni (`SchoolTheme._frame_it()`, `_sub()`); a szobák rajzai így minden oldalon jók.
 - Lyuk a felső padlón: a padló képét ki kell hagyni alatta (`MapPieces.without()`), és lent szabad föld kell alá.
+- Levágott szobasarok: `LaboratoryTheme._cut_corner()`; csak részben fedett emelet: a többi BORDER marad, a leugró `RAILING` résén át vezet AIR cellákra.
+- Ami magasabb a karakternél és alá lehet menni, a karakterek fölé rajzolódik (`MapLife.Thing.is_overhead()`, a tárgyaknál "over"); a plafonról lógó dolgok haloványak. A leugrók szélét jelölni kell (csík, letört perem, sötét mélység).
 - Udvar vagy szabad ég: `mark_outdoor()`, saját padló a kapu alatt is.
 - A külső fal BORDER, így a `MapEdge` rajzolja. Az új fal képe (`edge_*` a `tools/hospital_sprites.py`-ban): `edges/<név>.png`, 384x96, 128 pixelenként egy szakasz, ablak nem lóghat át szakaszhatáron.
 - Hosszú falminta (pl. 160 pixel) kell, mert a 16 pixeles ismétlődés szőnyegmintának látszik.

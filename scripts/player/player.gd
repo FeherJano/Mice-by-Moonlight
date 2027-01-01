@@ -296,7 +296,7 @@ func _ready() -> void:
 ## instead (frames per second).
 const STEP_PIXELS := {"walk": 9.0, "run": 13.0, "crouch": 6.0, "crawl": 5.0}
 const ACTION_FPS := {"work": 6.0, "heal": 5.0, "self_heal": 3.0, "search": 7.0, "unhook": 5.0, "hang": 1.5, "hook_dead": 1.0,
-	"struggle": 7.0, "hang_bad": 4.0, "carried": 5.0, "stagger": 9.0, "lever": 4.0}
+	"struggle": 7.0, "hang_bad": 4.0, "carried": 5.0, "stagger": 9.0, "lever": 4.0, "fall": 13.0}
 const FRAME_COUNT := {"hang": 8, "struggle": 8, "hang_bad": 12} ## (4 if not here)
 ## Actions (action_name) without phases of their own (those: ActionMotion) and the
 ## animation each repeats.
@@ -338,6 +338,16 @@ var _strike := 0.0
 var _follow := -1.0
 var _since_attack := 0.0
 var _animation_time := 0.0
+## A fall from an upper floor, as it is drawn: seconds since the edge (-1: none), and where that was, off the
+## landing spot. Its own player sees it at once, everybody else when the action "fall" comes.
+var _falling := -1.0
+var _fall_from := Vector2.ZERO
+var _landed := INF # seconds since it came down
+var _hard := false # from an upper floor, not off a hill
+var _shown_action := ""
+const FALL_GROWS := 0.6 ## How much bigger a body looks high above the ground.
+const DUST_TIME := 0.5
+const DUST := [Color(0.74, 0.7, 0.62), Color(0.6, 0.57, 0.52), Color(0.84, 0.81, 0.75)]
 
 
 ## Steps the animation on: walking with the distance moved, actions with time
@@ -348,6 +358,7 @@ func _process(delta: float) -> void:
 		if role == Rules.Role.CAT:
 			_turn_body(position - _last_drawn_at, delta)
 	_last_drawn_at = position
+	_step_fall(delta)
 	_pose = {} if posture in [Rules.Posture.STUNNED, Rules.Posture.CARRIED] \
 		else ActionMotion.pose(role == Rules.Role.CAT, action_name, action_progress)
 	_settle(delta)
@@ -395,7 +406,7 @@ func _process(delta: float) -> void:
 		frame = int(_walked / STEP_PIXELS.get(animation, 9.0)) % 4
 	if health == Rules.Health.HOOKED or animation in ["impaled", "hook_death"]:
 		queue_redraw() # (the blood)
-	if frame != _frame or action_name == "fast vault" or aftermath != Aftermath.NONE:
+	if frame != _frame or action_name == "fast vault" or _falling >= 0.0 or _landed < DUST_TIME + 0.1 or aftermath != Aftermath.NONE:
 		_frame = frame
 		queue_redraw()
 
@@ -417,6 +428,53 @@ func _dazed_frame() -> int:
 	if _animation_time < 0.3:
 		return 1
 	return 2 + int(_animation_time * 7.0) % 4 if _animation_time < DAZED_SHAKING else 6 + int(_animation_time * 13.0) % 2
+
+
+## Runs the drawn fall on, and the dust where it ends.
+func _step_fall(delta: float) -> void:
+	_landed += delta
+	if action_name != _shown_action:
+		if action_name == "land":
+			_hard = _shown_action == "fall" or _falling >= 0.0
+			_landed = 0.0
+		elif action_name == "fall" and _falling < 0.0:
+			_begin_fall(Vector2.ZERO)
+		_shown_action = action_name
+	if _falling >= 0.0:
+		_falling += delta
+		if _falling >= Rules.FALL_TIME and action_name != "fall":
+			_falling = -1.0
+
+
+func _begin_fall(from: Vector2) -> void:
+	_falling = 0.0
+	_fall_from = from
+
+
+## On its way down from an upper floor (its position is where it will land), alone or on the shoulder of a cat.
+func is_falling() -> bool:
+	return _faller()._falling >= 0.0
+
+
+func _faller() -> PlayerCharacter:
+	var cat := _carrier() if posture == Rules.Posture.CARRIED else null
+	return cat if cat else self
+
+
+## How far down it is, 0 to 1: slowly at first, then faster and faster.
+func fallen() -> float:
+	var since := _faller()._falling
+	return pow(clampf(since / Rules.FALL_TIME, 0.0, 1.0), 1.8) if since >= 0.0 else 1.0
+
+
+## Seconds since it hit the ground after a fall from an upper floor.
+func since_impact() -> float:
+	return _faller()._landed if _faller()._hard else INF
+
+
+## Where the edge was, in the world of the ground.
+func fell_from() -> Vector2:
+	return position + _faller()._fall_from
 
 
 ## Moves the drawn body toward where its pose has it: a step into what it does, up on
@@ -446,6 +504,13 @@ func _settle(delta: float) -> void:
 		size = 1.0 + leap[1] * sin(PI * minf(action_progress / leap[0], 1.0))
 	elif action_name == "land":
 		size = 1.0 + 0.15 * maxf(1.0 - action_progress * 5.0, 0.0)
+	var faller := _faller()
+	if faller._falling >= 0.0: # (up there it is as big as it was, then the ground comes)
+		var high := 1.0 - faller.fallen()
+		_shift = to * size + faller._fall_from * high
+		_size = size * (1.0 + FALL_GROWS * high * smoothstep(0.0, 0.14, faller._falling))
+		queue_redraw()
+		return
 	var shift := _shift.move_toward(to, GLIDE * delta)
 	var grown := move_toward(_size, size, 4.0 * delta)
 	if shift != _shift or grown != _size:
@@ -502,6 +567,8 @@ func _turn_body(moved: Vector2, delta: float) -> void:
 
 ## The animation for the state the character is in.
 func _animation() -> String:
+	if _falling >= 0.0 and posture != Rules.Posture.CARRIED:
+		return "fall"
 	if not _pose.is_empty():
 		return _pose["sheet"]
 	if posture == Rules.Posture.VAULT:
@@ -666,6 +733,8 @@ func _client_physics(delta: float) -> void:
 		_predicted[_input.input_seq] = position
 		return
 	_predicted.clear()
+	if _falling >= 0.0 and _falling < Rules.FALL_TIME and not MapGenerator.same_level(position, net_position):
+		return # (it fell here, the server's news of it is on its way)
 	if last_net_time > -INF:
 		if position.distance_to(net_position) > Rules.NET_SNAP * Rules.CELL_SIZE:
 			position = net_position # a jump (stairs, a teleport): no gliding across the map
@@ -746,7 +815,8 @@ func _use_stairs(_delta: float) -> void:
 
 
 ## Stepped (or vaulted) into the open air beside an upper floor: down onto the
-## ground below, on the nearest free spot, with a stagger on landing (Rules.fall_time()).
+## ground below, on the nearest free spot. The fall takes Rules.FALL_TIME (it is there already,
+## only drawn above it: _step_fall(), LevelWindow), then it staggers (Rules.fall_time()).
 func _fall(world: WorldMap) -> void:
 	# (An upper floor's open air may reach past the edge of the map.)
 	var inside := Rect2(Vector2.ZERO, Vector2(MapGenerator.ground_size) * Rules.CELL_SIZE).grow(-1.5 * Rules.CELL_SIZE)
@@ -764,10 +834,13 @@ func _fall(world: WorldMap) -> void:
 			if position != below:
 				break
 	_momentum = Vector2.ZERO
+	_begin_fall(below - position)
 	_fit_camera()
 	if multiplayer.is_server():
-		start_action("land", Rules.fall_time(role, Rules.FLOOR_DROP), Callable())
-		SoundBoard.event_from(self, "attack_blocked", position) # a thud
+		start_action("fall", Rules.FALL_TIME, func() -> void:
+			start_action("land", Rules.fall_time(role, Rules.FLOOR_DROP), Callable())
+			SoundBoard.event_from(self, "attack_blocked", position) # a thud
+			SoundBoard.event_from(self, "vault_land", position))
 		Network.log_line("%s fell down" % display_name)
 
 
@@ -785,7 +858,7 @@ func _fit_camera() -> void:
 
 
 func _can_predict() -> bool:
-	return posture in [Rules.Posture.STAND, Rules.Posture.CROUCH] and not attacking and action_name == "" \
+	return posture in [Rules.Posture.STAND, Rules.Posture.CROUCH] and not attacking and action_name == "" and _falling < 0.0 \
 		and (role == Rules.Role.CAT or health in [Rules.Health.HEALTHY, Rules.Health.INJURED])
 
 
@@ -931,7 +1004,7 @@ func is_crawling() -> bool:
 
 
 func can_be_hit() -> bool:
-	if ghost or DevSettings.active() and DevSettings.mice_invulnerable:
+	if ghost or DevSettings.active() and DevSettings.mice_invulnerable or action_name == "fall": # (still above everybody)
 		return false
 	return role == Rules.Role.MOUSE and (health == Rules.Health.HEALTHY or health == Rules.Health.INJURED) \
 		and carried_by == null and not is_in_locker()
@@ -1966,6 +2039,10 @@ func _draw() -> void:
 	if health == Rules.Health.HOOKED or _shown_animation in ["hook_death", "hook_dead"]: # its shadow on the ground, well below it
 		for row in [[-5, 4], [-4, 6], [-3, 7], [-2, 8], [-1, 8], [0, 8], [1, 8], [2, 7], [3, 6], [4, 4]]:
 			draw_rect(Rect2((_shift + Vector2(5 - row[1], 7 + row[0])).round(), Vector2(row[1] * 2, 1)), Color(0, 0, 0, 0.35))
+	if _falling >= 0.0:
+		_draw_fall_shadow()
+	elif _landed < DUST_TIME:
+		_draw_dust()
 	_draw_sprite()
 	_draw_hook_blood()
 	if health == Rules.Health.HOOKED:
@@ -2054,6 +2131,28 @@ static func facing_row(way: Vector2) -> Vector2:
 ## The character's pixel-art frame: its animation, the row for its facing, the
 ## frame of its step; tinted when hurt, grey when dead, smaller when carried. A sheet
 ## has as many frames as it is wide.
+## The shadow of a falling body: where it will come down, sliding under it and darker as it comes.
+func _draw_fall_shadow() -> void:
+	var drawn := drawn_frame()
+	if drawn.is_empty():
+		return
+	var down := fallen()
+	var side: float = drawn["region"].size.x * lerpf(0.75, 1.0, down)
+	var at := Vector2(7, 11) * (1.0 - down)
+	draw_texture_rect_region(drawn["sheet"], Rect2(at - Vector2.ONE * side / 2.0, Vector2.ONE * side), drawn["region"], Color(0, 0, 0, lerpf(0.12, 0.45, down)))
+
+
+## What a landing throws up: puffs in a ring, twice as wide after a fall from an upper floor.
+func _draw_dust() -> void:
+	var life := _landed / DUST_TIME
+	var out := 1.0 - (1.0 - life) * (1.0 - life)
+	for k in 16 if _hard else 9:
+		var angle := k * 2.39996
+		var at := Vector2.from_angle(angle) * lerpf(6.0, (24.0 if _hard else 14.0) + 5.0 * (k % 3), out)
+		var side := roundf((5.0 if _hard else 3.0) * (1.0 - life) + k % 2 + 1.0)
+		draw_rect(Rect2((at - Vector2.ONE * side / 2.0).round(), Vector2.ONE * side), Color(DUST[k % 3], 0.7 * (1.0 - life)))
+
+
 func _draw_sprite() -> void:
 	if action_name == "turn into a cat":
 		_draw_transformation()

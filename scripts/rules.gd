@@ -384,6 +384,7 @@ const FALL_STAGGER := {Role.MOUSE: 0.25, Role.CAT: 0.05} ## Per height.
 const FALL_STAGGER_MOST := {Role.MOUSE: 1.0, Role.CAT: 0.2}
 const HILL_DROP := 2 ## Off a hill (MapHill), and out of an upper floor.
 const FLOOR_DROP := 4
+const FALL_TIME := 0.6 ## Seconds from the edge of an upper floor to the ground; the stagger comes after it.
 ## Besides its cone, the cat sees this close all around it.
 const CAT_NEAR_SIGHT := 3.0
 ## A pallet on its head leaves the cat with no more than that near sight. After DAZE_HOLD

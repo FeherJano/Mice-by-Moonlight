@@ -69,6 +69,10 @@ const LAYOUTS := [
 		"name": "Mousington Grammar",
 		"theme": MapGenerator.MapType.SCHOOL, "side": 24, "building": "school", "random": true, "plan": 1, "rows": SchoolTheme.ROWS,
 	},
+	{ # (what is where: LaboratoryRooms.PRESET)
+		"name": "Pawkins Laboratory",
+		"theme": MapGenerator.MapType.LABORATORY, "side": 24, "building": "laboratory", "random": true, "plan": 1, "rows": SchoolTheme.ROWS,
+	},
 ]
 
 ## The shapes the random maps are drawn from (MapGenerator.random_layout()): how many tiles they

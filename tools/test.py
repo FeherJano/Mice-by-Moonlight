@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LOGS = os.path.join(tempfile.gettempdir(), "topview_dbd_tests")
-MAPS = ["0", "1", "2", "3", "4", "5", "-1", "test"]
+MAPS = ["0", "1", "2", "3", "4", "5", "6", "-1", "test"]
 INDOOR = ["-20", "-21", "-22", "-23", "-24", "-25", "-26"]  # (MapLayouts.INDOOR)
 STYLED = ["-30", "-31", "-32", "-33", "-34", "-35"]  # (MapLayouts.STYLED)
 TIMEOUT = 400
@@ -29,12 +29,12 @@ SHOWN = 6  # failed lines printed for a run
 # Scenario -> the character it is played with.
 SCENARIOS = {name: "cat" for name in "aim aimatch attack habits devswitch extras falls generator hud motions poses ambience sway chase daze indicators kick wits".split()}
 SCENARIOS.update({name: "mouse" for name in """auras eightways carry cheats heal news spectate cues devmenu dying edge editor free freemap hints hook hooked slip items locker perks toy socks flashlight itemrow
-    indoor rollers screens flights styles ledges lookdown objectives pallet reveal snap sounds stain stairs start""".split()})
-ONLY_ON = {"indoor": INDOOR + ["4", "5"], "rollers": ["3", "-20"], "screens": ["3"], "flights": ["-20"], "styles": STYLED, "free": ["test"], "freemap": ["0", "1", "test"], "hud": ["test"], "itemrow": ["test"], "poses": ["test"], "sway": ["test"], "chase": ["-10", "-11"], "wits": ["-10", "-11"], "start": ["-10", "-11"], "stain": ["0", "1", "-1"]}
+    indoor overhead plunge rollers screens flights styles ledges lookdown objectives pallet reveal snap sounds stain stairs start""".split()})
+ONLY_ON = {"plunge": ["1", "3", "5", "6"], "overhead": ["1", "3", "4", "5", "6"], "indoor": INDOOR + ["4", "5", "6"], "rollers": ["3", "-20"], "screens": ["3"], "flights": ["-20"], "styles": STYLED, "free": ["test"], "freemap": ["0", "1", "test"], "hud": ["test"], "itemrow": ["test"], "poses": ["test"], "sway": ["test"], "chase": ["-10", "-11"], "wits": ["-10", "-11"], "start": ["-10", "-11"], "stain": ["0", "1", "-1"]}
 
 # Unit test -> how it is started.
 UNITS = {name: ["--script", "tests/%s_test.gd" % name] for name in
-         "eight_directions map_file map_shape outdoor start_spots soft_walls stairs_room tight_gaps wall_heights warehouse hospital school pallets wall_joints online".split()}
+         "eight_directions map_file map_shape outdoor start_spots soft_walls stairs_room tight_gaps wall_heights warehouse hospital school laboratory pallets wall_joints online".split()}
 UNITS.update({name: ["res://tests/%s_test.tscn" % name] for name in
               "diagonal infection loadout lobby map_options map_styles menus sight vault wall_speed window_block".split()})
 UNITS.update({"tutorial_" + side: ["res://tests/tutorial_test.tscn", "--", "--only=" + side] for side in ("mouse", "cat")})

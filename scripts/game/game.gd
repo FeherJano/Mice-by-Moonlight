@@ -90,6 +90,7 @@ func _build_map() -> void:
 		_grid = MapGenerator.generate(Network.match_seed, MapGenerator.MapType.SUBURB, Network.match_layout, Network.match_options)
 	var bare := MapGround.new()
 	bare.name = "Ground"
+	bare.visibility_layer = LevelWindow.BARE_LAYER
 	bare.show_behind_parent = true # (roads and lawns are drawn over it, see _draw())
 	add_child(bare)
 	move_child(bare, 0)
@@ -103,6 +104,7 @@ func _build_map() -> void:
 		if level["level"] == 1:
 			var window := LevelWindow.new()
 			window.characters = _characters
+			window.fog = _fog
 			add_child(window)
 			move_child(window, _world_map.get_index()) # under the upper floor's walls
 			window.setup(level, get_viewport().world_2d)
@@ -137,6 +139,7 @@ func _connect_scene_nodes() -> void:
 func _add_things_on_the_map() -> void:
 	var lights := GeneratorLights.new()
 	lights.objects = _objects
+	lights.fog = _fog
 	_add_under(_characters, lights, "GeneratorLights")
 	var hatch_glow := HatchGlow.new()
 	hatch_glow.objects = _objects

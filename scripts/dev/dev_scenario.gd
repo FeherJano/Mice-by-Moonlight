@@ -136,6 +136,10 @@ func _play_scenario() -> void:
 			await _screens()
 		"flights":
 			await _flights()
+		"plunge":
+			await _plunge()
+		"overhead":
+			await _overhead()
 		"rollers":
 			await _roller_doors()
 		"generator":
@@ -757,9 +761,9 @@ func _perf() -> void:
 	for level: Dictionary in MapGenerator.levels:
 		if level["level"] == 1: # (upstairs the ground below is filmed as well, see LevelWindow)
 			var middle: Vector2i = level["area"].get_center()
-			while world.kind_at(middle) != WallKind.EMPTY: # (not over a yard or a hole)
-				middle.x += 1
-			spots["upstairs"] = middle
+			var floor_there: Array = MapPieces.rect_cells(level["area"]).filter(func(cell: Vector2i) -> bool: return world.kind_at(cell) == WallKind.EMPTY)
+			spots["upstairs"] = floor_there.reduce(func(best: Vector2i, cell: Vector2i) -> Vector2i: # (not over a yard or a hole)
+				return cell if cell.distance_squared_to(middle) < best.distance_squared_to(middle) else best)
 	for as_cat in [false, true]:
 		var me: PlayerCharacter = _cat if as_cat else _mouse
 		_game.control(me.peer_id)
@@ -1300,10 +1304,10 @@ func _falls() -> void:
 				_check("%s: down on the ground (at %s)" % [what, at / 16.0], false)
 				continue
 			var staggered := 0.0
-			while character.posture == Rules.Posture.ACTION or character.action_name == "land":
+			while character.posture == Rules.Posture.ACTION or character.action_name in ["fall", "land"]:
 				staggered += get_physics_process_delta_time()
 				await get_tree().physics_frame
-			var expected := Rules.fall_time(character.role, Rules.FLOOR_DROP)
+			var expected := Rules.FALL_TIME + Rules.fall_time(character.role, Rules.FLOOR_DROP)
 			if absf(staggered - expected) > 0.15:
 				_check("%s: a stagger of %.2f s (%.2f expected)" % [what, staggered, expected], false)
 			var moved := 0.0
@@ -3094,6 +3098,108 @@ func _picture_life(life: MapLife, path: String) -> void:
 	camera.queue_free()
 
 
+## Off an upper floor: one sees the fall, the floor passing by, and comes down with the camera
+## where it belongs. With --shot=OUT.png a strip of pictures.
+func _plunge() -> void:
+	var world: WorldMap = _game._world_map
+	var shot := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			shot = arg.trim_prefix("--shot=")
+	_game.set_fog(true)
+	var edges: Array = []
+	for level: Dictionary in MapGenerator.levels:
+		if level["level"] != 1:
+			continue
+		for cell in MapPieces.rect_cells((level["area"] as Rect2i).grow(-3)):
+			for way in MapCanvas.DIRECTIONS:
+				if edges.size() < 200 and world.is_open_floor(cell) and world.is_open_floor(cell - way) and world.is_open_floor(cell - way * 2) \
+						and world.kind_at(cell + way) == WallKind.AIR and world.kind_at(cell + way * 2) == WallKind.AIR:
+					edges.append([cell, way])
+	_check("%d edges to step off" % edges.size(), not edges.is_empty())
+	for character: PlayerCharacter in [_mouse, _cat]:
+		var edge: Array = edges[edges.size() / 2]
+		var other := _cat if character == _mouse else _mouse
+		_game.control(character.peer_id)
+		character.position = NavGrid.center_of(edge[0] - edge[1])
+		other.position = NavGrid.center_of(edge[0] - edge[1] * 2) if shot != "" else Vector2.ONE * 40.0
+		character._fit_camera()
+		character.facing = Vector2(edge[1])
+		await _seconds(0.8)
+		var input: PlayerInput = character.get_node("Input")
+		input.aim = Vector2(edge[1])
+		input.direction = Vector2(edge[1])
+		var waited := 0
+		while not character.is_falling() and waited < 200:
+			waited += 1
+			await get_tree().process_frame
+		input.direction = Vector2.ZERO
+		await _frames(1)
+		var windows := _game.get_children().filter(func(node: Node) -> bool: return node is LevelWindow and node._falls)
+		var who := "cat" if character == _cat else "mouse"
+		_check("the %s falls, and the floor passes by" % who, character.is_falling() and windows.size() == 1)
+		var before := character.fallen()
+		var steady := true
+		var hittable := false
+		var strip: Array[Image] = []
+		while character.is_falling() or character.since_impact() < 0.3:
+			steady = steady and character.fallen() >= before
+			before = character.fallen()
+			hittable = hittable or character.action_name == "fall" and character.can_be_hit()
+			if shot != "" and strip.size() < 12:
+				await RenderingServer.frame_post_draw
+				var picture := get_viewport().get_texture().get_image()
+				picture.convert(Image.FORMAT_RGB8)
+				strip.append(picture)
+				await _seconds(0.05)
+			else:
+				await get_tree().process_frame
+		_check("faster and faster, out of everybody's reach", steady and not hittable)
+		await _seconds(0.3)
+		_check("then the camera is where it belongs", character._camera.offset == Vector2.ZERO and _game.get_children().all(func(node: Node) -> bool: return not node is LevelWindow or not node._falls))
+		await _seconds(1.0)
+		_check("and it walks on", character.action_name == "" and MapGenerator.level_at(NavGrid.cell_of(character.position))["level"] == 0)
+		if shot != "":
+			for k in strip.size():
+				strip[k].save_png(shot.replace(".png", "_%s_%02d.png" % [who, k]))
+
+
+## Lamps and fans under the ceiling, and signs, are over the heads of those in sight, and stay under the
+## fog elsewhere. With --shot=OUT.png: OUT_lamp.png and so on, the mouse under each.
+func _overhead() -> void:
+	var life: MapLife = _game.get_node("MapLife")
+	var shot := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			shot = arg.trim_prefix("--shot=")
+	_game.set_fog(true)
+	_game.control(_mouse.peer_id)
+	var places := {}
+	for thing in life.things:
+		var sort: String = "fan" if thing.kind == MapLife.Kind.FAN else thing.sort
+		if thing.is_overhead() and not places.has(sort) and _game._world_map.is_open_floor(NavGrid.cell_of(thing.at)):
+			places[sort] = thing
+	for flat: Dictionary in MapGenerator.flats:
+		if flat["look"].begins_with("sign_") and not places.has("sign"):
+			places["sign"] = flat
+	print("under %s" % [places.keys()])
+	_check("there is something to walk under", not places.is_empty())
+	for sort: String in places:
+		var at: Vector2 = places[sort]["at"]
+		_mouse.position = at + (Vector2(0, 7) if sort == "sign" else Vector2.ZERO)
+		_cat.position = _mouse.position + Vector2(40, 0)
+		await _seconds(0.7)
+		var shown: bool = life._signs.has(places[sort]) and _game._fog.sees(at) if sort == "sign" else life._hangs_in_sight(places[sort])
+		_check("a %s hangs over the mouse under it" % sort, shown and life._over.z_index > _mouse.z_index)
+		if shot != "":
+			await RenderingServer.frame_post_draw
+			var picture := get_viewport().get_texture().get_image()
+			var middle := Vector2i(get_viewport().get_canvas_transform() * _mouse.position * Vector2(picture.get_size()) / get_viewport().get_visible_rect().size)
+			picture.get_region(Rect2i(middle - Vector2i(160, 120), Vector2i(320, 240)).intersection(Rect2i(Vector2i.ZERO, picture.get_size()))).save_png(shot.replace(".png", "_%s.png" % sort))
+	var hidden := life.things.filter(func(thing: MapLife.Thing) -> bool: return thing.is_overhead() and not _game._fog.sees(thing.at) and thing.under < 0)
+	_check("%d out of sight stay under the fog" % hidden.size(), hidden.all(func(thing: MapLife.Thing) -> bool: return not life._hangs_in_sight(thing)))
+
+
 ## An indoor map is a building through and through: its look, its floors, what one hears and
 ## what lives there; but for its yard, under the sky; and one gets everywhere.
 func _indoor() -> void:
@@ -3112,7 +3218,7 @@ func _indoor() -> void:
 				roofed += 1 if world.is_indoor(cell) else 0
 				grounds[board.ground_at(NavGrid.center_of(cell))] = true
 	_check("nearly everywhere indoors (%d cells of yard, %d not), steps on %s" % [outdoors, roofed, grounds.keys()],
-		outdoors == 0 if MapGenerator.building == "warehouse" else outdoors > (150 if MapGenerator.building == "hospital" else 300) and outdoors < roofed / (2 if MapGenerator.building == "school" else 4)) # (the school has its court)
+		outdoors == 0 if MapGenerator.building in ["warehouse", "laboratory"] else outdoors > (150 if MapGenerator.building == "hospital" else 300) and outdoors < roofed / (2 if MapGenerator.building == "school" else 4)) # (the school has its court)
 	await _life_checks(_game.get_node("MapLife"))
 	var nav := NavGrid.of(world)
 	var far: Array = []
@@ -4878,7 +4984,7 @@ func _ledges() -> void:
 ## further away, a miss, touching doesn't hurt, body blocking.
 func _attack() -> void:
 	var input: PlayerInput = _cat.get_node("Input")
-	var spot := _open_strip(-2, 7) # free cells from 2 left to 7 right of it, 3 rows
+	var spot := _open_strip(-6, 7) # free cells from 6 left to 7 right of it
 	_cat._hit_cooldown = 0.0
 	var place := func(gap_cells: float) -> void:
 		_cat.position = spot
@@ -5039,7 +5145,7 @@ func _aim() -> void:
 	_check("cat faces its aim (%s) while walking up" % _cat.facing.round(), _cat.facing.is_equal_approx(Vector2.RIGHT))
 	_check("and it really walked up", _cat.position.y < open_spot.y - Rules.CELL_SIZE)
 	# Beyond the short all-round sight only the cone counts; within it, everything.
-	var middle := _open_square(6)
+	var middle := _open_strip(-6, 6, 5)
 	_cat.position = middle
 	for distance in [Rules.CAT_NEAR_SIGHT + 1.5, Rules.CAT_NEAR_SIGHT - 1.0]:
 		for degrees in [0.0, 70.0, 80.0, 180.0]:

@@ -1000,6 +1000,8 @@ func _apply_command_line() -> void:
 	elif args.has("training"):
 		var modes := {"chase": MatchSetup.Mode.CHASE, "infection": MatchSetup.Mode.INFECTION}
 		start_training(local_name, modes.get(args["training"], MatchSetup.Mode.MATCH))
+		if args.has("map"):
+			setup["layout"] = test_layout
 		if _autostart_players > 0:
 			start_match()
 	elif args.has("tutorial"):

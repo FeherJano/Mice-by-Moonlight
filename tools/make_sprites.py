@@ -1359,6 +1359,8 @@ def main():
     hospital_sprites.main(preview)
     import school_sprites # (desks, boards, rubble, floors and walls of the school)
     school_sprites.main(preview)
+    import laboratory_sprites # (machines, the rift, floors and walls of the laboratory)
+    laboratory_sprites.main(preview)
     import edge_sprites # (what stands beyond the edge of the forest and the suburb)
     edge_sprites.main()
     print("sprites written to", os.path.abspath(OUT))

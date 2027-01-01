@@ -57,6 +57,7 @@ var _viewer: PlayerCharacter
 var _origin := Vector2.ZERO
 var _range := 0.0
 var _view_points := PackedVector2Array()
+const OVERHEAD := 2 ## Above the z of the fog: over the characters (_update_character_visibility()), for what one walks under.
 var _shadows: Array = [] # per ray: [from, to, from, to ...] distances in pixels
 var _tops := {} # cell index -> true: the seen tops, drawn above the fog
 var _world: WorldMap
@@ -107,7 +108,7 @@ func _ready() -> void:
 	_tufts_layer.material = SoftWalls.material()
 	add_child(_tufts_layer)
 	_branches_layer = Node2D.new()
-	_branches_layer.z_index = 2 # (relative: over the characters)
+	_branches_layer.z_index = OVERHEAD
 	_branches_layer.draw.connect(func() -> void:
 		var world := get_tree().get_first_node_in_group(WorldMap.GROUP) as WorldMap
 		if world:
@@ -291,9 +292,12 @@ func _update_tops() -> void:
 func _update_character_visibility() -> void:
 	for node in characters.get_children():
 		var character := node as PlayerCharacter
-		character.visible = character == _viewer or (_fresh(character) and can_see(character))
+		character.visible = character == _viewer or (_fresh(character) and can_see(character)) \
+			or character.visible and _viewer.is_falling() and _viewer.fallen() < 0.05 # (filmed once more up there, see LevelWindow)
 		var clear := character == _viewer or character.visible and Sight.open_share(_viewer, character, _world) > 0.99
 		character.z_index = z_index + 1 if clear else 0 # (behind a hedge: under the fog, in the gaps)
+		if character.is_falling() and _viewer.is_falling() and character._faller() == _viewer._faller():
+			character.z_index = LevelWindow.PASSING_Z + 1 # (before the edge it fell from)
 		if character.posture == Rules.Posture.CARRIED or ActionMotion.LIFTS.has(character.action_name):
 			character.z_index += 1 # on the cat's shoulder
 

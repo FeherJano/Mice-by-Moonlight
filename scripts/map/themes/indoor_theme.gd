@@ -35,8 +35,7 @@ const BUILDINGS := {
 	"warehouse": {"name": "Warehouse"}, # (WarehouseTheme builds it)
 	"garage": {"name": "Parking garage", "corridor": "parking", "wide": 3, "long": 6,
 		"rooms": {"parking": 3.0, "workshop": 2.0, "stores": 1.0, "offices": 0.7}, "hall": {"parking": 1.0}},
-	"laboratory": {"name": "Laboratory", "corridor": "lab_tiles", "wide": 3, "long": 6,
-		"rooms": {"benches": 3.0, "servers": 1.5, "scanner": 1.2, "wards": 1.2, "offices": 0.8}, "hall": {"tanks": 1.0}},
+	"laboratory": {"name": "Laboratory"}, # (LaboratoryTheme builds it)
 	"apartments": {"name": "Apartment house", "corridor": "carpet", "wide": 3, "long": 4,
 		"rooms": {"flat": 5.0, "laundry": 0.8, "lobby": 0.8}, "hall": {"lobby": 1.0}},
 	"school": {"name": "School"}, # (SchoolTheme builds it)
@@ -48,7 +47,6 @@ const BUILDINGS := {
 ## what the walls with a pallet in them are made of, "rows": things in even rows [kind, size, gap].
 const YARDS := {
 	"garage": {"ground": "gravel", "trees": 4, "hedges": 1, "bushes": 3, "loops": [WallKind.LOG_PILE, WallKind.LOW_ROCK], "rows": [WallKind.CAR, Vector2i(3, 6), 5]},
-	"laboratory": {"ground": "lawn", "path": "paving", "trees": 5, "hedges": 5, "bushes": 3, "loops": [WallKind.HEDGE], "rows": [WallKind.WATER, Vector2i(5, 5), 9]},
 	"apartments": {"ground": "lawn", "path": "paving", "trees": 5, "hedges": 4, "bushes": 4, "loops": [WallKind.WOOD_FENCE], "rows": [WallKind.LAUNDRY, Vector2i(6, 1), 5]},
 	"prison": {"ground": "mud", "trees": 1, "hedges": 0, "bushes": 3, "loops": [WallKind.WOOD_FENCE, WallKind.SHED], "rows": [WallKind.FURNITURE, Vector2i(4, 2), 5]},
 }
@@ -189,7 +187,7 @@ func _rooms_of(c: MapCanvas, block: Dictionary) -> Array:
 			return _split(c, rect, 10, 17)
 		"offices", "stores":
 			return _split(c, rect, 11, 19)
-		"classrooms", "benches", "scanner", "workshop":
+		"classrooms", "workshop":
 			return _split(c, rect, 15, 26)
 	return [rect]
 
@@ -475,14 +473,14 @@ func _furnish(c: MapCanvas, room: Rect2i, what: String) -> void:
 	var inner := room.grow(-1)
 	var lying := inner.size.x >= inner.size.y
 	match what:
-		"servers", "library":
-			_racks(c, inner, what)
+		"library":
+			_racks(c, inner)
 		"stores":
 			_floor(inner, "concrete")
 			_rows(c, inner.grow(-2), c.pick([Vector2i(2, 4), Vector2i(4, 2), Vector2i(2, 2)]), Vector2i(3, 3), WallKind.FURNITURE, 0.6)
 			_along_walls(c, inner, {WallKind.SHED: 2.0, WallKind.LOW_ROCK: 1.0, WallKind.LOG_PILE: 1.0}, 3)
 		"offices":
-			_floor(inner, {"laboratory": "carpet_blue"}.get(kind, "linoleum"))
+			_floor(inner, "linoleum")
 			_rows(c, inner.grow(-2), Vector2i(3, 1) if lying else Vector2i(1, 3), Vector2i(3, 3), WallKind.FURNITURE, 0.8)
 			_along_walls(c, inner, {WallKind.SHED: 2.0, WallKind.LOW_ROCK: 0.7}, 2)
 		"parking":
@@ -492,20 +490,6 @@ func _furnish(c: MapCanvas, room: Rect2i, what: String) -> void:
 			for rect in _rows(c, inner.grow(-4), Vector2i(3, 6) if not lying else Vector2i(6, 3), Vector2i(6, 6), WallKind.CAR, 0.8):
 				_frame(Rect2(rect.grow(1)), YELLOW)
 			_along_walls(c, inner, {WallKind.FURNITURE: 2.0, WallKind.SHED: 1.5, WallKind.LOW_ROCK: 1.0, WallKind.LOG_PILE: 1.0}, 5)
-		"benches":
-			_floor(inner, "vinyl")
-			_rows(c, inner.grow(-3), Vector2i(2, 5) if c.chance(0.5) else Vector2i(5, 2), Vector2i(3, 3), WallKind.FURNITURE, 0.85)
-			_along_walls(c, inner, {WallKind.LOW_ROCK: 2.0, WallKind.LOG_PILE: 1.0, WallKind.SHED: 1.0}, 3)
-		"scanner":
-			var middle := inner.get_center()
-			var big := Rect2i(middle - Vector2i(1, 3), Vector2i(3, 6))
-			_frame(Rect2(big.grow(2)), YELLOW)
-			if c.is_empty(big):
-				c.fill(big, WallKind.CAR)
-			_along_walls(c, inner, {WallKind.LOW_ROCK: 2.0, WallKind.LOG_PILE: 1.0, WallKind.FURNITURE: 1.0}, 3)
-		"tanks":
-			_floor(inner, "raised")
-			_tanks(c, inner)
 		"wards", "cells":
 			_cells(c, inner)
 		"flat":
@@ -545,12 +529,9 @@ func _furnish(c: MapCanvas, room: Rect2i, what: String) -> void:
 			_yard(c, inner)
 
 
-## High racks (servers, bookcases) in rows, some of them low; pallets between the ends.
-func _racks(c: MapCanvas, inner: Rect2i, what: String) -> void:
-	if what == "library":
-		_floor(inner, "carpet")
-	elif what == "servers":
-		_floor(inner, "raised")
+## High racks (bookcases) in rows, some of them low; pallets between the ends.
+func _racks(c: MapCanvas, inner: Rect2i) -> void:
+	_floor(inner, "carpet")
 	var lying := c.chance(0.5)
 	var long := c.rng.randi_range(5, 8)
 	var item := Vector2i(long, 2) if lying else Vector2i(2, long)
@@ -587,19 +568,6 @@ func _parking(c: MapCanvas, inner: Rect2i) -> void:
 	_along_walls(c, inner, {WallKind.LOW_ROCK: 1.0, WallKind.LOG_PILE: 1.0}, 2)
 
 
-## Tanks around a pool of something that glows.
-func _tanks(c: MapCanvas, inner: Rect2i) -> void:
-	var middle := Rect2i(inner.get_center() - inner.size / 8, inner.size / 4)
-	if c.is_empty(middle):
-		c.fill(middle, WallKind.WATER)
-		_frame(Rect2(middle.grow(1)), YELLOW)
-	for k in 3:
-		_screen(c, inner.grow(-3))
-		_loop(c, inner.grow(-3), WallKind.SHED)
-	_rows(c, inner.grow(-4), Vector2i(3, 3), Vector2i(6, 6), WallKind.ROCK, 0.7)
-	_along_walls(c, inner, {WallKind.LOW_ROCK: 2.0, WallKind.LOG_PILE: 1.0, WallKind.FURNITURE: 1.0}, 8)
-
-
 ## Cells along the two long walls, their fronts bars (or glass) and an open door, a bed in
 ## each; between them a way with something to run around.
 func _cells(c: MapCanvas, inner: Rect2i) -> void:
@@ -632,7 +600,7 @@ func _cells(c: MapCanvas, inner: Rect2i) -> void:
 					var cell := from + along * side + to * step
 					if inner.has_point(cell):
 						c.set_kind(cell, WallKind.INTERIOR)
-			# Bars, then the door. (Of glass, in a laboratory, there are only a few: one sees through it.)
+			# Bars, then the door.
 			var front := WallKind.GLASS if kind == "prison" or _glass < 2 else WallKind.INTERIOR
 			_glass += 1
 			for step in WIDE - 1:

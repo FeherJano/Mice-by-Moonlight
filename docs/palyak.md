@@ -28,7 +28,7 @@ Ahol valaki átmegy egy áthatolható falon vagy bokron, az a járás irányába
 
 ## Élővilág és apróságok
 
-A stílusok hangulatát a `MapLife` adja: tábortűz, égő hordó, gyertyák, lámpások, pislákoló neoncső, szikrázó vezeték, huzatban csapkodó spaletta, gőz és füst, forgó jelzőfény, ventilátor árnyéka, színes égősorok, körhinta, színpadi fények, a börtönudvar pásztázó fénye, hóesés, pelyva, konfetti, pernye. Mind csak látvány és halk hang: nincs teste, nem megy át a hálózaton, a botok és a szabályok nem tudnak róla. A helyüket a pálya adja (`ON_THINGS`: melyik nagy tárgyon mi van, `ON_WALLS`: mi lóg a falakon), vagy a téma kéri (`MapGenerator.decor`). A lámpák, a tűz és a kandalló fényt vetnek a földre, amit a falak elvágnak: a tűz szabálytalanul pulzál, a lámpa lehet stabil, vibráló vagy zárlatos. Csak az kerülhet egy helyre, ami oda való: hideg fényű neoncső az épületpályákon van, elszakadt vezeték a raktárban, a garázsban és a roncstelepen. A farmon tyúkok, a barlangban denevérek is élnek (`Critter`); havas pályán nincs béka, tücsök, lepke.
+A stílusok hangulatát a `MapLife` adja: tábortűz, égő hordó, gyertyák, lámpások, pislákoló neoncső, szikrázó vezeték, huzatban csapkodó spaletta, gőz és füst, forgó jelzőfény, ventilátor árnyéka, színes égősorok, körhinta, színpadi fények, a börtönudvar pásztázó fénye, hóesés, pelyva, konfetti, pernye. Mind csak látvány és halk hang: nincs teste, nem megy át a hálózaton, a botok és a szabályok nem tudnak róla. A helyüket a pálya adja (`ON_THINGS`: melyik nagy tárgyon mi van, `ON_WALLS`: mi lóg a falakon), vagy a téma kéri (`MapGenerator.decor`). A lámpák, a tűz és a kandalló fényt vetnek a földre, amit a falak elvágnak: a tűz szabálytalanul pulzál, a lámpa lehet stabil, vibráló vagy zárlatos. Csak az kerülhet egy helyre, ami oda való: hideg fényű neoncső az épületpályákon van, elszakadt vezeték a raktárban, a garázsban és a roncstelepen. A farmon tyúkok, a barlangban denevérek is élnek (`Critter`); havas pályán nincs béka, tücsök, lepke. Ami a (nem látható) plafonról lóg, vagyis a mennyezeti lámpa (`CEILING_LAMPS`), a ventilátor, a generátorral felgyújtott lámpa burája, az halovány (`FAINT`), és a karakterek fölé rajzolódik (`Thing.is_overhead()`, `FogOfWar.OVERHEAD`), ugyanígy a falon lógó táblák, de azok nem haloványak. Ami nem látszik, az a köd alatt marad. Scenario: `overhead`.
 
 Minden pályán élnek apróságok (`Ambience`, `Critter`): csipegető madarak, békák és vízgyűrűk a tónál, tücskök és szentjánosbogarak a sövénynél, hulló levelek és néha egy bagoly a fáknál, molyok az oszlopoknál, legyek a kampóknál, hangyák, bogarak, pókok és csöpögés a házakban, papírlapok az úton, időnként széllökés, a tanyán kapirgáló tyúkok (el lehet őket terelni, de a tárgyakat és a falakat megkerülik). Csak díszítés: nincs testük, nem takarnak, a botok és a szabályok nem tudnak róluk, a hálózaton nem mennek át. A köd alatt vannak (a bagoly szeme csak akkor látszik, ha a fája is), és csak attól ijednek meg, akit az adott gép lát, így rejtőzőt nem árulnak el. A hangjuk halk és csak közelről hallatszik; a Settings / World sounds kapcsolóval halkítható vagy kikapcsolható.
 
@@ -83,11 +83,13 @@ Kicsi, füves, blokkokból álló emelkedő, 2 magas (mint egy álló karakter),
 
 ## Esés (`Rules.fall_time()`)
 
+Az emeletről a zuhanás `Rules.FALL_TIME` (0,6 másodperc) ideig tart, egyre gyorsulva. A karakter helye már ekkor a földszinten van, csak a rajza van fölötte (`PlayerCharacter._step_fall()`): kapálózik ("fall" póz), nagyobbnak látszik, és az árnyéka becsúszik alá; közben nem lehet megütni. Akinek a szemével nézzük, annál az elhagyott emelet képe megmarad (`LevelWindow._pass_by()`): a zuhanással együtt megnő, elhalad és elhalványul, a kamera pedig lassan a helyére úszik. Csak az látszik belőle, amit az emeleten is látott. Földet éréskor por száll fel, és megrázkódik a kép. Scenario: `plunge` (`--shot`-tal képsor), `falls`.
+
 Aki leesik vagy leugrik valahonnan, a földet érés után megtántorodik, és addig nem mozoghat. Az idő a DBD értékeit követi (ott a túlélőknél 1,25 méternél 0,5 másodperc, onnan egyenletesen nő 5 méterig, ahol 2 másodperc a legtöbb; a gyilkosnál nincs ilyen): egy falmagasság 1,25 méter, a domb 2, az emelet 4 magas. Nálunk az egér ennek a felét kapja: dombról lelépve 0,5, emeletről leesve 1 másodpercig áll, a macska 0,1 és 0,2 másodpercig.
 
 ## Pályák: presetek
 
-A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Hat preset van játékban (`MapLayouts.LAYOUTS`), mindegyik állandó hely: az utcák, házak, táborok, fák, vaultok és raklapok minden meccsen ugyanott vannak, így meg lehet tanulni őket. Csak a generátorok (a házakban és a stégen álló kivételével), a kampók, a ládák, a kapuk és a hatch helye változik (`MapTheme.place_by_match()`).
+A pálya 16x16 méteres tile-okból áll (a sebességarányunkkal 40x40 cella). Hét preset van játékban (`MapLayouts.LAYOUTS`), mindegyik állandó hely: az utcák, házak, táborok, fák, vaultok és raklapok minden meccsen ugyanott vannak, így meg lehet tanulni őket. Csak a generátorok (a házakban és a stégen álló kivételével), a kampók, a ládák, a kapuk és a hatch helye változik (`MapTheme.place_by_match()`).
 
 Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rögzíti, melyik az a hely. Másik helyet a `generate(1, 0, preset, {"plan": n})` hívással lehet nézegetni.
 
@@ -97,6 +99,7 @@ Egy presetet ugyanaz a téma épít, mint a stílusát, csak a "plan" kulcsa rö
 - **Black Paw Depot** (`WarehouseTheme`): kétszintes, gyanús raktár, udvar nélkül. Szintenként 4x4 blokk, a Gideon Meat Plant alaprajza szerint: a `MeatPlant` (`meat_plant.gd`) blokkonként leírja, mi hol áll, ezért a berendezése, az öt lépcsője és a négy lyuka mindig ugyanott van (a rakatok fajtája, a ládák, szekrények, apróságok helye változik). Középen mindkét szinten nagy nyitott csarnok; nyugaton és keleten egy-egy garázs teherautókkal, mögötte egy nagyobb kiugró szobában a kijárat, délkeleten az iroda is kiugrik. Lent vegyszerek, drog labor, polcok, hűtő, gépterem falakkal, hús, a sarokban a zuhanyzó, annak is a pálya közepe felé eső sarkában a pincelejárat (`MeatPlant.BASEMENT`); fent kazánok, elektronika, csomagoló, porta, műhely, irodák.
 - **Saint Tabby's Asylum** (`HospitalTheme`): elhagyott elmegyógyintézet, a Lery's Memorial (Treatment Theatre) alaprajza szerint: egy szint, körben széles folyosó, három oszlopnyi szoba. Középen a nyolcszögű csarnok egy nagy villanyszékkel, körülötte műtő, labor, röntgen, zuhanyzó, konyha (itt a pincelejárat), kezelő, kórtermek; alul középen a kárpitozott rész: a könyvtár, körülötte gyógyszertár, hullakamra, iroda, dolgozószoba. A két kijárat jobbra fent és balra lent van, mindkettő előtt váróterem.
 - **Mousington Grammar** (`SchoolTheme`): elhagyott iskola két szinten, középen nyitott udvarral óratoronnyal, sövényekkel, száraz szökőkúttal; az udvar fölött nincs emelet. Lent északnyugaton a fordulós lépcső, a tövéből indul tovább lefelé a pincelépcső, mellette a tanári és a raktár; északkeleten az aula, a beszakadt mennyezetén fel lehet sétálni a fenti könyvtárba; délnyugaton a mosdó, mellette kiugró lépcsőház; délkeleten a negyedik lépcső; nyugaton tanári és iroda, keleten két tanterem, délen porta és gyengélkedő. A két kijárat északon és délen, a bejárati csarnokok mögött van. Fent négy tanterem, kémialabor, könyvtár, zeneterem, öltöző; a déli bejárat fölött hiányzik a padló.
+- **Pawkins Laboratory** (`LaboratoryTheme`): titkos labor a föld alatt, az Underground Complex (Hawkins) alaprajza szerint: három oszlopnyi, levágott sarkú labor széles folyosókkal. Nyugaton vegyészet, gépterem, szerverek, keleten orvosi szoba, biológia, egérlabor, középen az irodák és a nagy víztartályos labor, itt a pincelejárat. Északon középen a megfigyelőszoba, két oldalán egy-egy fémlépcső a fenti kihallgatóhoz, kárpitozott cellához és irattárhoz. Délen a vezérlőn át a hasadék csarnoka: középen a keretbe fogott hasadék, a túlsó fal mentén galéria, saját lépcsővel. A két kijárat nyugaton és keleten kiugró kamrában van.
 
 A pincék padlója mindenhol piszkos kő (`cellar_floor`, rajta por, nedves folt, repedés: `GroundCover`), állat nem él bennük. A lépcsők anyaga a házé: rönkházban sötét fa, téglaházban fa, a csarnokokban és a tűzlépcsőkön fém, középületben és a szabadban kő (`WorldMap._prepare_stairs_materials()`).
 
@@ -192,7 +195,6 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 | Épület | Helyiségek | Nagy terem |
 |---|---|---|
 | Parking garage (mélygarázs) | parkolóhelyek, műhely, raktárszobák, irodák | parkoló |
-| Laboratory (labor) | laborasztalok, szerverterem, szkennerszoba, megfigyelőcellák, irodák | izzó tartályok egy medence körül |
 | Apartment house (társasház) | lakások (nappali, háló, konyha, fürdő), mosókonyha, társalgó | előcsarnok |
 | Prison (börtön) | cellasorok, ebédlő, zuhanyzó, raktár, őrszobák | cellák négy sorban, a középsők egymásnak háttal |
 
@@ -236,6 +238,17 @@ A pályaelemek szabadon, a cellarácstól függetlenül helyezhetők el, de lát
 - **Lyukak:** a könyvtárban a lépcső körül, a második bejárat fölött, és néhány teremben. Csak ott van lyuk, ahol lent egy termen belülre esik, és alatta a föld szabad. Az udvar felé néző fal fent több helyen hiányzik (`_breaches()`, `_court()`), és a két erkélyről is ki lehet lépni: aki kisétál, leesik az udvarra.
 - **Udvar (`SchoolRooms.COURT`):** 17x17 cellás darabokból, mindegyik szélén két szabad sorral.
 - 4 generátor van lent, 3 fent. Teszt: `school`.
+
+## Laboratórium
+
+(`LaboratoryTheme`; "Style: Laboratory", és a Pawkins Laboratory preset.) Két szint és pince, udvar nélkül: minden a föld alatt van.
+
+- **A terv:** a kórház rácsa (24 cellás szoba, 8 cellás folyosó), az iskola `Frame`-jével a pályára téve. A véletlen labor 3, 4 vagy 5 sor hosszú, a szobái újra vannak osztva (`_made_up()`), a kapui máshol vannak, és bármerre elforgatva vagy tükrözve állhat.
+- **Szobák (`LaboratoryRooms`, `laboratory_rooms.gd`):** rajzok, mint a kórházban. A laborok sarka le van vágva (`CUT`, `_cut_corner()`): a saroktól számított első hét cellán nem áll semmi. Minden folyosóra néző oldalon van átjáró.
+- **Emelet:** csak az északi blokk fölött és a hasadék csarnokának végében (galéria) van, két külön rész, saját lépcsőkkel. A korlátok négy résén (`_gaps()`) le lehet ugrani, alattuk szabad a föld (`_drops()`). A peremet sárga-fekete csíkos, letört szélű sáv jelzi (`drop_lip`), alatta a födém vastagsága és sötétedő mélység látszik (`drop_shaft`, `drop_side`; `_mark_edges()`).
+- **A kiégett fél (`_burnt_from()`):** a hasadék felőli felén sötét, kormos a padló és a fal, hidegebb a fény, és hamu száll (`MapGenerator.decor` "ash", `MapLife.WEATHER`). Csápok nincsenek.
+- **Kijáratok:** a nyugati és a keleti falban egy nyak és egy kamra, a végén a kapu.
+- 5 generátor van lent, 2 fent (egy a cellában vagy mellette, egy a galérián). Teszt: `laboratory`.
 
 ## Lépcsők a rajzokban
 

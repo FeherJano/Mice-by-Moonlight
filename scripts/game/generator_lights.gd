@@ -16,8 +16,10 @@ const STRENGTH := 0.4
 const FLICKER_TIME := 0.9
 
 var objects: MatchObjects
+var fog: FogOfWar
 
 var _lamps := {} # generator index -> Array of {"at": Vector2, "house": bool, "delay": float, "outline": PackedFloat32Array}
+var _shades := Node2D.new() ## The lamps themselves hang over the characters.
 var _age := {} # generator index -> seconds since it was finished
 
 
@@ -25,6 +27,11 @@ func _ready() -> void:
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = add
+	_shades.name = "Shades"
+	_shades.z_as_relative = false
+	_shades.z_index = fog.z_index + FogOfWar.OVERHEAD if fog else 0
+	_shades.draw.connect(_draw_shades)
+	add_child(_shades)
 
 
 func _process(delta: float) -> void:
@@ -44,6 +51,9 @@ func _process(delta: float) -> void:
 		if _age.has(i) and _age[i] < FLICKER_TIME * 2.0:
 			_age[i] += delta
 			queue_redraw() # once they burn steadily nothing is drawn again
+	if not _lamps.is_empty() or _shades.visible:
+		_shades.visible = not _lamps.is_empty()
+		_shades.queue_redraw()
 
 
 ## The lamps generator `generator` lights: {"at": pixels, "house", "delay": seconds}.
@@ -166,10 +176,20 @@ func _draw_light(lamp: Dictionary, bright: float) -> void:
 			var b := ring * RAYS + (k + 1) % RAYS
 			indices.append_array([a, a + RAYS, b + RAYS, a, b + RAYS, b])
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, points, colors)
-	if lamp["house"]: # the lamp itself, a small shade seen from above
-		draw_rect(Rect2(at - Vector2(3, 3), Vector2(6, 6)), Color(0.6, 0.45, 0.2) * bright)
-	if lamp["delay"] > 0.0 or lamp["house"]: # (not over the generator itself)
+	if lamp["delay"] > 0.0 and not lamp["house"]: # (not over the generator itself)
 		draw_rect(Rect2(at - Vector2(1.5, 1.5), Vector2(3, 3)), Color(1.0, 0.9, 0.65) * bright)
+
+
+## The lamps of a house in sight: small shades seen from above, as faint as all that hangs from a ceiling.
+func _draw_shades() -> void:
+	var view := (get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()).grow(8.0)
+	for i: int in _lamps:
+		for lamp: Dictionary in _lamps[i]:
+			var at: Vector2 = lamp["at"]
+			if lamp["house"] and view.has_point(at) and (fog == null or fog.sees(at)):
+				var bright := brightness(_age[i], lamp["delay"])
+				_shades.draw_rect(Rect2((at - Vector2(3, 3)).round(), Vector2(6, 6)), Color(Color(0.2, 0.16, 0.13).lerp(Color(0.6, 0.45, 0.2), bright), MapLife.FAINT))
+				_shades.draw_rect(Rect2((at - Vector2(1.5, 1.5)).round(), Vector2(3, 3)), Color(1.0, 0.9, 0.65, (MapLife.FAINT + 0.2) * bright))
 
 
 static func _is_room(world: WorldMap, cell: Vector2i) -> bool:
