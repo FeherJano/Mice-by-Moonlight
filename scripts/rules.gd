@@ -113,8 +113,10 @@ const HIT_PASS_TIME := 0.7 ## Seconds a mouse that was just hit runs through oth
 const MOMENTUM_TIME := 0.25
 const VAULT_RUN_MOMENTUM := 0.7 ## Momentum needed to count as running, times MOUSE_RUN_SPEED.
 const VAULT_FAST_ANGLE := 25.0 ## Degrees off the straight line through the opening.
-## Straight run-up for a fast vault: DBD's 2.5 m at 4 m/s, i.e. 0.625 s of running.
-const VAULT_RUN_UP := MOUSE_RUN_SPEED * 2.5 / 4.0
+## Straight run-up for a fast vault, in cells: about what it takes to get up to speed. (DBD's 2.5 m at
+## 4 m/s would be 6.25: too far here, where every step aside to line up begins a new run-up.)
+const VAULT_RUN_UP := 3.0
+const VAULT_LATE := 0.25 ## Seconds after running into the opening in which Space still makes it a fast one.
 const VAULT_MAX_ANGLE := 100.0 ## Beyond this the mouse runs away from the opening: no fast vault.
 ## A mouse's vault times are further apart than DBD's (x 0.7: 0.35, 0.63 and 1.05 s), so that one
 ## feels which it was: a fast one is a dash straight through, a

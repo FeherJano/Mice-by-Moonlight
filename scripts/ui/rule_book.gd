@@ -79,6 +79,7 @@ Do not stand still too long: after {crows} without doing anything crows fly up o
   - you are running at full speed;
   - you have been running in a straight line for at least {run_up} steps;
   - you run straight at the window, not askew.
+Press {vault} just before you reach it, or right as you run into it.
 The cat hears this one, too, but you keep your speed afterwards.
 
 If you climb through the same window {blocked} times in one chase, it is blocked for you for {block_time}.

@@ -41,7 +41,7 @@ func _moving() -> Array:
 				t.look(t.cat, _at(Vector2(34, 5))),
 			"at": _at(Vector2(34, 5)), "done": func() -> bool:
 				return t.for_time(t.me.posture == Rules.Posture.CROUCH and t.reached(_at(Vector2(34, 5)), 4.5) and not Sight.can_see(t.cat, t.me, t.world), 1.5)},
-		{"title": "Climbing through a window", "text": "Go to the window in the brick wall and press {vault}. There are three speeds:\n[b]Slow[/b], if you don't run: nobody hears it.\n[b]Medium[/b], if you hold {run}: the cat hears it.\n[b]Fast[/b], if you run [b]straight at the window[/b] from seven or eight steps away: loud as well, but the best in a chase.\nAny of them will do here.",
+		{"title": "Climbing through a window", "text": "Go to the window in the brick wall and press {vault}. There are three speeds:\n[b]Slow[/b], if you don't run: nobody hears it.\n[b]Medium[/b], if you hold {run}: the cat hears it.\n[b]Fast[/b], if you run [b]straight at the window[/b] from at least three steps away: loud as well, but the best in a chase.\nAny of them will do here.",
 			"at": _at(WINDOW), "start": _note_vault, "done": func() -> bool: return _vaulted("slow") or _vaulted("medium") or _vaulted("fast")},
 		{"title": "Dropping a pallet", "text": "A pallet leans in the gap of the next wall. Stand beside it and press {vault} to pull it down behind you.",
 			"at": _at(PALLET), "start": func() -> void: t.renew("pallet", _at(PALLET)),

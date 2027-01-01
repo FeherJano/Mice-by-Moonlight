@@ -225,6 +225,8 @@ var _momentum := Vector2.ZERO # cells per second, see Rules.MOMENTUM_TIME
 var _moved_from := Vector2.ZERO # where it was before this frame's movement
 var _run_up := 0.0 # cells run in one straight line, see _track_run_up()
 var _run_direction := Vector2.ZERO
+var _rush := Vector2.ZERO # the way of the last run-up long enough for a fast vault
+var _rush_until := -1.0 # _clock until it still counts, see Rules.VAULT_LATE
 var _fast_vault := false
 var _clock := 0.0 # seconds since spawn, for the timers below
 var _chase_left := 0.0
@@ -1967,6 +1969,9 @@ func _track_run_up(real_velocity: Vector2, delta: float) -> void:
 		_run_direction = direction
 		_run_up = 0.0
 	_run_up += speed * delta
+	if _run_up >= Rules.VAULT_RUN_UP and _momentum.length() >= Rules.VAULT_RUN_MOMENTUM * Rules.MOUSE_RUN_SPEED:
+		_rush = _run_direction
+		_rush_until = _clock + Rules.VAULT_LATE
 
 
 ## Picks the vault speed. The cat always vaults at the same, slowest speed.
@@ -1984,7 +1989,12 @@ func _vault_duration_for(across: Vector2) -> float:
 	var at_speed := speed >= Rules.VAULT_RUN_MOMENTUM * Rules.MOUSE_RUN_SPEED and angle <= Rules.VAULT_MAX_ANGLE
 	# (The key counts, not only the speed: coming in askew it is slowed down by the wall.)
 	if at_speed or _input.run and not _input.crouch:
-		if at_speed and straight and _run_up >= Rules.VAULT_RUN_UP:
+		# (Or it ran into the opening a moment ago and pressed Space a little late.)
+		var late := not at_speed and _clock <= _rush_until and angle <= Rules.VAULT_MAX_ANGLE \
+			and _degrees_between(_rush, across) <= Rules.VAULT_FAST_ANGLE
+		if late:
+			_momentum = across.normalized() * Rules.VAULT_RUN_MOMENTUM * Rules.MOUSE_RUN_SPEED
+		if late or at_speed and straight and _run_up >= Rules.VAULT_RUN_UP:
 			kind = "fast"
 			duration = Rules.VAULT_TIME_FAST
 			_fast_vault = true

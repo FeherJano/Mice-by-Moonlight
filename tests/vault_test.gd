@@ -10,7 +10,10 @@ const TIMEOUT := 4.0
 # extra seconds to wait between reaching the window and pressing Space, the vault it gets
 var _cases := [
 	["run straight, 8.8 cell run-up", Rules.Role.MOUSE, true, Vector2(20.5, 35.5), Vector2.DOWN, false, 0.0, "fast"],
-	["run straight, 4 cell run-up", Rules.Role.MOUSE, true, Vector2(20.5, 40.3), Vector2.DOWN, false, 0.0, "medium"],
+	["run straight, 4 cell run-up", Rules.Role.MOUSE, true, Vector2(20.5, 40.3), Vector2.DOWN, false, 0.0, "fast"],
+	["run straight, 2 cell run-up", Rules.Role.MOUSE, true, Vector2(20.5, 42.3), Vector2.DOWN, false, 0.0, "medium"],
+	["run straight, press 0.2 s late", Rules.Role.MOUSE, true, Vector2(20.5, 40.3), Vector2.DOWN, false, 0.2, "fast"],
+	["aslant, then 4 cells straight", Rules.Role.MOUSE, true, Vector2(17.5, 37.3), Vector2(1, 1).normalized(), false, 0.0, "fast"],
 	["walk straight at it", Rules.Role.MOUSE, false, Vector2(20.5, 38.5), Vector2.DOWN, false, 0.0, "slow"],
 	["run diagonally at it", Rules.Role.MOUSE, true, Vector2(15.5, 39.3), Vector2(1, 1).normalized(), false, 0.0, "medium"],
 	["run along the wall, turn at it", Rules.Role.MOUSE, true, Vector2(12.5, 44.55), Vector2.RIGHT, true, 0.0, "medium"],
@@ -65,6 +68,8 @@ func _run() -> void:
 				continue
 			if vaulted:
 				break
+			if test_case[0].begins_with("aslant") and cells.x >= window_center.x - 0.05:
+				input.direction = Vector2.DOWN
 			var near := absf(cells.x - window_center.x) <= 0.25 and window_center.y - cells.y <= 1.2
 			if near and near_at < 0.0:
 				near_at = time
