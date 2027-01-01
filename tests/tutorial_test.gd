@@ -1,7 +1,7 @@
 extends Node
 ## Both tutorials played through lesson by lesson, with the player's own input: every lesson
 ## must be done by what it says, and only then. `-- --only=mouse|cat` plays one of them, with
-## `--shot=PATH.png` (not headless) there is a picture of every lesson.
+## `--shot=PATH.png` (not headless) there is a picture of every lesson, `--lessons=6,31` only those.
 
 const LIMIT := 45.0 ## Seconds a lesson may take.
 
@@ -50,6 +50,14 @@ func _play(side: String) -> void:
 	_input = _me._input
 	_input.set_process(false) # (played from here)
 	Engine.time_scale = 1.0 if _argument("shot") != "" else 3.0
+	var some := _argument("lessons")
+	for number in some.split(",", false):
+		_tutorial.open(number.to_int() - 1)
+		await get_tree().physics_frame
+		await _lesson(side)
+	if some != "":
+		Engine.time_scale = 1.0
+		return
 	while _tutorial.state != Tutorial.State.FINISHED:
 		await _lesson(side)
 		if _failed > 3:
@@ -118,7 +126,7 @@ func _act(title: String, time: float) -> void:
 			_approach(target, press, Vector2(0, 16) if title == "Hooking" else Vector2.ZERO)
 		"Stunning the cat":
 			_tutorial.go(_me, TutorialMouse.new(_tutorial)._at(TutorialMouse.PALLET - Vector2(0, 1)))
-			if press and _tutorial.apart(_tutorial.cat.position, target) < 1.4:
+			if press and _tutorial.apart(_tutorial.cat.position, target) < 1.6:
 				_input.vault_presses += 1
 		"Listening":
 			if press and _tutorial.note.has("gone"):
@@ -130,15 +138,17 @@ func _act(title: String, time: float) -> void:
 				_input.interact = press
 		"Healing a friend", "Saving a friend":
 			_work(target)
-		"The medkit", "The map":
+		"The medkit", "The map", "The binoculars":
 			_input.use_item = true
 		"Putting an item down":
 			if press:
 				_input.drop_presses += 1
-		"The socks":
-			_input.use_item = true
-			_input.run = true
-			_input.direction = Vector2.LEFT if fmod(time, 4.0) < 2.0 else Vector2.RIGHT
+		"Off the edge":
+			if there or _tutorial.note.has("off"):
+				_tutorial.note["off"] = true
+				_input.direction = Vector2.DOWN
+			else:
+				_tutorial.go(_me, target)
 		"The toy mouse":
 			_input.use_item = press
 		"The flashlight":
@@ -165,10 +175,9 @@ func _act(title: String, time: float) -> void:
 				_flee(target)
 		"The exit gates":
 			_work(target)
-			if TutorialMouse.new(_tutorial)._gate()["open"]:
-				_input.interact = false
-				_tutorial.go(_me, target, true)
-		"What hooks do":
+		"The collapse":
+			_tutorial.go(_me, target, true)
+		"What hooks do", "Perks":
 			var event := InputEventKey.new()
 			event.physical_keycode = KEY_ENTER
 			event.pressed = true

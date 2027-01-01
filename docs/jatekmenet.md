@@ -132,12 +132,12 @@ egy lobbyban nincs két egyforma név: a második Player neve Player 1, a harmad
 | Toolbox: javítás sebessége; meddig tart | +40%; 16 mp | +50%; 18 mp | +60%; 21 mp | +75%; 24 mp |
 | Térkép: rádiusz; meddig tart | 100 cella; 3,5 mp | 125 cella; 4,5 mp | 160 cella; 5,5 mp | egész pálya; 7 mp |
 | Játékegér: meddig fut | 32 cella | 40 cella | 48 cella | 60 cella |
-| Puha zokni: töltet (futás mp-ben) | 8 | 10 | 13 | 16 |
+| Távcső: látótávolság; meddig tart | x1,35 (23 cella); 12 mp | x1,55 (26 cella); 15 mp | x1,75 (30 cella); 18 mp | x2 (34 cella); 22 mp |
 | Zseblámpa: meddig világít; hatótáv; vakítás ideje | 10 mp; 11 cella; 1,7 mp | 11,5 mp; 12 cella; 1,5 mp | 13 mp; 13 cella; 1,35 mp | 15 mp; 14 cella; 1,2 mp |
 
 - Medkit: helyben állva gyógyítja magát (pontosan annyi teljes gyógyításra elég, amennyi a táblázatban van: a skill checkek ezen nem változtatnak). Toolbox: javítás közben. Térkép: használat közben mutatja a nem kész generátorokat, a kapukat, a még ki nem nyitott ládákat, és ha már nyitva van, a hatch-et: a képernyőn auraként, azon kívül a képernyő szélén ikonos nyíllal (közelebb nagyobb).
 - Felhúzós játékegér (`ToyMice`): egyszer indítható. Arra indul, amerre az egér néz, egyenesen, futósebességgel, és ugyanolyan karmolásnyomokat hagy, mint egy futó egér. Ha akadályba ér vagy lejár, felborul és ott marad. Ha a macska megüti (menet közben vagy már fekve), darabokra esik, a darabjai a földön maradnak.
-- Puha zokni: futás közben használva egyáltalán nem marad karmolásnyom, és a lépések nem hallatszanak. A vaultot nem halkítja: a gyors és a közepes ugyanolyan hangos, mint nélküle.
+- Távcső: amíg az egér belenéz, körben messzebb lát (alapból 17 cella), és a kamera is kijjebb húzódik. Közben csak sétálni lehet, de javítás közben is használható. A falak ugyanúgy takarnak. A távcső akkor fogy, amikor használják, futás nélkül is.
 - Zseblámpa (`Flashlights`): katt-katt hanggal kapcsol be, közben csak sétálni lehet, és az egér a kurzor felé néz. A hatótáv a látható fénysugár hossza: amelyik macskához odaér a vége, azt már vakítja. Ha a fény olyan macskát ér, amelyik felé néz, a macska feje körül egy vándorló fénypont jelenik meg: a kurzort azon tartva telik a vakítás. A nyaláb egyre szűkül, a végén egy pillanatra vonallá, aztán felvillan. A macska képernyője közben egyre fehérebb (`DazzleOverlay`), a vakítás után 1,6 mp-ig teljesen fehér, és elejti a cipelt egeret. A pont mellett világítva a vakítás megáll, fény nélkül vagy elfordulva mp-enként 35%-ot csökken. Akárhányszor megismételhető.
 
 ### Hangok és jelzések

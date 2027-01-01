@@ -28,7 +28,7 @@ SHOWN = 6  # failed lines printed for a run
 
 # Scenario -> the character it is played with.
 SCENARIOS = {name: "cat" for name in "aim aimatch attack habits devswitch extras falls generator hud motions poses ambience sway chase daze indicators kick wits".split()}
-SCENARIOS.update({name: "mouse" for name in """auras eightways carry cheats heal news spectate cues devmenu dying edge editor free freemap hints hook hooked slip items locker perks toy socks flashlight itemrow
+SCENARIOS.update({name: "mouse" for name in """auras eightways carry cheats heal news spectate cues devmenu dying edge editor free freemap hints hook hooked slip items locker perks toy binoculars flashlight itemrow
     indoor overhead plunge rollers screens flights styles ledges lookdown objectives pallet reveal snap sounds stain stairs start""".split()})
 ONLY_ON = {"plunge": ["1", "3", "5", "6"], "overhead": ["1", "3", "4", "5", "6"], "indoor": INDOOR + ["4", "5", "6"], "rollers": ["3", "-20"], "screens": ["3"], "flights": ["-20"], "styles": STYLED, "free": ["test"], "freemap": ["0", "1", "test"], "hud": ["test"], "itemrow": ["test"], "poses": ["test"], "sway": ["test"], "chase": ["-10", "-11"], "wits": ["-10", "-11"], "start": ["-10", "-11"], "stain": ["0", "1", "-1"]}
 

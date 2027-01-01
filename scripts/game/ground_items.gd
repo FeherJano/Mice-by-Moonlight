@@ -7,7 +7,7 @@ extends Node2D
 const REACH := 26.0 ## Pixels from the middle of a mouse to an item it can take.
 const POP_TIME := 0.5
 const SPRITES := {Rules.Item.MEDKIT: "medkit", Rules.Item.TOOLBOX: "toolbox", Rules.Item.MAP: "map",
-	Rules.Item.TOY: "toy_mouse", Rules.Item.SOCKS: "socks", Rules.Item.FLASHLIGHT: "flashlight"}
+	Rules.Item.TOY: "toy_mouse", Rules.Item.BINOCULARS: "binoculars", Rules.Item.FLASHLIGHT: "flashlight"}
 
 var characters: Node
 var world: WorldMap

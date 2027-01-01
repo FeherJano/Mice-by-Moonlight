@@ -521,12 +521,12 @@ func apply_view() -> void:
 		_overview_camera.enabled = false
 
 
-## Zooms the camera of `character` so that all it may see fits on the screen, whatever the window's
+## Zooms the camera of `character` so that all it may see (through binoculars, too) fits on the screen, whatever the window's
 ## shape, not nearer than 2; times the player's own zoom (Settings.view_zoom), but in a dev test with
 ## a zoom of its own. Names stay readable.
 func _fit_view(character: PlayerCharacter) -> void:
 	var view := get_viewport().get_visible_rect().size
-	var zoom := minf(minf(view.x, view.y) / (2.0 * Rules.view_range(character.role) * Rules.CELL_SIZE), 2.0) * Settings.view_zoom
+	var zoom := minf(minf(view.x, view.y) / (2.0 * maxf(Rules.view_range(character.role), character.view_range()) * Rules.CELL_SIZE), 2.0) * Settings.view_zoom
 	if Network.test_mode and DevSettings.zoom > 0.0:
 		zoom = DevSettings.zoom
 	(character.get_node("Camera2D") as Camera2D).zoom = Vector2.ONE * zoom

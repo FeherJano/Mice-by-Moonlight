@@ -9,7 +9,7 @@ extends MenuPanel
 const WIDTH := 330.0
 const SPEEDS := [0.25, 0.5, 1.0, 2.0, 4.0]
 const HEALTHS := [Rules.Health.HEALTHY, Rules.Health.INJURED, Rules.Health.DYING]
-const ITEMS := [Rules.Item.NONE, Rules.Item.MEDKIT, Rules.Item.TOOLBOX, Rules.Item.MAP, Rules.Item.TOY, Rules.Item.SOCKS, Rules.Item.FLASHLIGHT]
+const ITEMS := [Rules.Item.NONE, Rules.Item.MEDKIT, Rules.Item.TOOLBOX, Rules.Item.MAP, Rules.Item.TOY, Rules.Item.BINOCULARS, Rules.Item.FLASHLIGHT]
 
 ## The game scene (game.gd).
 var game: Node

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wtqeljeyvvoc"
-path="res://.godot/imported/socks.png-411257806ad756bb36ef00a4d166c2f1.ctex"
+uid="uid://bm58gwbxkmcoy"
+path="res://.godot/imported/binoculars.png-adbb4da67267a84aef30d4f4f5fbd652.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/objects/socks.png"
-dest_files=["res://.godot/imported/socks.png-411257806ad756bb36ef00a4d166c2f1.ctex"]
+source_file="res://assets/sprites/objects/binoculars.png"
+dest_files=["res://.godot/imported/binoculars.png-adbb4da67267a84aef30d4f4f5fbd652.ctex"]
 
 [params]
 

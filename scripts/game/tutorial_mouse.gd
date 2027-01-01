@@ -8,6 +8,7 @@ const LOCKER := Vector2(54.5, 29)
 const GENERATOR := Vector2(65.5, 38.5)
 const CHEST := Vector2(63, 29)
 const HOOK := Vector2(9, 55)
+const EDGE := Vector2(32.5, 44) ## Upstairs in the house (TutorialTheme.EDGE).
 const HATCH := Vector2(66, 68)
 
 var t: Tutorial
@@ -41,7 +42,7 @@ func _moving() -> Array:
 				t.look(t.cat, _at(Vector2(34, 5))),
 			"at": _at(Vector2(34, 5)), "done": func() -> bool:
 				return t.for_time(t.me.posture == Rules.Posture.CROUCH and t.reached(_at(Vector2(34, 5)), 4.5) and not Sight.can_see(t.cat, t.me, t.world), 1.5)},
-		{"title": "Climbing through a window", "text": "Go to the window in the brick wall and press {vault}. There are three speeds:\n[b]Slow[/b], if you don't run: nobody hears it.\n[b]Medium[/b], if you hold {run}: the cat hears it.\n[b]Fast[/b], if you run [b]straight at the window[/b] from at least three steps away: loud as well, but the best in a chase.\nAny of them will do here.",
+		{"title": "Climbing through a window", "text": "Go to the window in the brick wall and press {vault}. There are three speeds:\n[b]Slow[/b], if you don't run: nobody hears it.\n[b]Medium[/b], if you hold {run}: the cat hears it.\n[b]Fast[/b], if you run [b]straight at the window[/b] from at least three steps away: loud as well, but the best in a chase. Press just before you reach it, or right as you run into it.\nAny of them will do here.",
 			"at": _at(WINDOW), "start": _note_vault, "done": func() -> bool: return _vaulted("slow") or _vaulted("medium") or _vaulted("fast")},
 		{"title": "Dropping a pallet", "text": "A pallet leans in the gap of the next wall. Stand beside it and press {vault} to pull it down behind you.",
 			"at": _at(PALLET), "start": func() -> void: t.renew("pallet", _at(PALLET)),
@@ -149,12 +150,9 @@ func _items() -> Array:
 		{"title": "The map", "text": "Hold {use_item} to look at the map: generators, chests, hooks and exits far around show. It is used up in a few seconds, so only take short looks.",
 			"start": func() -> void: t.give(t.me, Rules.Item.MAP, Rules.Quality.EPIC),
 			"done": func() -> bool: return t.for_time(t.me.using_item, 1.5)},
-		{"title": "The socks", "text": "Hold {use_item} while you run with {run}: on socks you leave [b]no tracks at all[/b]. They wear out fast, and vaults are as loud as ever.",
-			"start": func() -> void: t.give(t.me, Rules.Item.SOCKS, Rules.Quality.RARE),
-			"done": func() -> bool:
-				if t.me.item_charge < 0.1:
-					t.me.item_charge = 1.0
-				return t.for_time(t.me.running and t.me.on_socks(), 2.0)},
+		{"title": "The binoculars", "text": "Hold {use_item} to look through them: you see [b]farther all around[/b], the better they are, the farther. You can only walk meanwhile. Good to look up from a generator when your heart begins to beat.",
+			"start": func() -> void: t.give(t.me, Rules.Item.BINOCULARS, Rules.Quality.EPIC),
+			"done": func() -> bool: return t.for_time(t.me.is_looking_far(), 1.5)},
 		{"title": "The toy mouse", "text": "Press {use_item} to wind it up and let it go. It runs on the way you look and leaves tracks like yours: the cat may follow it instead of you.",
 			"start": func() -> void: t.give(t.me, Rules.Item.TOY, Rules.Quality.EPIC),
 			"done": func() -> bool: return t.me.item == Rules.Item.NONE},
@@ -171,6 +169,7 @@ func _items() -> Array:
 					t.stand(t.cat)
 				t.look(t.cat, t.me.position),
 			"done": func() -> bool: return t.cat.blind},
+		{"title": "Perks", "text": "In a match you can also choose a [b]perk[/b], in the lobby. Like items, perks help you and change how you play, but they are [b]passive[/b]: you need not hold or press anything, they work by themselves. What each does you can read there.\nPress [color=#8a2d12][b]Enter[/b][/color] to go on."},
 	]
 
 
@@ -214,7 +213,7 @@ func _together() -> Array:
 					if not t.note.has("to") or t.go(t.cat, t.note["to"], false, 0.6):
 						t.note["to"] = t.floor_near(t.cat.position + Vector2.from_angle(randf() * TAU) * 9.0 * Rules.CELL_SIZE),
 			"done": func() -> bool: return t.me.carried_by == null},
-		{"title": "On the hook", "text": "This time it got you there. The first time you may try to pull yourself off: hold {interact}. In a match it works only %d times in a hundred, and every try costs time, so rather wait for your friends. Here it works." % Rules.percent(Rules.SELF_UNHOOK_CHANCE),
+		{"title": "On the hook", "text": "This time it got you there. In a match you [b]wait for your friends[/b]. Pulling yourself off is the last resort, if nobody can come: it works only %d times in a hundred, and every try takes %d seconds off the time you have left.\nHere it works: hold {interact}." % [Rules.percent(Rules.SELF_UNHOOK_CHANCE), roundi(Rules.SELF_UNHOOK_COST)],
 			"start": func() -> void:
 				t.hang(t.me, _at(HOOK))
 				t.me._fit_camera()
@@ -276,6 +275,12 @@ func _floors() -> Array:
 					t.me.position = _upstairs()
 					t.me._fit_camera(),
 			"at": func() -> Vector2: return _upper(Vector2(42, 42)), "done": func() -> bool: return Tutorial.level_of(t.me.position)["level"] == 0},
+		{"title": "Off the edge", "text": "On some maps a floor just ends, or has a hole. [b]Yellow and black stripes[/b] show where you can drop: walk over them, no key needed. You fall, nobody can hit you on the way, and you need a moment to get up.",
+			"start": func() -> void:
+				if Tutorial.level_of(t.me.position)["level"] != 1:
+					t.me.position = _upstairs()
+					t.me._fit_camera(),
+			"at": func() -> Vector2: return _upper(EDGE), "done": func() -> bool: return Tutorial.level_of(t.me.position)["level"] == 0 and t.me.is_free_to_act()},
 		{"title": "The basement", "text": "Below the shack is the basement with a hook of four sides. It has only one way out: who is hooked there is hard to save. But there is a chest, too.\nHave a look.",
 			"at": func() -> Vector2: return _basement(), "done": func() -> bool: return Tutorial.level_of(t.me.position)["level"] == -1},
 		{"title": "The chase", "text": "Now all of it together. A clumsy cat hunts you: [b]stay on your feet for 25 seconds[/b]. Run round the walls, use the window and the pallet, get out of its sight. Close windows are blocked if you use one too often in a chase.",
@@ -327,15 +332,25 @@ func _endgame() -> Array:
 		{"title": "The hatch", "text": "If you are the last mouse left, a hatch opens somewhere, and you hear the wind in it. Stand beside it and press {vault}: you are out. The cat can close it, so be quick.",
 			"at": _at(HATCH), "start": func() -> void: t.objects.set_hatch(MatchObjects.HatchState.OPEN),
 			"done": func() -> bool: return t.me.health == Rules.Health.ESCAPED},
-		{"title": "The exit gates", "text": "Once enough generators run, the gates have power. Hold {interact} at the [b]switch[/b] beside a gate until it opens, then run out. From the first open gate on the time is short: who is still here at its end dies.",
+		{"title": "The exit gates", "text": "Once enough generators run, the gates have power. Hold {interact} at the [b]switch[/b] beside a gate until it opens.",
 			"at": func() -> Vector2:
 				var gate: Dictionary = _gate()
-				return NavGrid.center_of(gate["cells"][2]) if gate["open"] else NavGrid.center_of(gate["switch"]),
+				return NavGrid.center_of(gate["switch"]),
 			"start": func() -> void:
 				t.objects.set_hatch(MatchObjects.HatchState.HIDDEN)
 				for i in t.objects.gates.size():
 					t.rules.reset_thing("gate", i)
+				t.objects.set_collapse(-1.0)
 				t.objects.power_gates(),
+			"done": func() -> bool: return _gate()["open"]},
+		{"title": "The collapse", "text": "That [b]bell[/b] is heard by everyone, wherever they are: a gate is open, and the [b]collapse[/b] begins. The bar at the top runs out, and the clock in the music ticks faster and faster. Who is still here at the end dies.\nRun out through the gate!",
+			"at": func() -> Vector2: return NavGrid.center_of(_gate()["cells"][2]),
+			"start": func() -> void:
+				if not _gate()["open"]:
+					t.rules.fill_thing("gate", t.objects.gates.find(_gate()))
+				if t.objects.collapse_left < Rules.COLLAPSE_TIME / 2.0: # (or it goes on from the last lesson)
+					t.objects.set_collapse(-1.0)
+					t.objects.set_collapse(Rules.COLLAPSE_TIME),
 			"done": func() -> bool: return t.me.health == Rules.Health.ESCAPED},
 	]
 

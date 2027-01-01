@@ -169,8 +169,6 @@ func _footsteps(_delta: float) -> void:
 		var walked: float = _step_timers.get(id, 0.0) + moved
 		if walked >= STEP_DISTANCE:
 			walked -= STEP_DISTANCE
-			if character.on_socks():
-				continue
 			play_at("footstep_" + ground_at(character.position), character.position, -4.0 if character.running else -10.0)
 		_step_timers[id] = walked
 

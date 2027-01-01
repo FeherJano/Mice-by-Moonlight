@@ -1,4 +1,4 @@
-"""The later items (toy mouse, soft socks, flashlight) and the toy mouse on the ground, drawn
+"""The later items (toy mouse, binoculars, flashlight) and the toy mouse on the ground, drawn
 like the rest (make_sprites.py). Run from the Game folder:
 
     python tools/item_sprites.py
@@ -22,13 +22,14 @@ def toy_mouse(c):
     c.box(-0.7, -2.5, 0.7, 0.8, "metal", 6.4)
 
 
-def socks(c):
-    """One of them, lying on its side: striped wool, with a thick cuff."""
-    c.capsule([(-2, -4), (-2, 2.6), (3, 4)], 2.8, "wool", 3.4)
-    for y in (-2.6, 0.4):
-        c.box(-4.8, y, 0.8, y + 1.2, "straw", 4.0)              # stripes
-    c.box(-5.4, -7.2, 1.4, -4.4, "straw", 4.6)                 # the cuff
-    c.ellipse(4.6, 4.2, 1.9, 2.4, "straw", 4.0)                # the toe
+def binoculars(c):
+    """Two tubes side by side, the eyepieces up, the big lenses down."""
+    for x in (-3.3, 3.3):
+        c.box(x - 1.5, -6.6, x + 1.5, -3.8, "metal_dark", 3.6)   # the eyepiece
+        c.box(x - 2.1, -4.0, x + 2.1, 0.6, "tyre", 4.0)
+        c.box(x - 2.9, 0.4, x + 2.9, 4.6, "metal_dark", 4.4)     # the wide end
+        c.ellipse(x, 5.0, 2.7, 1.9, "light", 4.8)
+    c.box(-1.4, -3.0, 1.4, 0.4, "metal", 4.6)                  # the hinge with its wheel
 
 
 def flashlight(c):
@@ -70,7 +71,7 @@ def on_the_ground(frame):
 
 
 def main():
-    for name, draw in (("toy_mouse", toy_mouse), ("socks", socks), ("flashlight", flashlight)):
+    for name, draw in (("toy_mouse", toy_mouse), ("binoculars", binoculars), ("flashlight", flashlight)):
         ms.object_sheet(draw, (16, 16)).save(os.path.join(ms.OUT, "objects", name + ".png"))
     side = 20
     sheet = Image.new("RGBA", (side * 4, side * 8))

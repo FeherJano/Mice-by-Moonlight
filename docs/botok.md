@@ -12,7 +12,7 @@ Ha a macska fenyegeti őket (látják és közel van, vagy üldözik őket), men
 - **Kindred**: ha a kampó közelében nem látszik a macska, szabad az út, bátrabban mennek menteni.
 - **Sprint burst**: tartogatja. A macska elől sétálva hátrál, és csak az utolsó pillanatban lövell ki, amikor egy most induló kitörés még épp nem érné el (a távolság a szabályok sebességeiből és a bot reakcióidejéből jön ki). Macska nélkül akkor fut el vele, ha hosszú az út, vagy ahová megy, ott elég sokáig áll, hogy újra feltöltődjön. Menteni és kijutni mindig fut. Az easy bot nem tartogatja.
 - **Sharp claws, Bulldozer**: tovább üldöz, a Bulldozer nem vár a raklapoknál. **Heavy paws**: messzebbről is odamegy rúgni. **Insidious**: a kampó vagy egy elkezdett generátor közelében, lehetőleg sarok mögött, mozdulatlanul lesben áll.
-- **Tárgyak**: a medkit a sebesültnek ér többet, a toolbox addig, amíg van mit javítani; a zoknit és a játékegeret menekülés közben használják, amikor a macska nem látja őket.
+- **Tárgyak**: a medkit a sebesültnek ér többet, a toolbox addig, amíg van mit javítani; a játékegeret menekülés közben használják, amikor a macska nem látja őket; a távcsövet javítás közben, ha szívverést hallanak, de a macskát nem látják.
 
 **Új perk vagy tárgy**: egy sor a `PERKS` vagy az `ITEMS` táblában, és egy osztály azzal, amit másképp csinálnak tőle a botok (ha semmit, akkor a sima `Habit`). A `habits` scenario hibát jelez, ha egy perknek vagy tárgynak nincs sora. A számokat a botok a `Rules`-ból és a szabályokból számolják (például `MatchRules.crew_speed()`: mennyit tesz hozzá még egy egér egy generátornál), ezért egy megváltozott számhoz maguktól alkalmazkodnak.
 

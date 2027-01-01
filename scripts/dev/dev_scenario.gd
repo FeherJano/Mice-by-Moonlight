@@ -94,8 +94,8 @@ func _play_scenario() -> void:
 			await _items()
 		"toy":
 			await _toy()
-		"socks":
-			await _socks()
+		"binoculars":
+			await _binoculars()
 		"flashlight":
 			await _flashlight()
 		"edge":
@@ -4144,76 +4144,63 @@ func _swing() -> void:
 	await _seconds(0.35)
 
 
-## Soft socks: no tracks and no steps while running on them, but vaults as loud as ever.
-func _socks() -> void:
-	var tracks: ScratchMarks = _game.get_node("ScratchMarks")
-	var board: SoundBoard = _game.get_node("SoundBoard")
+## Binoculars: the better, the farther one sees, with the camera; one can only walk meanwhile. With --shot=PATH a picture.
+func _binoculars() -> void:
 	var input: PlayerInput = _mouse.get_node("Input")
+	var plain := Rules.MOUSE_VIEW_RADIUS
+	_check("with nothing in the hand as far as ever", _mouse.view_range() == plain)
+	_give(Rules.Item.BINOCULARS, 0)
 	_cat.position = Vector2.ONE * Rules.CELL_SIZE * 2.0
-	var start := _open_strip(-2, 14)
-	var left := {}
-	var lifetimes := {}
-	for quality: int in [-1, 0, 3]: # (-1: without)
-		_give(Rules.Item.SOCKS if quality >= 0 else Rules.Item.NONE, maxi(quality, 0))
-		_mouse.position = start
-		tracks.clear()
-		input.run = true
+	_mouse.position = _open_square(3)
+	_game.control(_mouse.peer_id)
+	_game.set_zoom(0.0)
+	await _frames(3)
+	var near := get_viewport().get_camera_2d().zoom.x
+	for quality in 4:
+		_give(Rules.Item.BINOCULARS, quality)
 		input.use_item = true
-		input.direction = Vector2.RIGHT
-		await _frames(30)
-		tracks.clear()
-		await _frames(35)
-		input.direction = Vector2.ZERO
-		left[quality] = _mouse.item_charge
-		lifetimes[quality] = tracks.marks().filter(func(mark: Array) -> bool: return mark[0] == ScratchMarks.Kind.SCRATCH).map(func(mark: Array) -> float: return mark[4])
-		await _frames(5)
-	_check("without socks the marks last %.1f s" % Rules.SCRATCH_TIME, not lifetimes[-1].is_empty() and lifetimes[-1].min() == Rules.SCRATCH_TIME)
-	_check("on socks there are none, common or epic", lifetimes[0].is_empty() and lifetimes[3].is_empty())
-	_check("they wear off while running (%.3f)" % left[0], left[0] < 0.95 and left[0] > 0.7)
-	input.direction = Vector2.ZERO
+		await _seconds(Rules.BINOCULARS_RAISE + 0.3)
+		await get_tree().process_frame
+		var whole: float = plain * Rules.BINOCULARS_SIGHT[quality]
+		_check("%s: %.1f cells" % [Rules.item_label(Rules.Item.BINOCULARS, quality), _mouse.view_range()], is_equal_approx(_mouse.view_range(), whole))
+		var seen := get_viewport().get_visible_rect().size / get_viewport().get_camera_2d().zoom.x / Rules.CELL_SIZE
+		_check("all of it on the screen (%s)" % seen, minf(seen.x, seen.y) * Settings.view_zoom >= whole * 2.0 - 0.1)
+		_check("they wear off (%.3f)" % _mouse.item_charge, _mouse.item_charge < 1.0 and _mouse.item_charge > 0.9)
+	await _shot_if_asked()
+	input.run = true
+	_check("one only walks with them", _mouse.current_speed() == Rules.MOUSE_WALK_SPEED)
+	input.use_item = false
+	_check("and runs without", _mouse.current_speed() == Rules.MOUSE_RUN_SPEED)
+	input.run = false
+	await _seconds(Rules.BINOCULARS_RAISE * 2.0 + 0.3)
+	await get_tree().process_frame
+	_check("put down: as before", _mouse.view_range() == plain and is_equal_approx(get_viewport().get_camera_2d().zoom.x, near))
+	var left := _mouse.item_charge
 	await _seconds(0.3)
-	var rested := _mouse.item_charge
-	await _seconds(0.5)
-	_check("but not standing still", _mouse.item_charge == rested)
-	# Vaults.
-	var noises: Array = []
-	_mouse.loud_noise.connect(func(at: Vector2) -> void: noises.append(at))
-	var window := _straight_window()
-	if window.is_empty():
-		return
-	for quality: int in [-1, 3]:
-		_give(Rules.Item.SOCKS if quality >= 0 else Rules.Item.NONE, maxi(quality, 0))
-		_mouse.position = window["from"]
-		input.direction = Vector2.ZERO
-		await _seconds(0.4)
-		noises.clear()
-		board._last_event = ""
-		input.direction = window["way"]
-		await _frames(2)
-		input.vault_presses += 1
-		await _seconds(0.3)
-		input.direction = Vector2.ZERO
-		await _seconds(0.6)
-		_check("a vault at a run is loud, %s (%s)" % ["on epic socks too" if quality >= 0 else "barefoot", _mouse._last_vault],
-			noises.size() == 1 and board._last_event != "")
+	_check("and nothing is used up", _mouse.item_charge == left)
+	# The cat, farther away than one sees without them.
+	var spot := _open_strip(0, 20, 1)
+	if spot != _mouse.position:
+		_mouse.position = spot
+		_cat.position = spot + Vector2(20.0 * Rules.CELL_SIZE, 0)
+		await _frames(3)
+		_check("the cat 20 cells away: not seen", not Sight.can_see(_mouse, _cat, _game._world_map))
+		input.use_item = true
+		await _seconds(Rules.BINOCULARS_RAISE + 0.3)
+		_check("through them it is", Sight.can_see(_mouse, _cat, _game._world_map))
+		_mouse.item_charge = 0.01
+		await _seconds(1.0)
+		_check("used up: they stay, empty", _mouse.item == Rules.Item.BINOCULARS and _mouse.item_charge == 0.0 and not _mouse.using_item and _mouse.view_range() == plain)
+	input.use_item = false
 
 
-## A window of one cell's depth and where to start in front of it: {from, way}.
-func _straight_window() -> Dictionary:
-	var world: WorldMap = _game._world_map
-	for y in range(3, MapGenerator.ground_size.y - 3):
-		for x in range(3, MapGenerator.ground_size.x - 3):
-			var cell := Vector2i(x, y)
-			var axis := world.vault_axis(cell)
-			if axis == Vector2i.ZERO or world.is_diagonal(cell) or world.kind_at(cell) == WallKind.PALLET_DOWN:
-				continue
-			var free := true
-			for k in [-2, -1, 1, 2]:
-				free = free and world.has_room(NavGrid.center_of(cell + axis * k))
-			if free:
-				return {"from": NavGrid.center_of(cell - axis) - Vector2(axis) * 4.0, "way": Vector2(axis).normalized()}
-	print("no window here")
-	return {}
+func _shot_if_asked() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shot="):
+			_game.set_fog(true)
+			await _seconds(0.3)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(arg.trim_prefix("--shot="))
 
 
 ## The flashlight: held on the point round a cat's head it blinds it, again and again.
@@ -4427,8 +4414,8 @@ func _cheats() -> void:
 	cheats.ask("health", 0, Rules.Health.DYING)
 	_check("dying at will", _mouse.health == Rules.Health.DYING)
 	cheats.ask("health", 0, Rules.Health.HEALTHY)
-	cheats.ask("give", 0, Rules.Item.SOCKS, Rules.Quality.EPIC)
-	_check("healthy again, on epic socks", _mouse.health == Rules.Health.HEALTHY and _mouse.item == Rules.Item.SOCKS and _mouse.item_quality == Rules.Quality.EPIC)
+	cheats.ask("give", 0, Rules.Item.BINOCULARS, Rules.Quality.EPIC)
+	_check("healthy again, with epic binoculars", _mouse.health == Rules.Health.HEALTHY and _mouse.item == Rules.Item.BINOCULARS and _mouse.item_quality == Rules.Quality.EPIC)
 	var lying: Dictionary = _game._ground_items.items
 	var many := lying.size()
 	cheats.ask("put", 0, Rules.Item.MAP, 1)

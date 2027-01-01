@@ -61,7 +61,7 @@ func _may_show(cat: PlayerCharacter) -> bool:
 	if me == null or fog == null or fog.view_outline().is_empty():
 		return true
 	return me.global_position.distance_to(cat.global_position) \
-		< (Rules.view_range(me.role) + Rules.RED_STAIN_LENGTH) * Rules.CELL_SIZE
+		< (me.view_range() + Rules.RED_STAIN_LENGTH) * Rules.CELL_SIZE
 
 
 func _draw_stain(cat: PlayerCharacter, bright: float) -> void:
@@ -137,7 +137,7 @@ static func visible_to(mouse: PlayerCharacter, cat: PlayerCharacter, map: WorldM
 	var at := cat.global_position
 	var from := mouse.global_position
 	var reach := Rules.RED_STAIN_LENGTH * Rules.CELL_SIZE
-	var sight := Rules.view_range(mouse.role) * Rules.CELL_SIZE
+	var sight := mouse.view_range() * Rules.CELL_SIZE
 	if from.distance_to(at) > sight + reach:
 		return false
 	var space := mouse.get_world_2d().direct_space_state

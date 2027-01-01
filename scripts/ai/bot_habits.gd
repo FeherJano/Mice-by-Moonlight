@@ -199,14 +199,14 @@ class Toolbox extends Habit:
 			brain.input.use_item = true
 
 
-## Socks once the cat has lost sight of it: its tracks are all that is left to follow.
-class Socks extends Habit:
+## Binoculars at a generator, when a heart beats and the cat is not to be seen.
+class Binoculars extends Habit:
 	func worth(_brain: MouseBrain) -> float:
-		return 0.4
+		return 0.35
 
 	func finish(brain: MouseBrain) -> void:
-		if brain.is_fleeing():
-			brain.input.use_item = not brain._cat_seen_within(0.3)
+		if brain._goal.get("kind", "") == "repair" and brain.input.interact and brain.me.terror > 0.05 and not brain.is_fleeing():
+			brain.input.use_item = not brain._cat_seen_within(1.0)
 
 
 ## A toy mouse is sent off while the cat can't see which of the two is which.
@@ -233,7 +233,7 @@ static var PERKS := {
 static var ITEMS := {
 	Rules.Item.NONE: Habit, Rules.Item.MEDKIT: Medkit, Rules.Item.TOOLBOX: Toolbox,
 	Rules.Item.MAP: Habit, # (a bot knows where things are)
-	Rules.Item.TOY: Toy, Rules.Item.SOCKS: Socks, Rules.Item.FLASHLIGHT: Light,
+	Rules.Item.TOY: Toy, Rules.Item.BINOCULARS: Binoculars, Rules.Item.FLASHLIGHT: Light,
 }
 static var _shared := {} # item or perk habit without a memory of its own
 

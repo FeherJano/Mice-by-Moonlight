@@ -9,6 +9,8 @@ extends TestTheme
 ##
 ## Made in the Godot editor as a map scene, maps/tutorial/ground.tscn: open it there to change it.
 
+## Where the upper floor of the house ends open, as seen on the ground: a gap in its south wall, to drop from.
+const EDGE := Rect2i(31, 45, 4, 1)
 const TUTORIAL_GROUND := "res://maps/tutorial/ground.tscn"
 
 
@@ -16,3 +18,11 @@ func build(canvas: MapCanvas, preset: Dictionary) -> void:
 	layout = preset
 	canvas.stamp_scene(_scene(canvas, TUTORIAL_GROUND), Vector2i.ZERO)
 	_stamp_buildings(canvas, Vector2i(5, 33), Vector2i(21, 32))
+
+
+func build_level(canvas: MapCanvas, request: Dictionary, area: Rect2i, offset: Vector2i) -> void:
+	super(canvas, request, area, offset)
+	if request["kind"] == "upper":
+		var gap := Rect2i(EDGE.position + offset, EDGE.size)
+		canvas.fill(gap, WallKind.EMPTY)
+		MapGenerator.add_thing(canvas, "drop_lip", Rect2(gap).get_center() * Rules.CELL_SIZE)

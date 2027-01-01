@@ -108,6 +108,7 @@ func _refresh() -> void:
 
 
 func _process(delta: float) -> void:
+	_panel.position.y = 66.0 if tutorial.objects.collapse_left >= 0.0 else 16.0 # (not over the bar of the collapse)
 	_time += delta
 	if _panel.size.y > _panel.get_combined_minimum_size().y: # (how high the text is, is known a frame late)
 		_panel.reset_size()

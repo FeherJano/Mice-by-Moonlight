@@ -76,7 +76,7 @@ func _make_marks(delta: float) -> void:
 		var bleeding := (mouse.health == Rules.Health.INJURED or down) and mouse.posture != Rules.Posture.HIDING
 		var pause := Rules.BLOOD_INTERVAL_DOWN if down else \
 			Rules.BLOOD_INTERVAL if mouse.velocity.length() > 0.5 * Rules.CELL_SIZE else Rules.BLOOD_INTERVAL_STILL
-		_tick(Kind.SCRATCH, mouse, mouse.running and not mouse.on_socks(), Rules.SCRATCH_INTERVAL, delta)
+		_tick(Kind.SCRATCH, mouse, mouse.running, Rules.SCRATCH_INTERVAL, delta)
 		_tick(Kind.BLOOD, mouse, bleeding and not down, pause, delta)
 		_tick(Kind.POOL, mouse, bleeding and down, pause, delta)
 		_tick(Kind.HOOK, mouse, mouse.health == Rules.Health.HOOKED, Rules.BLOOD_INTERVAL_DOWN, delta)

@@ -134,7 +134,7 @@ The colour tells the quality: brown, green, blue, and red, the best. The better 
 [b]Toolbox:[/b] repair faster. Hold {use_item} while you repair.
 [b]Map:[/b] shows generators, chests and exits far around, for a few seconds in all.
 [b]Toy mouse:[/b] runs off the way you look and leaves tracks like yours, to lead the cat astray.
-[b]Soft socks:[/b] while you hold {use_item}, running leaves no tracks at all.
+[b]Binoculars:[/b] while you hold {use_item} you see farther all around, with the best ones twice as far. You can only walk meanwhile, but you can look up from a generator.
 [b]Flashlight:[/b] keep the light on the bright spot on the cat's face, and it is blind for {blind}.
 
 What is left in it stays: half a medkit that you put down is half a medkit for whoever takes it.""",

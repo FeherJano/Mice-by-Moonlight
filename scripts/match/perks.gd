@@ -32,7 +32,7 @@ const ITEMS := {
 	Rules.Item.TOOLBOX: "Repair faster for a while.",
 	Rules.Item.MAP: "Shows generators, chests and exits around you for a few seconds.",
 	Rules.Item.TOY: "Runs off and leaves tracks like yours, to lead the cat astray.",
-	Rules.Item.SOCKS: "Running leaves no tracks and makes no steps for a while.",
+	Rules.Item.BINOCULARS: "See farther all around while you look through them.",
 	Rules.Item.FLASHLIGHT: "Blind the cat with it if you hit its eyes.",
 }
 

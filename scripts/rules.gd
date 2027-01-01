@@ -8,7 +8,7 @@ enum Health { HEALTHY, INJURED, DYING, HOOKED, DEAD, ESCAPED }
 ## ACTION: busy with something (dropping a pallet, repairing, picking up ...);
 ## STUNNED: hit by a pallet or a wiggle; CARRIED: a mouse on the cat's shoulder.
 enum Posture { STAND, CROUCH, VAULT, ACTION, STUNNED, CARRIED, HIDING }
-enum Item { NONE, MEDKIT, TOOLBOX, MAP, TOY, SOCKS, FLASHLIGHT }
+enum Item { NONE, MEDKIT, TOOLBOX, MAP, TOY, BINOCULARS, FLASHLIGHT }
 ## How good an item is: the tables of item numbers below have an entry for each.
 enum Quality { COMMON, UNCOMMON, RARE, EPIC }
 
@@ -339,7 +339,7 @@ const LOCKER_GRAB_TIME := 1.4 ## Pulling a mouse out of it onto the shoulder, on
 # the right mouse button: a medkit heals the mouse itself standing still, a toolbox speeds
 # up repairing, a map shows generators, gates, chests and an open hatch far around: above
 # the fog on the screen, with arrows at its edge beyond. A toy mouse runs off (ToyMice),
-# socks hide the tracks of a running mouse, a flashlight blinds the cat (Flashlights).
+# binoculars let a mouse see farther all around, a flashlight blinds the cat (Flashlights).
 # The numbers are our own; the tables go by Quality.
 const CHEST_COUNT := 3
 const CHEST_TIME := 10.0 * 0.7
@@ -353,7 +353,9 @@ const TOOLBOX_TIME: Array[float] = [16.0, 18.0, 21.0, 24.0] ## Seconds of use.
 const MAP_TIME: Array[float] = [3.5, 4.5, 5.5, 7.0] ## Seconds: a few good looks at it.
 const MAP_RADIUS: Array[float] = [100.0, 125.0, 160.0, INF] ## Cells (100: half a large map).
 const TOY_CELLS: Array[float] = [32.0, 40.0, 48.0, 60.0] ## How far it runs.
-const SOCKS_TIME: Array[float] = [8.0, 10.0, 13.0, 16.0] ## Seconds of running, without a single scratch mark.
+const BINOCULARS_SIGHT: Array[float] = [1.35, 1.55, 1.75, 2.0] ## Times MOUSE_VIEW_RADIUS.
+const BINOCULARS_TIME: Array[float] = [12.0, 15.0, 18.0, 22.0] ## Seconds of looking.
+const BINOCULARS_RAISE := 0.35 ## Seconds until one sees all that far, and back.
 const LIGHT_TIME: Array[float] = [10.0, 11.5, 13.0, 15.0]
 const LIGHT_RANGE: Array[float] = [11.0, 12.0, 13.0, 14.0] ## Cells: as far as the beam is drawn it dazzles, too.
 const LIGHT_BUILDUP: Array[float] = [1.7, 1.5, 1.35, 1.2] ## Seconds on the point until the cat is blind.
@@ -443,7 +445,7 @@ static func view_angle(role: Role) -> float:
 
 
 static func item_name(item: Item) -> String:
-	return ["no item", "medkit", "toolbox", "map", "toy mouse", "soft sock", "flashlight"][item]
+	return ["no item", "medkit", "toolbox", "map", "toy mouse", "binoculars", "flashlight"][item]
 
 
 ## With how good it is: "rare medkit".

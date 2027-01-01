@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 	var shown := get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
 	var size := Vector2i((shown.size / Rules.CELL_SIZE).ceil()) + Vector2i.ONE * MARGIN
 	size = Vector2i(ceili(size.x / 4.0), ceili(size.y / 4.0)) * 4 # (in steps: a new size is a new picture)
-	size = size.min(_area.size.min(Vector2i.ONE * FILMED))
+	size = size.min(_area.size.min(Vector2i.ONE * maxi(FILMED, ceili(me.view_range() * 2.0) + MARGIN))) # (through binoculars one sees more)
 	if size != _filmed:
 		_filmed = size
 		_viewport.size = Vector2i(Vector2(_filmed) * Rules.CELL_SIZE * SCALE)

@@ -228,6 +228,7 @@ var _run_direction := Vector2.ZERO
 var _rush := Vector2.ZERO # the way of the last run-up long enough for a fast vault
 var _rush_until := -1.0 # _clock until it still counts, see Rules.VAULT_LATE
 var _fast_vault := false
+var _far := 1.0 # times its view distance: binoculars, see Rules.BINOCULARS_SIGHT
 var _clock := 0.0 # seconds since spawn, for the timers below
 var _chase_left := 0.0
 var _window_vaults := {} # vault cell -> vaults in this chase
@@ -361,6 +362,8 @@ func _process(delta: float) -> void:
 			_turn_body(position - _last_drawn_at, delta)
 	_last_drawn_at = position
 	_step_fall(delta)
+	var far := Rules.BINOCULARS_SIGHT[item_quality] if is_looking_far() else 1.0
+	_far = move_toward(_far, far, delta * (Rules.BINOCULARS_SIGHT[item_quality] - 1.0) / Rules.BINOCULARS_RAISE)
 	_pose = {} if posture in [Rules.Posture.STUNNED, Rules.Posture.CARRIED] \
 		else ActionMotion.pose(role == Rules.Role.CAT, action_name, action_progress)
 	_settle(delta)
@@ -1300,7 +1303,7 @@ func _walking_speed() -> float:
 		return lerpf(Rules.CRAWL_SPEED, Rules.CRAWL_SPEED_LATE, clampf((spent - 0.5) / 0.5, 0.0, 1.0))
 	if posture == Rules.Posture.CROUCH:
 		return Rules.MOUSE_CROUCH_SPEED
-	var speed := Rules.MOUSE_RUN_SPEED if _input.run and not wants_light() else Rules.MOUSE_WALK_SPEED
+	var speed := Rules.MOUSE_RUN_SPEED if _input.run and not _walks_with_item() else Rules.MOUSE_WALK_SPEED
 	var burst := Rules.MOUSE_RUN_SPEED * Rules.PERK_SPRINT_SPEED if _bursts() else 0.0
 	return maxf(speed + (Rules.MOUSE_HIT_SPEED_BOOST if _boost_time > 0.0 else 0.0), burst)
 
@@ -1315,7 +1318,7 @@ func _wants_to_run() -> bool:
 
 ## A sprint burst is on. Its own player does not wait for the server to say so.
 func _bursts() -> bool:
-	if perk != Perks.Perk.SPRINT or not _input.run or wants_light():
+	if perk != Perks.Perk.SPRINT or not _input.run or _walks_with_item():
 		return false
 	return perk_active or perk_rest == 0 and not multiplayer.is_server() and _wants_to_run()
 
@@ -1330,7 +1333,7 @@ func _tick_perk(delta: float) -> void:
 				_perk_left = maxf(_perk_left - delta, 0.0)
 			elif not runs:
 				_perk_rest_left = maxf(_perk_rest_left - delta, 0.0)
-			elif _perk_rest_left <= 0.0 and posture == Rules.Posture.STAND and not wants_light():
+			elif _perk_rest_left <= 0.0 and posture == Rules.Posture.STAND and not _walks_with_item():
 				_perk_left = Rules.PERK_SPRINT_TIME
 				_perk_rest_left = Rules.PERK_SPRINT_REST
 			perk_active = _perk_left > 0.0
@@ -1408,9 +1411,14 @@ func is_shining() -> bool:
 	return using_item and item == Rules.Item.FLASHLIGHT
 
 
-## Runs on soft socks: no steps to be heard, no scratch marks.
-func on_socks() -> bool:
-	return using_item and item == Rules.Item.SOCKS
+## Looks through its binoculars, on every peer.
+func is_looking_far() -> bool:
+	return using_item and item == Rules.Item.BINOCULARS
+
+
+## Its player holds the button of an item one can only walk with.
+func _walks_with_item() -> bool:
+	return wants_light() or item == Rules.Item.BINOCULARS and item_charge > 0.0 and _input.use_item
 
 
 ## Server: `amount` (of a full charge) is used up. An empty item stays, empty.
@@ -1563,7 +1571,7 @@ func _break_off() -> void:
 
 ## How far it sees now, in cells.
 func view_range() -> float:
-	var whole := Rules.view_range(role)
+	var whole := Rules.view_range(role) * _far
 	return whole if sight >= 1.0 else lerpf(minf(Rules.CAT_NEAR_SIGHT, whole), whole, sight)
 
 
@@ -2054,11 +2062,23 @@ func _draw() -> void:
 	elif _landed < DUST_TIME:
 		_draw_dust()
 	_draw_sprite()
+	if is_looking_far():
+		_draw_binoculars()
 	_draw_hook_blood()
 	if health == Rules.Health.HOOKED:
 		_draw_hook_clock()
 	if role == Rules.Role.CAT and _animation() == "strike":
 		_draw_claw_marks()
+
+
+## Two little tubes before its eyes, with the sky in the glass.
+func _draw_binoculars() -> void:
+	draw_set_transform(Vector2.ZERO, roundf(facing.angle() / (PI / 4.0)) * PI / 4.0)
+	for side: float in [-3.5, 0.5]:
+		draw_rect(Rect2(7, side, 6, 3), Color(0.1, 0.1, 0.12))
+		draw_rect(Rect2(12, side, 2, 3), Color(0.55, 0.8, 0.95))
+	draw_rect(Rect2(8, -0.5, 2, 1), Color(0.3, 0.3, 0.33))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Below it: how long the stage it is in lasts yet, and in the second one the failed skill checks.

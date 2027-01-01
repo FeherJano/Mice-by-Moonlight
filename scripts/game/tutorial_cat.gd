@@ -159,13 +159,14 @@ func _shine_at_me(_delta: float) -> void:
 
 func _endgame() -> Array:
 	return [
-		{"title": "The hatch", "text": "For the last mouse left a hatch opens. Look at it and press {vault} to [b]close it[/b]. Then only the gates remain: they get power, and the last minutes begin.",
+		{"title": "Perks", "text": "In a match you can also choose a [b]perk[/b], in the lobby. Perks help you and change how you play. They are [b]passive[/b]: you need not press anything, they work by themselves. What each does you can read there.\nPress [color=#8a2d12][b]Enter[/b][/color] to go on."},
+		{"title": "The hatch", "text": "For the last mouse left a hatch opens. Look at it and press {vault} to [b]close it[/b]. Then only the gates remain: they get power, a [b]bell[/b] tells everyone, and the [b]collapse[/b] begins.",
 			"at": _at(HATCH), "start": func() -> void:
 				for i in t.objects.gates.size():
 					t.rules.reset_thing("gate", i)
 				t.objects.set_hatch(MatchObjects.HatchState.OPEN),
 			"done": func() -> bool: return t.objects.hatch_state == MatchObjects.HatchState.CLOSED},
-		{"title": "The last mouse", "text": "The mouse runs for the open gate in the south. Bring it down before it is out! At the end of the bar at the top whoever is still here dies, so guard the gates.",
+		{"title": "The last mouse", "text": "The mouse runs for the open gate in the south. Bring it down before it is out! The bar at the top runs out and the clock in the music ticks faster and faster: whoever is still here at the end dies, so guard the gates.",
 			"at": func() -> Vector2: return t.pal.position, "start": func() -> void:
 				var which := t.objects.gates.find(TutorialMouse.new(t)._gate())
 				t.rules.fill_thing("gate", which)

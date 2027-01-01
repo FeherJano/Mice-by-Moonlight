@@ -256,7 +256,7 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 | `ambient_sprites.py` | az élővilág apró képei (a make_sprites.py is futtatja) |
 | `duel.py` | botok üldözéseinek mérése egymás ellen |
 | `import_sounds.py` | a felvett hangok és a zene kivágása az eredetikből (python, ffmpeg) |
-| `item_sprites.py` | a játékegér, a zokni és a zseblámpa képei |
+| `item_sprites.py` | a játékegér, a távcső és a zseblámpa képei |
 | `licenses.gd` | a kiadás LICENSES.txt fájlja |
 | `suburb_sprites.py` | a kertváros tárgyai, bútorai, autói, lépcsői (a make_sprites.py is futtatja) |
 | `nature_sprites.py` | fák, bokrok, tábori tárgyak, víz, talaj, aljnövényzet (a make_sprites.py is futtatja) |

@@ -133,7 +133,7 @@ godot --headless --path . -- --test=cat --scenario=aim
 godot --headless --path . -- --test=cat --scenario=attack
 godot --headless --path . -- --test=cat --scenario=extras
 godot --headless --path . -- --test=mouse --scenario=locker
-godot --headless --path . -- --test=mouse --scenario=items      # és toy, socks, flashlight, itemrow (a Test map tárgysora)
+godot --headless --path . -- --test=mouse --scenario=items      # és toy, binoculars, flashlight, itemrow (a Test map tárgysora)
 godot --headless --path . -- --test=mouse --scenario=edge       # a pálya széle; --test=cat --scenario=daze: a látás egy raklap után
 godot --headless --path . -- --test=mouse --scenario=sounds
 godot --path . -- --test=cat --scenario=indicators

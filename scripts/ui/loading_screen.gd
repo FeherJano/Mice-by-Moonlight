@@ -29,7 +29,7 @@ const TIPS: Array[String] = [
 	"Hold a flashlight on the bright point round the cat's head to blind it.",
 	"The closer the cat, the louder your heartbeat.",
 	"A toy mouse leaves the same tracks as a real one.",
-	"Soft socks make fast vaults silent, but that wears them out.",
+	"Look through your binoculars while you repair: you see the cat before it sees you.",
 	"Great skill checks get a generator done sooner. Failed ones tell the cat where you are.",
 	"Crouch close behind a low wall and the cat looks right over you.",
 	"A common medkit is good for one whole heal, an epic one for three.",

@@ -770,8 +770,8 @@ func _on_item(c: PlayerCharacter, delta: float) -> bool:
 	return true
 
 
-## The items that are used on the move: a map shows things far around (WorldMarkers), socks
-## wear off while it runs, a flashlight shines, a toy mouse is off at once.
+## The items that are used on the move: a map shows things far around (WorldMarkers), with
+## binoculars one sees farther (also while repairing), a flashlight shines, a toy mouse is off at once.
 func _items_in_use(delta: float) -> void:
 	for mouse in _mice():
 		var using := mouse._input.use_item and mouse.item_charge > 0.0 and mouse.is_in_play()
@@ -779,10 +779,11 @@ func _items_in_use(delta: float) -> void:
 		match mouse.item if using else Rules.Item.NONE:
 			Rules.Item.MAP:
 				mouse.use_charge(delta / Rules.MAP_TIME[mouse.item_quality])
-			Rules.Item.SOCKS:
-				using = mouse.can_move() and mouse.carried_by == null
-				if mouse.running:
-					mouse.use_charge(delta / Rules.SOCKS_TIME[mouse.item_quality])
+			Rules.Item.BINOCULARS:
+				using = mouse.health in [Rules.Health.HEALTHY, Rules.Health.INJURED] and mouse.carried_by == null and mouse.locker_index < 0 \
+					and mouse.posture in [Rules.Posture.STAND, Rules.Posture.CROUCH, Rules.Posture.ACTION]
+				if using:
+					mouse.use_charge(delta / Rules.BINOCULARS_TIME[mouse.item_quality])
 			Rules.Item.FLASHLIGHT:
 				using = mouse.is_free_to_act() and mouse.locker_index < 0
 				if using:
