@@ -134,8 +134,8 @@ func _process(_delta: float) -> void:
 	var signature := str(Network.controlled_id)
 	for c: PlayerCharacter in game.dev_characters():
 		var c_input := c.get_node("Input") as PlayerInput
-		signature += "|%d %d %d %d %d %s %d %d %d" % [c.peer_id, c.health, c.item, c.item_quality, c.hook_count,
-			c_input.bot, c_input.mouse_style, c_input.cat_style, c_input.bot_level]
+		signature += "|%d %d %d %d %d %s %d" % [c.peer_id, c.health, c.item, c.item_quality, c.hook_count,
+			c_input.bot, c_input.bot_level]
 	if signature != _signature:
 		_signature = signature
 		_rebuild_characters()
@@ -180,11 +180,8 @@ func _rebuild_characters() -> void:
 		var bot := _check(row, "Bot", input.bot, func(on: bool) -> void: game.set_bot(c.peer_id, on))
 		bot.disabled = mine
 		_button(row, "Del", func() -> void: game.remove_character(c.peer_id))
-		var style_row := _row(_characters_box, "    AI style")
-		var as_cat := c.role == Rules.Role.CAT
-		_option(style_row, CatBrain.STYLE_NAMES if as_cat else MouseBrain.STYLE_NAMES,
-			input.cat_style if as_cat else input.mouse_style, func(index: int) -> void: game.set_bot_style(c.peer_id, index))
-		_option(style_row, BotSkill.NAMES, input.bot_level, func(index: int) -> void: input.bot_level = index as BotSkill.Level)
+		var level_row := _row(_characters_box, "    Bot level")
+		_option(level_row, BotSkill.names_for(c.role), mini(input.bot_level, BotSkill.names_for(c.role).size() - 1), func(index: int) -> void: input.bot_level = index as BotSkill.Level)
 
 	var me: PlayerCharacter = game.dev_character(Network.controlled_id)
 	if me == null:

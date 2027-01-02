@@ -40,6 +40,8 @@ var infection: Infection ## Only in Infection Tag.
 @onready var _info_label: Label = %InfoLabel
 @onready var _hud: MatchHUD = %MatchHUD
 @onready var _match_end: MatchEnd = %MatchEnd
+var _spy_zoom := 1.0 # times the zoom while one looks through binoculars
+var _ears: AudioListener2D
 @onready var _overview_camera: Camera2D = $OverviewCamera
 @onready var _fog: FogOfWar = $FogOfWar
 @onready var _markers: WorldMarkers = $WorldMarkers
@@ -443,6 +445,11 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and not _in_overview():
+		var watched := _characters.get_node_or_null(str(Network.view_id())) as PlayerCharacter
+		if watched and watched.is_looking_far(): # (only for the binoculars, and as far out as shows all of the strip)
+			_spy_zoom *= 1.12 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12
+			get_viewport().set_input_as_handled()
+			return
 		Settings.view_zoom += Settings.ZOOM_STEP * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)
 		Settings.save_settings()
 		get_viewport().set_input_as_handled()
@@ -521,21 +528,47 @@ func apply_view() -> void:
 		_overview_camera.enabled = false
 
 
-## Zooms the camera of `character` so that all it may see (through binoculars, too) fits on the screen, whatever the window's
+## Zooms the camera of `character` so that all it may see fits on the screen, whatever the window's
 ## shape, not nearer than 2; times the player's own zoom (Settings.view_zoom), but in a dev test with
 ## a zoom of its own. Names stay readable.
+## Binoculars do not change the zoom (the wheel does, for them alone): the camera goes out along
+## the strip one sees through them, the farther the cursor is from the middle of the screen.
 func _fit_view(character: PlayerCharacter) -> void:
 	var view := get_viewport().get_visible_rect().size
-	var zoom := minf(minf(view.x, view.y) / (2.0 * maxf(Rules.view_range(character.role), character.view_range()) * Rules.CELL_SIZE), 2.0) * Settings.view_zoom
+	var zoom := minf(minf(view.x, view.y) / (2.0 * Rules.view_range(character.role) * Rules.CELL_SIZE), 2.0) * Settings.view_zoom
 	if Network.test_mode and DevSettings.zoom > 0.0:
 		zoom = DevSettings.zoom
-	(character.get_node("Camera2D") as Camera2D).zoom = Vector2.ONE * zoom
+	var camera := character.get_node("Camera2D") as Camera2D
+	var spying := character.looking_far()
+	var half := minf(view.x, view.y) / 2.0
+	var reach := character.view_range() * Rules.CELL_SIZE
+	if spying > 0.0:
+		_spy_zoom = clampf(_spy_zoom, minf(half / reach / zoom, 1.0), 1.5)
+		zoom *= lerpf(1.0, _spy_zoom, spying)
+	camera.zoom = Vector2.ONE * zoom
+	# With the cursor at the edge the far end of the strip is there, too.
+	var cursor := (get_viewport().get_mouse_position() - view / 2.0) / half
+	if character.peer_id != Network.local_character_id():
+		cursor = character.look_way() * 0.6 # (watching another)
+	camera.position = cursor.limit_length(1.0) * maxf(reach - half / zoom, 0.0) * spying
+	_hear_from(character, spying > 0.0)
 	var name_size := Vector2.ONE * clampf(2.0 / zoom, 1.0, 1.7)
 	for node in _characters.get_children():
 		var label: Label = node.get_node("NameLabel")
 		if label.scale != name_size:
 			label.pivot_offset = Vector2(label.size.x / 2.0, label.size.y)
 			label.scale = name_size
+
+
+## With the camera away from it one still hears what the character hears.
+func _hear_from(character: PlayerCharacter, on: bool) -> void:
+	if on and _ears == null:
+		_ears = AudioListener2D.new()
+		character.add_child(_ears)
+		_ears.make_current()
+	elif not on and is_instance_valid(_ears):
+		_ears.queue_free()
+		_ears = null
 
 
 func set_overview(on: bool) -> void:
@@ -625,18 +658,6 @@ func remove_character(id: int) -> void:
 		Network.controlled_id = dev_characters()[0].peer_id
 	_rules.update_required_generators()
 	apply_view()
-
-
-## A bot's style: MouseBrain.Style for a mouse, CatBrain.Style for a cat.
-func set_bot_style(id: int, style: int) -> void:
-	var c := dev_character(id)
-	if c == null:
-		return
-	var input := c.get_node("Input") as PlayerInput
-	if c.role == Rules.Role.CAT:
-		input.cat_style = style as CatBrain.Style
-	else:
-		input.mouse_style = style as MouseBrain.Style
 
 
 func set_bot(id: int, on: bool) -> void:
@@ -796,14 +817,11 @@ func _spawn_all() -> void:
 
 
 ## What it brings into a match: {perk, item}, or nothing where there are no loadouts.
-## A bot has the perk of its style, and no item.
 func _loadout_of(id: int) -> Dictionary:
 	if not Network.has_loadouts() or not Network.players.has(id):
 		return {}
 	var role: int = Network.roles[id]
 	var entry: Dictionary = Network.players[id]
-	if entry["bot"]:
-		return {"perk": Perks.LISTS[role][entry["style"]]}
 	if role == Rules.Role.CAT:
 		return {"perk": entry["loadout"]["cat"]}
 	return {"perk": entry["loadout"]["mouse"], "item": entry["loadout"]["item"]}

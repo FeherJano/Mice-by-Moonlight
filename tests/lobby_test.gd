@@ -169,7 +169,6 @@ func bot_levels() -> void:
 	for id: int in Network.players:
 		if Network.is_bot(id):
 			Network.change_bot(id, "level", level % 3)
-			Network.change_bot(id, "style", level % 4)
 			level += 1
 
 

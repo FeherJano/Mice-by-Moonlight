@@ -150,7 +150,7 @@ func _items() -> Array:
 		{"title": "The map", "text": "Hold {use_item} to look at the map: generators, chests, hooks and exits far around show. It is used up in a few seconds, so only take short looks.",
 			"start": func() -> void: t.give(t.me, Rules.Item.MAP, Rules.Quality.EPIC),
 			"done": func() -> bool: return t.for_time(t.me.using_item, 1.5)},
-		{"title": "The binoculars", "text": "Hold {use_item} to look through them: you see [b]farther all around[/b], the better they are, the farther. You can only walk meanwhile. Good to look up from a generator when your heart begins to beat.",
+		{"title": "The binoculars", "text": "Hold {use_item} to look through them: you see [b]much farther[/b], but only in a narrow strip toward the mouse pointer. Move the pointer away from you to look farther out, and turn the wheel to see more of it at once. You can only walk meanwhile. Good to look up from a generator when your heart begins to beat.",
 			"start": func() -> void: t.give(t.me, Rules.Item.BINOCULARS, Rules.Quality.EPIC),
 			"done": func() -> bool: return t.for_time(t.me.is_looking_far(), 1.5)},
 		{"title": "The toy mouse", "text": "Press {use_item} to wind it up and let it go. It runs on the way you look and leaves tracks like yours: the cat may follow it instead of you.",

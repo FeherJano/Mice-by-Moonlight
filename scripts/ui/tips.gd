@@ -10,21 +10,10 @@ const MODES := {
 	MatchSetup.Mode.INFECTION: "One cat begins, all others are mice. A mouse that is hooked becomes a cat and hunts, too. Every catch adds time, each less than the last. Whoever is still a mouse when the time is up wins, or else the last one caught.",
 }
 const LEVELS := {
-	BotSkill.Level.EASY: "Easy: only runs after what it sees or away from it, notices late, and as the cat often swings wide.",
-	BotSkill.Level.NORMAL: "Normal: thinks ahead and bluffs now and then, but reacts a little late.",
-	BotSkill.Level.HARD: "Hard: thinks ahead, cuts off the way, bluffs often, reacts almost at once and aims well.",
-}
-const CAT_STYLES := {
-	CatBrain.Style.BALANCED: "Balanced: a bit of everything. Leaves the hook, and gives up a chase that takes too long.",
-	CatBrain.Style.PATROLLER: "Patroller: guards the generators that are nearly done and gives up chases early to get back to them.",
-	CatBrain.Style.HUNTER: "Hunter: always on the move, chases hard and long, and does not care much about pallets.",
-	CatBrain.Style.CAMPER: "Camper: stays near a hooked mouse to catch whoever comes to save it.",
-}
-const MOUSE_STYLES := {
-	MouseBrain.Style.BALANCED: "Balanced: a bit of everything.",
-	MouseBrain.Style.OBJECTIVE: "Objective: repairs before all else, and seldom goes to help the others.",
-	MouseBrain.Style.ALTRUIST: "Altruist: saves and heals the others first.",
-	MouseBrain.Style.CHASER: "Chaser: draws the cat away and makes it run round pallets and windows.",
+	BotSkill.Level.EASY: "Easy: plays a normal game, but hesitates now and then, seldom bluffs, and its blows often come too early or too late.",
+	BotSkill.Level.NORMAL: "Normal: never hesitates, tries to trick you, and seldom misses.",
+	BotSkill.Level.HARD: "Hard: plays as well as it can, always takes the shortest way, and finds out which tricks work on you.",
+	BotSkill.Level.CHEATER: "Cheater: as hard, but it always knows where every mouse is, and its blows reach as far as a person's.",
 }
 ## Of the options "outdoor_style" and "indoor_style" of the lobby, by their names (MatchSetup.OPTIONS).
 const STYLES := {

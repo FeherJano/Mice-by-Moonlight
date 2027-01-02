@@ -55,7 +55,10 @@ var spots := PackedVector2Array()
 var _nav: NavGrid
 var _objects: MatchObjects
 var _by_block := {} # block of 8 x 8 cells -> spots in it
-var _refuge_ways: Array = [] # as _way_to, to the nearest window or standing pallet
+var _refuge_ways := {} # as _way_to, to the nearest window or standing pallet: {picky or not: ways}
+var _picky := false # whether the one who plans now tells good places from bad ones
+var _weakness := {} # spot beside an opening -> 0 (one can run round there for ever) to 1 (the cat is round at once)
+var _rated := 0 # openings looked at for that
 var _links: Array = [] # spot -> [[other spot, seconds (mouse), seconds (cat), pallet, -1 or WINDOW], ...], null until needed
 var _crossings: Array = [] # spot -> the same, through a window or a pallet gap
 var _way_to := {} # spot -> [seconds the cat needs from every spot, its next spot], see _ways_to()
@@ -233,7 +236,7 @@ func _look_at_pallets() -> void:
 		if _pallet_states[k] == state:
 			continue
 		_pallet_states[k] = state
-		_refuge_ways = []
+		_refuge_ways = {}
 		_changes += 1
 		var center: Vector2 = _objects.pallets[k]["center"]
 		var old: Array = _way_to.keys().map(func(spot: int) -> Array: return [-spots[spot].distance_squared_to(center), spot])
@@ -246,6 +249,9 @@ func warm_up() -> void:
 	if _warmed_in == Engine.get_process_frames():
 		return
 	_warmed_in = Engine.get_process_frames()
+	if not _is_rated() and _nav.mesh_ready() and _warmed_in % 2 == 0:
+		_rate_next()
+		return
 	if _first.is_empty():
 		var enough := Time.get_ticks_usec() + LINK_BUDGET
 		while _linked < spots.size() and Time.get_ticks_usec() < enough:
@@ -340,38 +346,62 @@ func _find_ways_to(goal: int) -> Array:
 
 
 ## Seconds of running from spot `k` to the nearest window or standing pallet.
+## (For who is picky a weak place counts as farther off: BotTuning "weak_loop".)
 func _refuge_away(k: int) -> float:
-	if _refuge_ways.is_empty():
+	var picky := _picky and _is_rated()
+	if not _refuge_ways.has(picky):
 		var refuges := PackedInt32Array()
+		var starts_at := PackedFloat32Array()
 		for spot in spots.size():
 			for link: Array in _crossings[spot]:
 				if link[3] == WINDOW or _objects.pallets[link[3]]["state"] == MatchObjects.PalletState.UP:
 					refuges.append(spot)
+					starts_at.append(_weakness.get(spot, 0.5) * BotTuning.number("weak_loop") if picky else 0.0)
 					break
-		_refuge_ways = _spread_from(refuges)
-	return minf(_refuge_ways[0][k], FAR)
+		_refuge_ways[picky] = _spread_from(refuges, starts_at)
+	return minf(_refuge_ways[picky][0][k], FAR)
 
 
-func _spread_from(goals: PackedInt32Array) -> Array:
+func _is_rated() -> bool:
+	return _rated >= _objects.vaults.size() + _objects.pallets.size()
+
+
+## How good the next window or pallet is for running round and round.
+func _rate_next() -> void:
+	var openings: Array = _objects.vaults + _objects.pallets
+	var opening: Dictionary = openings[_rated]
+	_rated += 1
+	var weak := 1.0 - PalletGame.loop_strength(_nav, _objects, opening)
+	for side: float in [-1.5, 1.5]:
+		for near: Array in _in_reach(opening["center"] + opening["across"] * side * Rules.CELL_SIZE, 1, 0.1):
+			_weakness[near[1]] = minf(_weakness.get(near[1], 1.0), weak)
+	_refuge_ways.erase(true)
+
+
+func _spread_from(goals: PackedInt32Array, starts_at := PackedFloat32Array()) -> Array:
 	if _first.is_empty():
 		_line_up_links()
-	return _spread(goals, _first, _to, _cat_time, _by_pallet, _down())
+	return _spread(goals, _first, _to, _cat_time, _by_pallet, _down(), starts_at)
 
 
-## [seconds from every spot to the nearest of `goals`, the next spot on the way].
+## [seconds from every spot to the nearest of `goals`, the next spot on the way]. `starts_at`: seconds
+## each goal counts for by itself.
 static func _spread(goals: PackedInt32Array, first: PackedInt32Array, to: PackedInt32Array, cat_time: PackedFloat32Array,
-		by_pallet: PackedInt32Array, down: PackedByteArray) -> Array:
+		by_pallet: PackedInt32Array, down: PackedByteArray, starts_at := PackedFloat32Array()) -> Array:
 	var seconds := PackedFloat32Array()
 	seconds.resize(first.size() - 1)
 	seconds.fill(NEVER)
 	var next := PackedInt32Array()
 	next.resize(first.size() - 1)
 	next.fill(-1)
-	for goal in goals:
-		seconds[goal] = 0.0
 	var waiting: Array = [] # spots by the tick they are reached in
 	waiting.resize(ceili(FAR / TICK) + 1)
-	waiting[0] = Array(goals)
+	for k in goals.size():
+		var at := starts_at[k] if not starts_at.is_empty() else 0.0
+		seconds[goals[k]] = at
+		if waiting[int(at / TICK)] == null:
+			waiting[int(at / TICK)] = []
+		waiting[int(at / TICK)].append(goals[k])
 	for tick in waiting.size():
 		if waiting[tick] == null:
 			continue
@@ -410,11 +440,13 @@ func starts(at: Vector2, role: Rules.Role, most := 12) -> Array:
 ## that works against it works against any cat. `blocked`: windows this mouse can't use.
 ## `keep`: the spot it is running to already, changed only for something really better.
 ## `crowd`: [way, seconds of lead it gives up not to go that way] each (the teammates close by).
+## `picky`: it makes for places where it can run round for long, and for weak ones only in need.
 ## Returns [seconds of lead at the end (less than 0: caught on the way), first spot, second
 ## spot, how long it waits before starting].
 func escape(mouse_starts: Array, cat_starts: Array, horizon: float, width: int, waits: Array = [0.0],
-		keep := -1, crowd: Array = []) -> Array:
+		keep := -1, crowd: Array = [], picky := false) -> Array:
 	var best := [-INF, -1, -1, 0.0]
+	_picky = picky
 	var from_here := spots[mouse_starts[0][0]]
 	var shy := {} # first spot -> what it costs that others go that way
 	for start: Array in mouse_starts if not crowd.is_empty() else []:
@@ -426,7 +458,7 @@ func escape(mouse_starts: Array, cat_starts: Array, horizon: float, width: int, 
 	var ways: Array = [] # (arrays, not objects: this runs hundreds of times a second)
 	var states := _pallet_states
 	_refuge_away(0)
-	var refuge: PackedFloat32Array = _refuge_ways[0]
+	var refuge: PackedFloat32Array = _refuge_ways[picky and _is_rated()][0]
 	if _first.is_empty():
 		_line_up_links()
 	for wait: float in waits:

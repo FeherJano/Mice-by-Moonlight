@@ -5,7 +5,7 @@ extends Node2D
 ## Every frame (at most once a physics step: when the machine is slow and several steps
 ## fall into a frame, this must not add to each; and hardly ever while the viewer stands
 ## still, see REFRESH) RAY_COUNT rays are cast from the character against the wall
-## collision shapes. Mice look all around (360 degrees); the cat only sees the half
+## collision shapes. Mice look all around (360 degrees; through binoculars only a strip); the cat only sees the half
 ## in front of it (CAT_VIEW_ANGLE around `facing`). Everything outside the view is
 ## covered with fog, and other characters outside the view are hidden.
 ##
@@ -147,13 +147,13 @@ func _process(_delta: float) -> void:
 	# Our own character is drawn above the fog (see _update_character_visibility()).
 	_origin = _viewer.global_position
 	_range = _viewer.view_range() * Rules.CELL_SIZE
-	_near_range = Rules.CAT_NEAR_SIGHT * Rules.CELL_SIZE if _viewer.role == Rules.Role.CAT else 0.0
+	_near_range = minf(_viewer.near_sight() * Rules.CELL_SIZE, _range)
 	_query.from = _origin
 	_query.collision_mask = WorldMap.sight_mask(_viewer.height())
 	_world = get_tree().get_first_node_in_group(WorldMap.GROUP) as WorldMap
 	_query.exclude = _world.bodies_under([_origin]) if _world else [] as Array[RID] # on the stairs, a hill or in a locker: one sees out
-	_look = (_viewer.get_node("Input") as PlayerInput).aim if _viewer.role == Rules.Role.CAT else Vector2.ZERO
-	if not _look.is_zero_approx():
+	_look = (_viewer.get_node("Input") as PlayerInput).aim if _viewer.role == Rules.Role.CAT else _viewer.look_way()
+	if _viewer.role == Rules.Role.CAT and not _look.is_zero_approx():
 		_viewer.facing = _look # draw our own cat facing the cursor right away
 
 	var now := [_origin, _look if not _look.is_zero_approx() else _viewer.facing, _range, _viewer.height(), _world]

@@ -164,6 +164,8 @@ func _play_scenario() -> void:
 			await _habits()
 		"wits":
 			await _wits()
+		"tactics":
+			await _tactics()
 		"start":
 			await _start()
 		"stain":
@@ -303,7 +305,7 @@ func _dev_menu() -> void:
 
 # --- Bots ------------------------------------------------------------------------------
 
-## A match of bots: four mice, one of each style (or --styles=objective,chaser,...),
+## A match of bots: four mice (or --mice=N; levels: --cat-level=, --mouse-level=),
 ## against the bot cat, for --seconds of game time (default 300) at --speed
 ## (default 4). Prints what each mouse did.
 func _ai_match() -> void:
@@ -311,21 +313,26 @@ func _ai_match() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.trim_prefix("--").split("=", true, 1)
 		options[parts[0]] = parts[1] if parts.size() > 1 else ""
-	var styles: Array = String(options.get("styles", "balanced,objective,altruist,chaser")).split(",")
 	var seconds := String(options.get("seconds", "300")).to_float()
 	Engine.time_scale = String(options.get("speed", "4")).to_float()
-	for i in styles.size() - 1:
+	if options.has("first"): # (tools/bot_match.py: every match another one, but the same every time)
+		seed(String(options["first"]).to_int())
+		_game.set_fog(false)
+		for drawn: String in ["HUD", "WorldMap", "ObjectHighlights", "FogOfWar", "WorldMarkers"]:
+			_game.get_node(drawn).visible = false
+	for i in String(options.get("mice", "4")).to_int() - 1:
 		_game.add_character(Rules.Role.MOUSE)
 	await _frames(2)
 	var mice: Array = _game.dev_characters().filter(func(c: PlayerCharacter) -> bool: return c.role == Rules.Role.MOUSE)
 	for i in mice.size():
 		var input := mice[i].get_node("Input") as PlayerInput
-		input.mouse_style = MouseBrain.STYLE_NAMES.map(func(n: String) -> String: return n.to_lower()).find(styles[i])
+		mice[i].perk = Perks.LISTS[Rules.Role.MOUSE][i % 4]
+		input.bot_level = BotSkill.by_name(options.get("mouse-level", "hard")) as BotSkill.Level
 		input.bot = true
 		input.set_process(true)
 	var cat_input := _cat.get_node("Input") as PlayerInput
-	cat_input.cat_style = maxi(0, CatBrain.STYLE_NAMES.map(func(n: String) -> String: return n.to_lower()).find(
-		String(options.get("cat-style", "balanced")).to_lower())) as CatBrain.Style
+	_cat.perk = Perks.LISTS[Rules.Role.CAT][String(options.get("first", "0")).to_int() % 4]
+	cat_input.bot_level = BotSkill.by_name(options.get("cat-level", "hard")) as BotSkill.Level
 	cat_input.bot = true
 	cat_input.set_process(true)
 	_cat._hit_cooldown = 0.0
@@ -333,7 +340,7 @@ func _ai_match() -> void:
 	_game.control(_cat.peer_id)
 	# Spread the mice over the map, like a real start.
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
+	rng.seed = 5 + String(options.get("first", "0")).to_int()
 	var cells := MapGenerator.pick_spawn_cells(_game._grid, mice.size() + 1, rng, Rules.MIN_SPAWN_DISTANCE)
 	_cat.position = NavGrid.center_of(cells[0])
 	for i in mice.size():
@@ -350,10 +357,29 @@ func _ai_match() -> void:
 		c.did.connect(func(what: String, _amount := 1.0) -> void: cat["freed"] += 1 if what == "wiggle free" else 0)
 	var time := 0.0
 	var powered_at := -1.0
+	var helped := {} # what mice did for each other, and the cat's tricks: name -> how often
+	var doing := {}
+	var spent := {}
+	const FRAME_TIME := 1.0 / 60.0
 	while time < seconds:
 		var delta := get_physics_process_delta_time()
 		await get_tree().physics_frame
 		time += delta
+		for mind: Object in [cat_input.cat_brain] + mice.map(func(c: PlayerCharacter) -> Object: return (c.get_node("Input") as PlayerInput).mouse_brain):
+			if mind == null:
+				continue
+			var what: String = mind._trick if mind is CatBrain else mind._goal.get("kind", "") if mind._goal.get("kind", "") in MouseHelp.KINDS else mind._shake
+			if what != doing.get(mind, "") and what != "":
+				helped[what] = helped.get(what, 0) + 1
+			doing[mind] = what
+			# What their time goes by with, in seconds.
+			var who: PlayerCharacter = mind.me
+			var busy: String = who.action_name if who.action_name != "" else Rules.Health.keys()[who.health].to_lower() if who.health > Rules.Health.INJURED \
+				else "carried" if who.carried_by else String(mind.reason).get_slice(" (", 0).get_slice(",", 0).get_slice(" for ", 0)
+			if mind is CatBrain and who.action_name == "" and busy.begins_with("chase"):
+				busy = "chase"
+			busy = ("cat: " if mind is CatBrain else "") + busy
+			spent[busy] = spent.get(busy, 0.0) + FRAME_TIME
 		for c: PlayerCharacter in mice:
 			var s: Dictionary = stats[c.peer_id]
 			match c.action_name:
@@ -407,7 +433,7 @@ func _ai_match() -> void:
 			var line := "t=%3.0f cat:%s |" % [time, cat_input.cat_brain.reason if cat_input.cat_brain else ""]
 			for c: PlayerCharacter in mice:
 				var input := c.get_node("Input") as PlayerInput
-				line += " %s %s %s d%.0f [%s] |" % [MouseBrain.STYLE_NAMES[input.mouse_style].left(3), Rules.health_name(c.health),
+				line += " %s %s %s d%.0f [%s] |" % [str(c.peer_id), Rules.health_name(c.health),
 					"%.0fs" % c.bleed_left if c.health == Rules.Health.DYING else "", c.position.distance_to(_cat.position) / Rules.CELL_SIZE,
 					input.mouse_brain.reason if input.mouse_brain else ""]
 			print(line)
@@ -421,14 +447,18 @@ func _ai_match() -> void:
 	var escaped := mice.filter(func(c: PlayerCharacter) -> bool: return c.health == Rules.Health.ESCAPED).size()
 	var dead := mice.filter(func(c: PlayerCharacter) -> bool: return c.health == Rules.Health.DEAD).size()
 	print("cat %-9s downs %d, wiggled free %d, hooks %d, stunned %d, carrying %.0fs, camping %.0fs | mice escaped %d, dead %d" % [
-		CatBrain.STYLE_NAMES[cat_input.cat_style], cat["downs"], cat["freed"], cat["hooks"], cat["stunned"], cat["carry"], cat["camp"],
+		Perks.ABOUT[_cat.perk][0], cat["downs"], cat["freed"], cat["hooks"], cat["stunned"], cat["carry"], cat["camp"],
 		escaped, dead])
-	print("%-10s %7s %6s %7s %6s %5s %5s %5s %6s %6s %6s  %s" % ["style", "repair", "heal", "unhook", "chase", "hits",
+	print("MATCH %d %d %d %d %d %.0f %s" % [escaped, dead, cat["hooks"], _objects.done_generators(), cat["freed"], time, JSON.stringify(helped)])
+	print("SPENT %s" % [JSON.stringify(spent)])
+	if cat_input.cat_brain:
+		print("the cat's notes: %s" % [mice.map(func(c: PlayerCharacter) -> Dictionary: return cat_input.cat_brain._book.notes(c.peer_id))])
+	print("%-10s %7s %6s %7s %6s %5s %5s %5s %6s %6s %6s  %s" % ["mouse", "repair", "heal", "unhook", "chase", "hits",
 		"drops", "stuns", "vaults", "hooked", "alive", "end"])
 	for c: PlayerCharacter in mice:
 		var s: Dictionary = stats[c.peer_id]
 		var input := c.get_node("Input") as PlayerInput
-		print("%-10s %6.0fs %5.0fs %6.1fs %5.0fs %5d %5d %5d %6d %6d %5.0fs  %s" % [MouseBrain.STYLE_NAMES[input.mouse_style],
+		print("%-10s %6.0fs %5.0fs %6.1fs %5.0fs %5d %5d %5d %6d %6d %5.0fs  %s" % [Perks.ABOUT[c.perk][0].left(10),
 			s["repair"], s["heal"], s["unhook"], s["chase"], s["hits"], s["drops"], s["stuns"], s["vaults"], s["hooked"],
 			s["alive"], Rules.health_name(c.health)])
 
@@ -2251,15 +2281,18 @@ func _wits() -> void:
 	_cat._hit_cooldown = 0.0
 	cat_input.aim = run.normalized()
 	cat_input.bot = true
-	cat_input.cat_brain = CatBrain.new(_cat, cat_input, CatBrain.Style.HUNTER)
-	cat_input.cat_brain.skill = {"thinks_ahead": true, "cunning": 1.0, "reaction": 0.08, "aim_error": 0.0}
+	cat_input.cat_brain = CatBrain.new(_cat, cat_input)
+	cat_input.cat_brain.skill = BotSkill.TRAITS[BotSkill.Level.HARD].merged({"cunning": 1.0}, true)
+	for k in 30: # (it has worked on this mouse before)
+		cat_input.cat_brain._book.learn(_mouse.peer_id, "wait", 1.5)
+		cat_input.cat_brain._book.learn(_mouse.peer_id, TrickBook.PLAIN, -1.5)
 	cat_input.set_process(true)
 	_game.control(_mouse.peer_id)
 	var baited := false
 	for frame in 240:
 		await get_tree().physics_frame
 		mouse_input.direction = Vector2.ZERO
-		baited = baited or cat_input.cat_brain.reason == "wait at pallet"
+		baited = baited or cat_input.cat_brain.reason == "wait at pallet" or cat_input.cat_brain._trick == "fake_pallet"
 		if _mouse.health != Rules.Health.HEALTHY:
 			break
 	_check("the cat stops short of the pallet to have it dropped", baited)
@@ -2267,7 +2300,204 @@ func _wits() -> void:
 
 	# The levels.
 	cat_input.bot_level = BotSkill.Level.EASY
-	_check("an easy bot does not think ahead", not cat_input.cat_brain.skill["thinks_ahead"])
+	_check("an easy bot spoils blows, a hard one none", cat_input.cat_brain.skill["mistimes"] > 0.2 and BotSkill.TRAITS[BotSkill.Level.HARD]["mistimes"] == 0.0)
+
+
+## What the bots know about each other and do for each other: learning, the cat's use of its time, blows
+## with a mouse on the shoulder, and mice that save one of them from the cat.
+func _tactics() -> void:
+	var nav := NavGrid.of(_game._world_map)
+	while not nav.mesh_ready():
+		await get_tree().physics_frame
+	var cat_input: PlayerInput = _cat.get_node("Input")
+	var mouse_input: PlayerInput = _mouse.get_node("Input")
+	_game.control(_cat.peer_id)
+	_cat._hit_cooldown = 0.0
+
+	# Learning: what works on one is played on that one, and sooner on the others, too.
+	var book := TrickBook.new("cat_")
+	for k in 12:
+		book.learn(1, "cut_back", 1.4)
+		book.learn(1, "hide_stain", -1.0)
+		book.learn(2, "cut_back", -1.2)
+	var picks := [0, 0]
+	for k in 200:
+		picks[0] += 1 if book.pick(1, ["cut_back", "hide_stain"]) == "cut_back" else 0
+		picks[1] += 1 if book.pick(2, ["cut_back", "hide_stain"]) == "cut_back" else 0
+	_check("a trick that works is played again (%d of 200), one that does not is not (%d)" % picks, picks[0] > 120 and picks[1] < 80) # (by chance: about 148 and 50)
+	book.learns = false
+	_check("a bot that does not learn goes by what it is worth on the whole", is_equal_approx(book.worth(1, "cut_back"), BotTuning.number("cat_cut_back")))
+
+	# The levels: only cats cheat, and only that one hits like a person.
+	_check("no cheating mice", BotSkill.Level.CHEATER >= BotSkill.names_for(Rules.Role.MOUSE).size() and not BotSkill.traits(BotSkill.Level.CHEATER, Rules.Role.MOUSE)["knows_all"])
+	cat_input.bot = true
+	cat_input.set_process(false)
+	cat_input.bot_level = BotSkill.Level.HARD
+	var reach := _cat.hit_reach()
+	cat_input.bot_level = BotSkill.Level.CHEATER
+	_check("the cheater's blows reach farther: %.2f, not %.2f cells" % [_cat.hit_reach(), reach], _cat.hit_reach() > reach)
+
+	# The cat's time.
+	var helper := _spawn_helper_mouse()
+	await _frames(2)
+	var open := _open_square(3)
+	_cat.position = open
+	_mouse.position = open + Vector2(6, 0) * Rules.CELL_SIZE
+	helper.position = open + Vector2(-6, 0) * Rules.CELL_SIZE
+	var mind := CatBrain.new(_cat, cat_input)
+	mind._sense = MatchSense.of(_cat, _objects)
+	mind._plan._liking = {_mouse.peer_id: 1.0, helper.peer_id: 1.0}
+	var both: Array[PlayerCharacter] = [_mouse, helper]
+	helper.hook_count = 2
+	_check("rather the one it takes only one more hook for", mind._pick_target(both, _objects) == helper)
+	helper.hook_count = 0
+	_mouse.health = Rules.Health.INJURED
+	_check("rather the hurt one of two fresh ones", mind._pick_target(both, _objects) == _mouse)
+	for k in 6:
+		mind._plan.hit_after(_mouse, 55.0, false)
+	_mouse.health = Rules.Health.HEALTHY
+	_check("rather not the one that always leads it about", mind._pick_target(both, _objects) == helper)
+	helper.position = open + Vector2(-8, 0) * Rules.CELL_SIZE
+	_mouse.position = open + Vector2(9, 0) * Rules.CELL_SIZE
+	_check("a chase that leads nowhere is dropped for an easier one", mind._plan.should_drop(_mouse, 30.0, _objects, both))
+	_check("one that has just begun is not", not mind._plan.should_drop(_mouse, 2.0, _objects, both))
+	_cat.position = _objects.generator_spot(0, _objects.generators[0]["sides"][0])
+	mind._progress[0] = 0.5
+	_check("a kick at a half done generator pays with nobody about", mind._plan.kick_pays(0, _objects, null))
+	mind._progress[0] = 0.0
+	_check("at one nobody has touched it does not", not mind._plan.kick_pays(0, _objects, null))
+
+	# A pallet between the two: how to get past it without being under it.
+	for index in _objects.pallets.size():
+		var it: Dictionary = _objects.pallets[index]
+		var before: Vector2 = it["center"] - it["across"] * 7.0 * Rules.CELL_SIZE
+		var behind: Vector2 = it["center"] + it["across"] * 1.3 * Rules.CELL_SIZE
+		if MapGenerator.level_at(NavGrid.cell_of(it["center"]))["level"] != 0 or not nav.clear_line(before, behind):
+			continue
+		_check("the pallet between them", PalletGame.between(_objects, before, behind, MatchObjects.PalletState.UP) == index \
+			and PalletGame.between(_objects, behind, behind + it["across"] * 32.0, MatchObjects.PalletState.UP) < 0)
+		var round_it := PalletGame.way_round(nav, it, before, behind)
+		_check("the way round is longer than the one through it: %.0f cells" % round_it[0], round_it[0] > 8.3)
+		_cat.position = before
+		_mouse.position = behind
+		mind._reader.follow(behind, 0.0)
+		mind.skill = BotSkill.TRAITS[BotSkill.Level.HARD]
+		mind._clock = 10.0
+		var tricks := mind._tricks_here(_mouse, nav, _objects, [], before.distance_to(behind) / Rules.CELL_SIZE)
+		_check("before a pallet it can pretend to come (%s)" % [tricks.keys()], tricks.has("fake_pallet"))
+		_check("but never as far as it falls", tricks.has("fake_pallet") and absf(PalletGame.depth(it, tricks["fake_pallet"]["way"][0][0])) > Rules.PALLET_STUN_REACH)
+		break
+
+	# A hard mouse knows where one can run round for long.
+	var chase_map := ChaseMap.of(_game._world_map, _objects)
+	for k in 2000:
+		chase_map.warm_up()
+		if chase_map._is_rated():
+			break
+		await get_tree().process_frame
+	var ratings: Array = chase_map._weakness.values()
+	_check("it tells good places from weak ones: %.2f to %.2f" % [ratings.min(), ratings.max()], chase_map._is_rated() and ratings.min() < ratings.max())
+
+	var laps: Array = [] # [strength, cells the cat goes round]
+	for opening: Dictionary in _objects.vaults + _objects.pallets:
+		var off: Vector2 = opening["across"] * 1.6 * Rules.CELL_SIZE
+		laps.append([snappedf(PalletGame.loop_strength(nav, _objects, opening), 0.01), snappedf(PalletGame.way_round(nav, opening, opening["center"] + off, opening["center"] - off)[0], 0.1)])
+	print("laps (strength, cells round): %s" % [laps])
+	_check("no good lap that is too short", laps.all(func(lap: Array) -> bool: return lap[0] < 0.4 or lap[1] > 8.0))
+
+	# A swipe with a mouse on the shoulder: at whoever stands in the way.
+	cat_input.bot = false
+	_mouse.dev_reset(Rules.Health.HEALTHY, true)
+	helper.dev_reset(Rules.Health.HEALTHY, true)
+	await _carry_helper(helper, open)
+	_mouse.position = open + Vector2(1.5, 0) * Rules.CELL_SIZE
+	cat_input.aim = Vector2.RIGHT
+	await _frames(3)
+	cat_input.attack_presses += 1
+	cat_input.attack_held = true
+	await _seconds(0.4)
+	cat_input.attack_held = false
+	_check("a cat that carries a mouse hits another in its way", _mouse.health == Rules.Health.INJURED and _cat.carrying == helper)
+	_cat.release_carried()
+
+	# Blinded or stunned in the middle of picking one up: that one is on its feet.
+	for stunned: bool in [true, false]:
+		helper.dev_reset(Rules.Health.DYING, true)
+		_cat.position = open
+		_cat._hit_cooldown = 0.0
+		_cat._stun_left = 0.0
+		_mouse.position = _far_corner(open)
+		helper.position = open + Vector2(1.0, 0) * Rules.CELL_SIZE
+		cat_input.aim = Vector2.RIGHT
+		await _frames(3)
+		cat_input.vault_presses += 1
+		await _seconds(Rules.PICKUP_TIME * 0.6)
+		_check("it is being picked up", helper.action_name == "being picked up")
+		if stunned:
+			_cat.stun(0.5)
+		else:
+			_cat.go_blind(0.5)
+		await _frames(2)
+		_check("%s while it picks one up: that one gets away" % ("stunned" if stunned else "blinded"),
+			helper.health == Rules.Health.INJURED and helper.carried_by == null and _cat.carrying == null and helper.posture == Rules.Posture.STAND)
+		await _seconds(1.0)
+
+	# A mouse with a light saves it by itself.
+	mouse_input.bot_level = BotSkill.Level.HARD
+	_mouse.dev_reset(Rules.Health.HEALTHY, true)
+	_give(Rules.Item.FLASHLIGHT, Rules.Quality.EPIC)
+	helper.dev_reset(Rules.Health.HEALTHY, true)
+	await _carry_helper(helper, open)
+	_mouse.position = open + Vector2(6, 0) * Rules.CELL_SIZE
+	cat_input.aim = Vector2.RIGHT
+	_wake(_mouse)
+	for k in 360:
+		await get_tree().physics_frame
+		if _cat.carrying == null:
+			break
+	_check("a flashlight saves it (%s)" % mouse_input.mouse_brain.reason, _cat.carrying == null and helper.health == Rules.Health.INJURED)
+	_put_to_sleep(_mouse)
+	_give(Rules.Item.NONE)
+
+	# And a pallet on the cat's way, pulled down in time.
+	var saved := false
+	var tried := false
+	for pallet: Dictionary in _objects.pallets:
+		var along: Vector2 = pallet["across"]
+		if MapGenerator.level_at(NavGrid.cell_of(pallet["center"]))["level"] != 0 or not nav.clear_line(pallet["center"] - along * 112.0, pallet["center"] + along * 48.0):
+			continue
+		tried = true
+		await _seconds(1.0)
+		_cat._stun_left = 0.0
+		helper.dev_reset(Rules.Health.HEALTHY, true)
+		await _carry_helper(helper, pallet["center"] - along * 112.0)
+		_mouse.position = pallet["center"] + along * 1.2 * Rules.CELL_SIZE
+		var brain := _wake(_mouse)
+		brain._goal = {"kind": "pallet save", "key": "pallet save %d" % helper.peer_id, "target": helper.peer_id, "spot": _mouse.position,
+			"pallet": _objects.pallets.find(pallet)}
+		brain._decide_left = 10.0
+		for k in 200:
+			cat_input.direction = along
+			cat_input.aim = along
+			await get_tree().physics_frame
+			if _cat.carrying == null:
+				break
+		saved = _cat.carrying == null
+		cat_input.direction = Vector2.ZERO
+		_put_to_sleep(_mouse)
+		break
+	_check("a pallet saves it", saved or not tried)
+	helper.position = Vector2.ONE * 3.0 * Rules.CELL_SIZE
+
+
+## The cat stands at `at` with `helper` on its shoulder.
+func _carry_helper(helper: PlayerCharacter, at: Vector2) -> void:
+	_cat.position = at
+	_cat._hit_cooldown = 0.0
+	helper.dev_reset(Rules.Health.DYING, true)
+	helper.position = at
+	_cat.pick_up(helper)
+	await _frames(2)
 
 
 ## What the bots make of their perks, their items, the things on the map and each other.
@@ -2289,9 +2519,9 @@ func _habits() -> void:
 
 
 ## `mouse` from now on by a new mind of its own.
-func _wake(mouse: PlayerCharacter, style := MouseBrain.Style.BALANCED) -> MouseBrain:
+func _wake(mouse: PlayerCharacter) -> MouseBrain:
 	var input: PlayerInput = mouse.get_node("Input")
-	input.mouse_brain = MouseBrain.new(mouse, input, style)
+	input.mouse_brain = MouseBrain.new(mouse, input)
 	input.mouse_brain._nature["whims"] = 1
 	input.bot = true
 	input.set_process(true)
@@ -2375,8 +2605,11 @@ func _gathers() -> void:
 			mouse.dev_reset(Rules.Health.HEALTHY, true)
 			mouse.perk = perk
 			mouse.position = spots[0]
-			_wake(mouse, MouseBrain.Style.OBJECTIVE)
-		await _seconds(2.0)
+			_wake(mouse)
+		for k in 50: # (until both have made up their minds)
+			await _seconds(0.1)
+			if k >= 19 and [_mouse, helper].all(func(mouse: PlayerCharacter) -> bool: return not mouse.get_node("Input").mouse_brain._goal.is_empty()):
+				break
 		firsts[perk] = [_mouse, helper].map(func(mouse: PlayerCharacter) -> String: return mouse.get_node("Input").mouse_brain._goal.get("key", ""))
 		for mouse: PlayerCharacter in [_mouse, helper]:
 			_put_to_sleep(mouse)
@@ -2406,18 +2639,24 @@ func _opens_and_hides() -> void:
 	_mouse.position = MatchObjects.front_spot(chest)
 	_cat.position = _far_corner(_mouse.position)
 	_give(Rules.Item.NONE)
-	var brain := _wake(_mouse, MouseBrain.Style.CHASER) # (the others may rather go to a generator, if one is near)
+	var needed := _objects.required_generators
+	_objects.required_generators = 0 # (nothing to repair: that would come first)
+	var brain := _wake(_mouse)
 	for k in 60:
 		if k % 20 == 0 and k > 0 and not chest["opened"]: # (now and then one prefers a generator: another mind)
 			_put_to_sleep(_mouse)
 			_give(Rules.Item.NONE)
 			_mouse.position = MatchObjects.front_spot(chest)
-			brain = _wake(_mouse, MouseBrain.Style.CHASER)
-		await _seconds(0.5)
+			brain = _wake(_mouse)
+		await _seconds(0.1)
+		if chest["opened"]:
+			_objects.required_generators = needed # (else a toolbox in there is worth nothing)
+		await _seconds(0.4)
 		if _mouse.item != Rules.Item.NONE and chest["opened"]:
 			break
 	_check("opened a chest and took a %s (%s, %.1f cells off, %s)" % [Rules.item_name(_mouse.item), brain.reason, _mouse.position.distance_to(MatchObjects.front_spot(chest)) / Rules.CELL_SIZE, chest["opened"]], chest["opened"]
 		and (_mouse.item != Rules.Item.NONE or brain._goal.get("kind", "") != "chest"))
+	_objects.required_generators = needed
 	var hurt := BotHabits.for_item(Rules.Item.MEDKIT).worth(brain)
 	_mouse.health = Rules.Health.INJURED
 	_check("a medkit is worth more to the hurt", BotHabits.for_item(Rules.Item.MEDKIT).worth(brain) > hurt)
@@ -2466,7 +2705,7 @@ func _scatters() -> void:
 	_mouse.position = room
 	helper.position = room + Vector2(3, 0) * Rules.CELL_SIZE
 	var brain := _wake(_mouse)
-	_check("it heeds who is close by", brain._crowd().size() == 1)
+	_check("it heeds who is close by", brain._crowd().any(func(other: Array) -> bool: return other[0].dot(Vector2.RIGHT) > 0.95))
 	_put_to_sleep(_mouse)
 
 
@@ -2509,7 +2748,7 @@ func _lies_in_wait() -> void:
 		mouse.position = _far_corner(_objects.generators[0]["center"])
 	_cat.perk = Perks.Perk.INSIDIOUS
 	_cat.position = _objects.generator_spot(0, _objects.generators[0]["sides"][0])
-	input.cat_brain = CatBrain.new(_cat, input, CatBrain.Style.BALANCED)
+	input.cat_brain = CatBrain.new(_cat, input)
 	input.cat_brain._progress[0] = 0.4
 	input.bot = true
 	input.set_process(true)
@@ -2574,8 +2813,10 @@ func _duel() -> void:
 		for character: PlayerCharacter in [_cat, _mouse]:
 			var input: PlayerInput = character.get_node("Input")
 			input.bot_level = BotSkill.by_name(options.get("cat-level" if character == _cat else "mouse-level", "easy")) as BotSkill.Level
-			input.mouse_style = MouseBrain.Style.CHASER
-			input.cat_style = CatBrain.Style.HUNTER
+			if character == _cat:
+				input.cat_brain = CatBrain.new(_cat, input)
+				input.cat_brain.skill = BotSkill.traits(input.bot_level, Rules.Role.CAT)
+				input.cat_brain.keeps_at_it = true
 			input.bot = true
 			input.set_process(true)
 		_game.control(_cat.peer_id)
@@ -4144,7 +4385,8 @@ func _swing() -> void:
 	await _seconds(0.35)
 
 
-## Binoculars: the better, the farther one sees, with the camera; one can only walk meanwhile. With --shot=PATH a picture.
+## Binoculars: the better, the farther one sees, in a strip toward the cursor; the camera keeps its zoom
+## and goes out along it; one can only walk meanwhile. With --shot=PATH a picture.
 func _binoculars() -> void:
 	var input: PlayerInput = _mouse.get_node("Input")
 	var plain := Rules.MOUSE_VIEW_RADIUS
@@ -4163,8 +4405,13 @@ func _binoculars() -> void:
 		await get_tree().process_frame
 		var whole: float = plain * Rules.BINOCULARS_SIGHT[quality]
 		_check("%s: %.1f cells" % [Rules.item_label(Rules.Item.BINOCULARS, quality), _mouse.view_range()], is_equal_approx(_mouse.view_range(), whole))
-		var seen := get_viewport().get_visible_rect().size / get_viewport().get_camera_2d().zoom.x / Rules.CELL_SIZE
-		_check("all of it on the screen (%s)" % seen, minf(seen.x, seen.y) * Settings.view_zoom >= whole * 2.0 - 0.1)
+		_check("the zoom stays", is_equal_approx(get_viewport().get_camera_2d().zoom.x, near))
+		_check("only a strip: %.0f degrees" % _mouse.view_angle(), is_equal_approx(_mouse.view_angle(), Rules.BINOCULARS_ANGLE))
+		# (the cursor at the edge of the screen: the end of the strip)
+		var view := get_viewport().get_visible_rect().size
+		var half := minf(view.x, view.y) / 2.0 / near / Rules.CELL_SIZE
+		var out := get_viewport().get_camera_2d().position.length() / Rules.CELL_SIZE
+		_check("the camera out along it, never beyond its end: %.1f cells" % out, out + half <= maxf(whole, half) + 0.1)
 		_check("they wear off (%.3f)" % _mouse.item_charge, _mouse.item_charge < 1.0 and _mouse.item_charge > 0.9)
 	await _shot_if_asked()
 	input.run = true
@@ -4182,12 +4429,16 @@ func _binoculars() -> void:
 	var spot := _open_strip(0, 20, 1)
 	if spot != _mouse.position:
 		_mouse.position = spot
+		input.aim = Vector2.RIGHT
 		_cat.position = spot + Vector2(20.0 * Rules.CELL_SIZE, 0)
 		await _frames(3)
 		_check("the cat 20 cells away: not seen", not Sight.can_see(_mouse, _cat, _game._world_map))
 		input.use_item = true
 		await _seconds(Rules.BINOCULARS_RAISE + 0.3)
 		_check("through them it is", Sight.can_see(_mouse, _cat, _game._world_map))
+		input.aim = Vector2.DOWN
+		await _frames(2)
+		_check("but not when they point elsewhere", not Sight.can_see(_mouse, _cat, _game._world_map))
 		_mouse.item_charge = 0.01
 		await _seconds(1.0)
 		_check("used up: they stay, empty", _mouse.item == Rules.Item.BINOCULARS and _mouse.item_charge == 0.0 and not _mouse.using_item and _mouse.view_range() == plain)
@@ -5036,7 +5287,7 @@ func _attack() -> void:
 		_cat.position = spot
 		_cat.facing = Vector2.RIGHT
 		var by_hand := _cat._mouse_in_reach() == _mouse
-		cat_input.cat_brain = CatBrain.new(_cat, cat_input, CatBrain.Style.BALANCED)
+		cat_input.cat_brain = CatBrain.new(_cat, cat_input)
 		var by_bot := _cat._mouse_in_reach() == _mouse
 		cat_input.cat_brain = null
 		_check("%.1f ahead, %.1f aside: a person %s, a bot misses" % [how[0], how[1], "hits" if by_hand else "misses"],

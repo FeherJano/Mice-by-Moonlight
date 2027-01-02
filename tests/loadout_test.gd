@@ -52,7 +52,7 @@ func _run() -> void:
 	var game := get_tree().current_scene
 	for c: PlayerCharacter in game._characters.get_children():
 		if c != me:
-			_check("%s has the perk of its style, no item" % c.display_name, c.perk == Perks.LISTS[c.role][Network.players[c.peer_id]["style"]] and c.item == Rules.Item.NONE)
+			_check("%s has a perk of its own, no item" % c.display_name, c.perk == Network.players[c.peer_id]["loadout"]["cat" if c.role == Rules.Role.CAT else "mouse"] and c.perk in Perks.LISTS[c.role] and c.item == Rules.Item.NONE)
 	while Network.loading.is_open():
 		await get_tree().process_frame
 	await _seconds(1.0)
@@ -124,7 +124,7 @@ func _rules_of_choice() -> void:
 	var greedy := Perks.checked({"mouse": Perks.Perk.CLAWS, "cat": "all of them", "item": Rules.Item.MEDKIT, "quality": Rules.Quality.EPIC})
 	_check("no perk of the other side, no quality: %s" % greedy, greedy == {"mouse": Perks.Perk.SELF_CARE, "cat": Perks.Perk.CLAWS, "item": Rules.Item.MEDKIT})
 	for role: Rules.Role in Perks.LISTS:
-		_check("one perk for each style", Perks.LISTS[role].size() == 4)
+		_check("four perks to choose from", Perks.LISTS[role].size() == 4)
 		for perk: Perks.Perk in Perks.LISTS[role]:
 			_check("%s: %s" % [Perks.title(perk), Perks.text(perk)], not Perks.text(perk).contains("{") and Perks.icon(perk) != null)
 

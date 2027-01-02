@@ -42,7 +42,7 @@ Csak a hibákat írja ki, a teljes naplók helyét a végén.
 | látás, köd | `sight soft_walls hill locker lookdown` |
 | tutorial, gombok | `tutorial_mouse tutorial_cat menus hints` |
 | lobby, módok | `lobby infection map_options` |
-| botok | `eightways wits habits`, és mérésre a `python tools/duel.py` |
+| botok | `eightways wits habits tactics`; mérésre a `python tools/duel.py` (üldözések) és a `python tools/bot_match.py` (egész meccsek) |
 
 ## Dev teszt
 
@@ -97,8 +97,8 @@ Parancssoros debug kapcsolók (a `--` után):
 | `--tutorial=mouse` / `--tutorial=cat` | azonnal ezt a tutorialt indítja |
 | `--autostart=N` | a host N játékosnál magától indítja a meccset |
 | `--bot` | a saját karaktert bot irányítja ([Botok](botok.md)) |
-| `--bot-level=SZINT` | a botok nehézsége: `easy`, `normal`, `hard` (alap) |
-| `--bot-style=STÍLUS` | a bot stílusa; egér: `balanced` (alap), `objective`, `altruist`, `chaser`; macska: `balanced` (alap), `patroller`, `hunter`, `camper` |
+| `--bot-level=SZINT` | a botok nehézsége: `easy`, `normal`, `hard` (alap), `cheater` (csak macska) |
+| `--tune=NÉV:SZÁM,...` | a botok más számokkal (`BotTuning`) |
 | `--test=cat` / `--test=mouse` | azonnal dev teszt futást indít (macska és egér), ezt a karaktert irányítva |
 | `--map=N` | az N-edik elrendezés-preset (0-tól; -1 véletlen, -20-tól -25-ig a beltéri épületek, -30-tól -35-ig a kültéri stílusok), dev tesztben és hostként |
 | `--quit-after=MP` | ennyi másodperc után kiírja az állapotot és kilép |
@@ -111,7 +111,7 @@ A `--headless` kapcsolóval ablak nélkül is fut, így két botos példánnyal 
 A meccsszabályok a valódi játékban, szkriptelt dev futásként tesztelhetők (ok/FAIL sorokat írnak, aztán kilépnek):
 
 ```
-python tools/test.py [kick locker ...] [--map test]   # több teszt párhuzamosan, csak a hibákat írja ki; név nélkül mind (kb. 4 perc)
+python tools/test.py [kick locker ...] [--map test]   # több teszt párhuzamosan, csak a hibákat írja ki; név nélkül mind (kb. fél óra)
 godot --headless --path . -- --test=mouse --scenario=pallet
 godot --headless --path . -- --test=mouse --scenario=objectives
 godot --headless --path . -- --test=cat --scenario=kick [--shot=C:/tmp/kick.png]   # generátor rúgása, visszafejlődés

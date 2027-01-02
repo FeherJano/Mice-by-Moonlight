@@ -74,9 +74,10 @@ func _lesson(side: String) -> void:
 	await _frames(20)
 	await _shot("%s_%02d" % [side, number + 1])
 	_check("%s: not done by itself" % title, _tutorial.index == number and _tutorial.state == Tutorial.State.LESSON)
+	var limit := LIMIT * 2.0 if title == "The chase" else LIMIT # (that takes as long as the bot holds out)
 	var waited := 0.0
 	var again := false
-	while _tutorial.index == number and _tutorial.state != Tutorial.State.FINISHED and waited < LIMIT:
+	while _tutorial.index == number and _tutorial.state != Tutorial.State.FINISHED and waited < limit:
 		if _tutorial.state == Tutorial.State.LESSON:
 			_act(title, waited)
 		else:
@@ -84,8 +85,8 @@ func _lesson(side: String) -> void:
 			again = again or _tutorial.state == Tutorial.State.AGAIN
 		await get_tree().physics_frame
 		waited += get_physics_process_delta_time()
-	_check("%s %d %s (%.0f s)%s" % [side, number + 1, title, waited, ", at the second try" if again else ""], waited < LIMIT)
-	if waited >= LIMIT:
+	_check("%s %d %s (%.0f s)%s" % [side, number + 1, title, waited, ", at the second try" if again else ""], waited < limit)
+	if waited >= limit:
 		print("   at cell %s, %s, target %s" % [NavGrid.cell_of(_me.position), _me.describe(), NavGrid.cell_of(_tutorial.target())])
 		_tutorial.open(number + 1)
 		await get_tree().physics_frame
@@ -223,8 +224,8 @@ func _work(target: Vector2) -> void:
 		_tutorial.go(_me, target)
 	elif _me.action_name == "" and _tutorial.rules._interact_use(_me).is_empty():
 		_input.direction = _me.position.direction_to(target)
-	else:
-		_input.interact = true
+	else: # (let go now and then while nothing happens: after taking an item one has to press again)
+		_input.interact = _me.action_name != "" or Engine.get_physics_frames() % 30 > 3
 
 
 func _hunt(lunge: bool) -> void:
@@ -247,7 +248,7 @@ func _flee(target: Vector2) -> void:
 		return
 	if not _tutorial.note.has("bot"): # (a bot is good at it)
 		_tutorial.note["bot"] = true
-		_input.mouse_brain = MouseBrain.new(_me, _input, MouseBrain.Style.BALANCED)
+		_input.mouse_brain = MouseBrain.new(_me, _input)
 		_input.mouse_brain.skill = BotSkill.TRAITS[BotSkill.Level.HARD]
 	_input.run = true
 	_input.mouse_brain.think(get_physics_process_delta_time())

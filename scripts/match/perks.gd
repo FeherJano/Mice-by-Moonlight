@@ -4,8 +4,7 @@ extends RefCounted
 ## when it is the cat, and a common item for the mouse. Chosen in the lobby
 ## (LoadoutPicker), kept in the settings, only used in the mode Match. The others of one's
 ## own side see it there, the other side does not (Network.loadout_seen()).
-## There is one perk for every way to play, in the order of the bots' styles
-## (MouseBrain.Style, CatBrain.Style): a bot has the one of its style, and no item.
+## There is one perk for every way to play. A bot gets one that no other bot has, and no item.
 ## What a perk does is in Rules (PERK_...) and where that job is done, mostly MatchRules.
 
 enum Perk { NONE, SELF_CARE, TEAMWORK, KINDRED, SPRINT, CLAWS, PAWS, BULLDOZER, INSIDIOUS }
@@ -32,11 +31,21 @@ const ITEMS := {
 	Rules.Item.TOOLBOX: "Repair faster for a while.",
 	Rules.Item.MAP: "Shows generators, chests and exits around you for a few seconds.",
 	Rules.Item.TOY: "Runs off and leaves tracks like yours, to lead the cat astray.",
-	Rules.Item.BINOCULARS: "See farther all around while you look through them.",
+	Rules.Item.BINOCULARS: "See much farther, but only in a narrow strip, while you look through them.",
 	Rules.Item.FLASHLIGHT: "Blind the cat with it if you hit its eyes.",
 }
 
 static var _icons := {} # (kept: a texture nobody holds is gone before it is drawn)
+
+
+static func of_a_bot(players: Dictionary) -> Dictionary:
+	var perks := {}
+	for role: int in LISTS:
+		var key := "cat" if role == Rules.Role.CAT else "mouse"
+		var taken: Array = players.values().filter(func(entry: Dictionary) -> bool: return entry["bot"]).map(func(entry: Dictionary) -> int: return entry["loadout"].get(key, Perk.NONE))
+		var free: Array = LISTS[role].filter(func(perk: int) -> bool: return perk not in taken)
+		perks[key] = (free if not free.is_empty() else LISTS[role]).pick_random()
+	return {"mouse": perks["mouse"], "cat": perks["cat"], "item": Rules.Item.NONE}
 
 
 static func plain() -> Dictionary:

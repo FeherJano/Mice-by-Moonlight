@@ -83,7 +83,7 @@ class Sprint extends Habit:
 		if me.perk_active or not brain.input.run or brain.input.direction.is_zero_approx():
 			return
 		if brain.is_fleeing():
-			if me.perk_rest == 0 and brain.skill["thinks_ahead"] and not _now(brain):
+			if me.perk_rest == 0 and brain.skill["cunning"] > 0.3 and not _now(brain):
 				brain.input.run = false
 				brain.reason += ", saving its sprint"
 			return
@@ -207,6 +207,8 @@ class Binoculars extends Habit:
 	func finish(brain: MouseBrain) -> void:
 		if brain._goal.get("kind", "") == "repair" and brain.input.interact and brain.me.terror > 0.05 and not brain.is_fleeing():
 			brain.input.use_item = not brain._cat_seen_within(1.0)
+			if brain.input.use_item: # one strip after the other, all around
+				brain.input.aim = Vector2.from_angle(brain._clock * 2.0)
 
 
 ## A toy mouse is sent off while the cat can't see which of the two is which.
@@ -221,8 +223,8 @@ class Toy extends Habit:
 
 ## (How it blinds: MouseBrain._blind_the_cat().)
 class Light extends Habit:
-	func worth(brain: MouseBrain) -> float:
-		return 0.6 if brain.style in [MouseBrain.Style.ALTRUIST, MouseBrain.Style.CHASER] else 0.4
+	func worth(_brain: MouseBrain) -> float:
+		return 0.5
 
 
 static var PERKS := {

@@ -9,44 +9,29 @@ extends RefCounted
 ## window or just distance between itself and the cat, drops pallets when the cat
 ## is right behind, vaults, and sometimes hides in a locker. Otherwise it picks the
 ## goal with the best score: repair, unhook, heal, open a gate, escape, the hatch,
-## a chest, a medkit, drawing the cat away from a teammate, or looking around.
+## a chest, a medkit, helping a teammate in trouble (MouseHelp), or looking around.
+## Once the cat has lost sight of it, it has more than one way to stay lost (_shake_off()): run on,
+## walk and leave no scratch marks, or hide in a locker. Which one works on this cat it finds out
+## (TrickBook). What it risks depends on how the match stands (MatchSense).
 ## What its perk, its item and the team's perks change about that is in BotHabits. Each bot has
 ## a nature of its own as well (_nature), so that they do not all do the same.
-## The styles weigh these differently:
-## - OBJECTIVE: generators first; keeps repairing in the terror radius, hides
-##   rather than runs, unhooks only when nobody else can.
-## - ALTRUIST: unhooks, heals and picks up teammates; waits out a camping cat.
-## - CHASER: wants the cat's attention: draws it away from teammates and loops it
-##   around pallets and windows as long as it can, dropping pallets late (stuns).
-## - BALANCED: a bit of everything.
 
-enum Style { BALANCED, OBJECTIVE, ALTRUIST, CHASER }
-const STYLE_NAMES := ["Balanced", "Objective", "Altruist", "Chaser"]
-
-## Goal weights by style.
-const WEIGHTS := {
-	Style.BALANCED: {"repair": 1.0, "unhook": 1.3, "heal": 1.0, "gate": 1.4, "escape": 1.0, "chest": 0.6,
-		"self_heal": 1.0, "distract": 0.35, "explore": 1.0},
-	Style.OBJECTIVE: {"repair": 1.7, "unhook": 0.6, "heal": 0.35, "gate": 1.8, "escape": 1.0, "chest": 0.7,
-		"self_heal": 0.8, "distract": 0.0, "explore": 1.0},
-	Style.ALTRUIST: {"repair": 0.8, "unhook": 2.0, "heal": 1.8, "gate": 1.1, "escape": 0.8, "chest": 0.5,
-		"self_heal": 1.2, "distract": 0.35, "explore": 1.0},
-	Style.CHASER: {"repair": 0.7, "unhook": 1.1, "heal": 0.6, "gate": 1.2, "escape": 1.0, "chest": 0.8,
-		"self_heal": 0.9, "distract": 1.8, "explore": 1.0},
-}
+## How much it cares about each goal.
+const WEIGHTS := {"repair": 1.1, "unhook": 1.5, "heal": 1.1, "gate": 1.5, "escape": 1.0, "chest": 0.6,
+	"self_heal": 1.0, "distract": 0.35, "explore": 1.0}
 ## The cat counts as a threat closer than this (cells), when seen.
-const THREAT_RANGE := {Style.BALANCED: 15.0, Style.OBJECTIVE: 11.0, Style.ALTRUIST: 15.0, Style.CHASER: 22.0}
+const THREAT_RANGE := 15.0
 ## Terror radius strength above which the mouse sneaks (walks, crouches).
-const TERROR_TOLERANCE := {Style.BALANCED: 0.45, Style.OBJECTIVE: 0.7, Style.ALTRUIST: 0.5, Style.CHASER: 1.1}
-## Drops a pallet when the cat is this close to it (cells). Dropping takes
-## Rules.PALLET_DROP_TIME, in which the cat covers about 3.5 cells: around 4 cells
-## it arrives just as the pallet falls (a stun); further out is safer, no stun.
-const PALLET_TRIGGER := {Style.BALANCED: 4.6, Style.OBJECTIVE: 5.4, Style.ALTRUIST: 4.8, Style.CHASER: 4.0}
-## How much a flee spot by a pallet or window is worth, by style.
-const LOOP_BONUS := {Style.BALANCED: 2.5, Style.OBJECTIVE: 1.5, Style.ALTRUIST: 2.0, Style.CHASER: 4.5}
+const TERROR_TOLERANCE := 0.55
+## How much a flee spot by a pallet or window is worth.
+const LOOP_BONUS := 2.5
 ## Chance, per threat, of hiding in a nearby locker instead of running.
 const WORTH_A_STOP := 0.12 ## So much better an item has to be (BotHabits.Habit.worth()).
-const LOCKER_CHANCE := {Style.BALANCED: 0.15, Style.OBJECTIVE: 0.3, Style.ALTRUIST: 0.1, Style.CHASER: 0.0}
+const LOCKER_CHANCE := 0.15
+const RUN_UP := 3.4 ## Cells straight at an opening for a fast vault (Rules.VAULT_RUN_UP, and a bit).
+const FAKE_TIME := 0.13 ## Seconds it pretends to drop a pallet; then there is still time to do it.
+const SHAKE_SHOWS := 7.0 ## Seconds out of the cat's sight after which it has shaken it off.
+const COVER_TIME := 1.0 ## Looks for a better place to walk to this often.
 const LOCKER_RANGE := 10.0 ## Cells to a locker worth running to.
 const DISTANCE_SCALE := 45.0 ## Cells at which a goal is worth half as much.
 ## ... except these, worth crossing the map for.
@@ -60,7 +45,6 @@ const CAUTIOUS_TIME := 7.0
 const CAUTIOUS_RANGE := 16.0
 const HIDDEN_LIMIT := 1.2
 const DODGE_TIME := 0.3
-const FLEE_TIME := 0.35
 const KEEP_BONUS := 1.25 ## The current goal's score is raised this much (no flip-flopping).
 const CAMP_RANGE := 14.0 ## A cat seen this close to a hook is camping it.
 
@@ -73,9 +57,8 @@ static var claims := {}
 
 var me: PlayerCharacter
 var input: PlayerInput
-var style := Style.BALANCED
 ## How good it is (a row of BotSkill.TRAITS).
-var skill: Dictionary = BotSkill.TRAITS[BotSkill.Level.HARD]:
+var skill: Dictionary = BotSkill.traits(BotSkill.Level.HARD, Rules.Role.MOUSE):
 	set(value):
 		skill = value
 		_reader.reaction = value["reaction"]
@@ -107,6 +90,21 @@ var _wiggle_side := 1.0
 var _locker_time := 0.0
 var _explore_spot := Vector2.INF
 var _explore_left := 0.0
+var sense: MatchSense
+var _sense_left := 0.0
+var _help := MouseHelp.new(self)
+var _slam := false # it only goes into this locker to make a noise
+var _book := TrickBook.new("mouse_")
+var _brave_after := -INF
+var _pallet_bet: Array = [] # how it plays this pallet: [which, how, since when, health, the cat shied]
+var _past_pallets_until := -INF # it runs on and leaves the pallet standing
+var _shake := "" # how it gets rid of a cat that has lost it
+var _shake_since := -INF
+var _cover := Vector2.INF # where it walks to, out of the cat's sight
+var _cover_left := 0.0
+var _stand_until := -INF # it hesitates
+var _slip_until := -INF # it has the wrong key down
+var _run_up: Dictionary = {} # the opening it runs at in a straight line: {"from", "center", "into", "until"}
 var _seen_mice := {} # id -> clock when last seen
 var _perk_habit: BotHabits.Habit
 var _habit_of := -1 # the perk that is for
@@ -115,10 +113,9 @@ var _habit_of := -1 # the perk that is for
 var _nature := {"nerve": randf_range(0.85, 1.2), "loner": randf_range(0.8, 2.2), "whims": randi()}
 
 
-func _init(character: PlayerCharacter, character_input: PlayerInput, play_style: Style) -> void:
+func _init(character: PlayerCharacter, character_input: PlayerInput) -> void:
 	me = character
 	input = character_input
-	style = play_style
 
 
 ## A skill check result for this bot (MatchRules asks for bots on the server).
@@ -126,11 +123,10 @@ func _init(character: PlayerCharacter, character_input: PlayerInput, play_style:
 func skill_result(job: String, zone := 1.0) -> int:
 	var roll := randf()
 	if job == "struggle":
-		return MatchRules.Result.FAIL if roll < lerpf(0.55, 0.04, zone) else MatchRules.Result.GREAT if roll > 0.88 else MatchRules.Result.GOOD
-	var great := 0.2 if style == Style.OBJECTIVE else 0.14
-	if roll < great:
+		return MatchRules.Result.FAIL if roll < lerpf(0.55, 0.04, zone) * (0.5 + 4.0 * skill["fumbles"]) else MatchRules.Result.GREAT if roll > 0.88 else MatchRules.Result.GOOD
+	if roll < skill["great"]:
 		return MatchRules.Result.GREAT
-	return MatchRules.Result.FAIL if roll > 0.88 else MatchRules.Result.GOOD
+	return MatchRules.Result.FAIL if roll > 1.0 - skill["fumbles"] else MatchRules.Result.GOOD
 
 
 func think(delta: float) -> void:
@@ -164,8 +160,14 @@ func _think(delta: float) -> void:
 		_wiggle(delta)
 		return
 	_look(world)
-	if skill["thinks_ahead"]:
-		ChaseMap.of(world, objects).warm_up()
+	ChaseMap.of(world, objects).warm_up()
+	_sense_left -= delta
+	if sense == null or _sense_left <= 0.0:
+		_sense_left = 0.5
+		sense = MatchSense.of(me, objects)
+		_book.learns = skill["learns"]
+	_settle_shake()
+	_settle_pallet()
 	if me.locker_index >= 0:
 		_hide(delta)
 		return
@@ -176,7 +178,15 @@ func _think(delta: float) -> void:
 		return
 	if _blind_the_cat(delta, world):
 		return
-	if _threatened():
+	if _help.is_brave(_goal) and _help.is_valid(_goal, objects):
+		_threat_since = -INF
+		_decide_left -= delta
+		if _decide_left <= 0.0: # (is that still the best it can do?)
+			_decide_left = DECIDE_TIME
+			_choose_goal(world, objects)
+		_pursue(delta, world, objects)
+		return
+	if _threatened() and not _braves_it(world, objects):
 		if _threat_since == -INF:
 			_threat_since = _clock
 			_hide_roll = randf()
@@ -188,6 +198,13 @@ func _think(delta: float) -> void:
 		return
 	_threat_since = -INF
 	_flee_spot = Vector2.INF
+	_run_up.clear()
+	if _clock < _stand_until:
+		reason = "hesitate"
+		return
+	if _help.is_brave(_goal):
+		_pursue(delta, world, objects)
+		return
 	if _being_healed():
 		reason = "being healed"
 		return
@@ -251,7 +268,7 @@ func _cat_distance() -> float:
 func _threatened() -> bool:
 	if me.in_chase and _cat_seen_within(4.0):
 		return true
-	if skill["thinks_ahead"] and _cat_seen_within(CAUTIOUS_TIME) and _cat_distance() < CAUTIOUS_RANGE \
+	if _cat_seen_within(CAUTIOUS_TIME) and _cat_distance() < CAUTIOUS_RANGE \
 			and not (_cat and _cat.is_carrying):
 		return true # it can't have gone far: no strolling back into it
 	if not _cat_seen_within(0.6):
@@ -259,7 +276,18 @@ func _threatened() -> bool:
 	var distance := _cat_distance()
 	if _cat and _cat.is_carrying:
 		return distance < 3.0
-	return distance < THREAT_RANGE[style] / _nature["nerve"]
+	return distance < THREAT_RANGE / _nature["nerve"]
+
+
+## With the cat near but busy with a teammate: is there something it can do about it, that is worth it?
+func _braves_it(world: WorldMap, objects: MatchObjects) -> bool:
+	if me.in_chase and _cat_seen_within(0.5) and (_cat == null or not _cat.is_carrying):
+		return false
+	if _clock >= _brave_after and _mice().any(func(c: PlayerCharacter) -> bool: return c.carried_by != null or c.in_chase):
+		_brave_after = _clock + DECIDE_TIME
+		_goal = {}
+		_choose_goal(world, objects)
+	return _help.is_brave(_goal)
 
 
 ## It runs from the cat (and does not hold still for anyone).
@@ -284,7 +312,8 @@ func _being_healed() -> bool:
 ## With a flashlight: shines at a cat that carries a teammate and looks this way, its light
 ## after the point as well as it can.
 func _blind_the_cat(delta: float, world: WorldMap) -> bool:
-	if me.item != Rules.Item.FLASHLIGHT or me.item_charge <= 0.0 or _cat == null or not _cat_seen_within(0.2) or not _cat.is_carrying:
+	if me.item != Rules.Item.FLASHLIGHT or me.item_charge <= 0.0 or _cat == null or not _cat_seen_within(0.2) \
+			or not _cat.is_carrying and _cat.action_name != "pick up":
 		return false
 	var far := _cat_distance()
 	var reach: float = Rules.LIGHT_RANGE[me.item_quality]
@@ -305,38 +334,162 @@ func _blind_the_cat(delta: float, world: WorldMap) -> bool:
 func _evade(delta: float, world: WorldMap, objects: MatchObjects) -> void:
 	_goal = {}
 	var cat_at := _cat_at
-	if _try_pallet(objects, cat_at):
+	_leaves_it(objects, cat_at)
+	if _clock > _past_pallets_until and _try_pallet(objects, cat_at):
 		return
-	if _try_locker(delta, world, objects):
-		return
-	if skill["thinks_ahead"] and _dodge(NavGrid.of(world)):
+	if _dodge(NavGrid.of(world)):
 		return
 	_flee_left -= delta
 	if _clock - _evaded_at > 1.0:
-		_startled_until = _clock + skill["reaction"]
+		_startled_until = _clock + skill["reaction"] + (randf_range(0.2, 0.5) if randf() < skill["hesitates"] else 0.0)
 	_evaded_at = _clock
 	if _clock < _startled_until:
 		return
-	if skill["thinks_ahead"]:
-		if _flee_spot == Vector2.INF or _flee_left <= 0.0 and (ChaseMap.my_turn() or _flee_left < -MOST_LATE):
-			_flee_left = 0.12 + skill["reaction"]
-			_flee_spot = _best_escape(world, objects)
-		if _flee_spot != Vector2.INF and me.position.distance_to(_flee_spot) > 0.4 * Rules.CELL_SIZE:
-			_go(_flee_spot, delta, world)
+	if _shake_off(delta, world, objects):
 		return
-	if _flee_left <= 0.0 or _flee_spot == Vector2.INF or me.position.distance_to(_flee_spot) < 1.2 * Rules.CELL_SIZE:
-		_flee_left = FLEE_TIME + skill["reaction"]
-		var before := _flee_spot
-		_flee_spot = _pick_flee_spot(world, objects, cat_at)
-		if _flee_spot != before:
-			_startled_until = _clock + skill["reaction"] * 0.4 # which way now?
-	_go(_flee_spot, delta, world)
-	input.run = true
+	if _flee_spot == Vector2.INF or _flee_left <= 0.0 and (ChaseMap.my_turn() or _flee_left < -MOST_LATE):
+		_flee_left = 0.12 + skill["reaction"]
+		_flee_spot = _best_escape(world, objects)
+	if _flee_spot != Vector2.INF and me.position.distance_to(_flee_spot) > 0.4 * Rules.CELL_SIZE:
+		if not _runs_up(world, objects):
+			_go(_flee_spot, delta, world)
+
+
+## The cat does not see it (any more). It decides once how to stay out of its sight: running on
+## gets it farthest but leaves scratch marks, walking leaves none, a locker hides it if nobody
+## looks inside. True while it walks or hides.
+func _shake_off(delta: float, world: WorldMap, objects: MatchObjects) -> bool:
+	var lost := _clock - _cat_time
+	if _cat == null or lost < BotTuning.number("sneak_after") or _cat_distance() < 5.0:
+		return false
+	if _shake == "":
+		var ways := ["walk"]
+		if _hide_roll < LOCKER_CHANCE + 0.25 + (0.1 if me.health == Rules.Health.INJURED else 0.0) and _to_a_locker(0.0, world, objects):
+			ways.append("locker")
+		_shake = "run"
+		if randf() < maxf(skill["cunning"], 0.25):
+			_shake = _book.pick(_cat.peer_id, ways + ["run"])
+			if _shake == TrickBook.PLAIN:
+				_shake = "run"
+		_shake_since = _clock
+		_cover = Vector2.INF
+	match _shake:
+		"locker":
+			if _to_a_locker(delta, world, objects):
+				return true
+			_shake = "walk" # (taken, or the cat is too near by now)
+		"walk":
+			_cover_left -= delta
+			if _cover == Vector2.INF or _cover_left <= 0.0 or me.position.distance_to(_cover) < Rules.CELL_SIZE:
+				_cover_left = COVER_TIME
+				_cover = _place_out_of_sight(world)
+			if _cover != Vector2.INF:
+				_go(_cover, delta, world)
+				input.run = false
+				reason = "walk off"
+				return true
+	return false
+
+
+## How it went: seen again soon, or not for a while.
+func _settle_shake() -> void:
+	if _shake == "" or _cat == null:
+		return
+	var seen := me.in_chase and _cat_seen_within(0.2) and _clock - _shake_since > 0.5
+	if seen or _clock - _shake_since > SHAKE_SHOWS:
+		_book.learn(_cat.peer_id, _shake, -1.0 if seen else 1.0)
+		_shake = ""
+
+
+## A place a few steps from here that the cat does not look into from where it was last seen, not
+## the way it saw the mouse go, and not where the others are.
+func _place_out_of_sight(world: WorldMap) -> Vector2:
+	var nav := NavGrid.of(world)
+	var away := _cat_at.direction_to(me.position)
+	var best := Vector2.INF
+	var best_score := -INF
+	for k in 16:
+		for far: float in [5.0, 9.0]:
+			var way := Vector2.from_angle(TAU * k / 16.0)
+			var spot := me.position + way * far * Rules.CELL_SIZE
+			if not nav.is_open(NavGrid.cell_of(spot)) or spot.distance_to(_cat_at) < me.position.distance_to(_cat_at) * 0.7:
+				continue
+			var score := (0.0 if nav.clear_line(_cat_at, spot, 0.1) else 4.0) + (2.0 if nav.clear_line(me.position, spot) else 0.0) \
+				+ way.dot(away) * 1.5 + absf(way.dot(away.orthogonal())) * 1.5 + far * 0.15 + randf()
+			for other: Array in _crowd():
+				score -= 2.0 * other[1] * maxf(other[0].dot(way), 0.0)
+			if score > best_score:
+				best_score = score
+				best = spot
+	return best
+
+
+## On the way through a window (or over a dropped pallet) ahead: straight at it from far enough, if
+## that costs less than a fast vault saves. True while it does that.
+func _runs_up(world: WorldMap, objects: MatchObjects) -> bool:
+	if not _run_up.is_empty():
+		var center: Vector2 = _run_up["center"]
+		var into: Vector2 = _run_up["into"]
+		if _clock > _run_up["until"] or (me.position - center).dot(into) > -0.2 * Rules.CELL_SIZE or me.posture == Rules.Posture.VAULT:
+			_run_up.clear()
+			return false
+		var from: Vector2 = _run_up["from"]
+		if from != Vector2.INF and me.position.distance_to(from) > 0.45 * Rules.CELL_SIZE:
+			input.direction = me.position.direction_to(from)
+			return true
+		_run_up["from"] = Vector2.INF
+		input.direction = into
+		if (center - me.position).dot(into) < 1.3 * Rules.CELL_SIZE and _clock >= _run_up.get("pressed", -INF) + 0.15:
+			_run_up["pressed"] = _clock
+			_press_vault()
+		reason += ", running up"
+		return true
+	var nav := NavGrid.of(world)
+	var next := Vector2.INF
+	var gone := 0.0
+	var at := me.position
+	for point in follower.points():
+		gone += at.distance_to(point) / Rules.CELL_SIZE
+		at = point
+		if gone > 9.0:
+			break
+		if nav.is_vault_point(point):
+			next = point
+			break
+	if next == Vector2.INF or skill["cunning"] < 0.3 and randf() < 0.9:
+		return false
+	var openings: Array = objects.vaults + objects.pallets.filter(func(pallet: Dictionary) -> bool: return pallet["state"] == MatchObjects.PalletState.DOWN)
+	for opening: Dictionary in openings:
+		if opening["center"].distance_to(next) > 1.6 * Rules.CELL_SIZE:
+			continue
+		var into: Vector2 = opening["across"] * (-1.0 if (me.position - opening["center"]).dot(opening["across"]) > 0.0 else 1.0)
+		var beside: float = (me.position - opening["center"]).dot(into.orthogonal()) / Rules.CELL_SIZE
+		var deep: float = (opening["center"] - me.position).dot(into) / Rules.CELL_SIZE
+		if deep < 1.0:
+			return false
+		var line: Vector2 = opening["center"] + into.orthogonal() * clampf(beside, -0.45, 0.45) * Rules.CELL_SIZE
+		var start := line - into * maxf(RUN_UP, deep - absf(beside)) * Rules.CELL_SIZE
+		if absf(beside) < 0.5 and deep >= RUN_UP:
+			start = me.position
+		var detour := (me.position.distance_to(start) + start.distance_to(line) - me.position.distance_to(line)) / Rules.CELL_SIZE
+		if detour > BotTuning.number("vault_detour") or _cat_distance() < detour + 3.0 and detour > 0.3 \
+				or not nav.clear_line(me.position, start, 0.3) or not nav.clear_line(start, line - into * 0.9 * Rules.CELL_SIZE, 0.3):
+			return false
+		_run_up = {"from": start, "center": line, "into": into, "until": _clock + 1.6}
+		return _runs_up(world, objects)
+	return false
+
+
+## Space at an opening; now and then a bot that is not so good has the wrong key down with it.
+func _press_vault() -> void:
+	input.vault_presses += 1
+	if randf() < skill["slips"]:
+		_slip_until = _clock + 0.2
 
 
 ## The cat lunges: a step aside at the last moment, and it flies past (Rules.ATTACK_ARC).
 func _dodge(nav: NavGrid) -> bool:
-	if _cat and _cat.attacking and not _cat_attacked and _cat_seen_within(0.1) and randf() < skill["cunning"]:
+	if _cat and _cat.attacking and not _cat_attacked and _cat_seen_within(0.1) and _cat_distance() < BotTuning.number("dodge_range") and randf() < skill["dodges"]:
 		var away := _cat_at.direction_to(me.position)
 		var sides: Array = [away.orthogonal(), -away.orthogonal()].filter(func(side: Vector2) -> bool:
 			return nav.clear_line(me.position, me.position + side * 3.0 * Rules.CELL_SIZE, 0.2))
@@ -376,13 +529,13 @@ func _best_escape(world: WorldMap, objects: MatchObjects) -> Vector2:
 	if mine.is_empty() or theirs.is_empty():
 		return _pick_flee_spot(world, objects, _cat_at)
 	var pallet := objects.pallet_near(me.position, MatchObjects.PalletState.UP)
-	if pallet >= 0:
+	if pallet >= 0 and _clock > _past_pallets_until:
 		var behind_it := chase_map.ambush(pallet, me.position, theirs, 1.3)
 		if behind_it != Vector2.INF:
 			reason = "wait behind the pallet"
 			return behind_it
 	var in_the_open := NavGrid.of(world).clear_line(_cat_at, me.position, 0.2)
-	var plan := chase_map.escape(mine, theirs, 3.5, 12, [0.0] if in_the_open else [0.0, 0.35], _flee_corner, _crowd())
+	var plan := chase_map.escape(mine, theirs, 3.5, 12, [0.0] if in_the_open else [0.0, 0.35], _flee_corner, _crowd(), skill["cunning"] > 0.6)
 	_flee_corner = plan[1]
 	reason = "evade (%.1f)" % plan[0]
 	if plan[3] > 0.0:
@@ -404,6 +557,20 @@ func _crowd() -> Array:
 			continue
 		var way := c.velocity.normalized() if c.velocity.length() > 2.0 * Rules.CELL_SIZE else me.position.direction_to(c.position)
 		ways.append([way, _nature["loner"] * (1.0 - 0.5 * far / CROWD_RANGE)])
+	# And away from what the cat had better not find: one on a hook, a generator half done.
+	var lead: float = BotTuning.number("lead_away") * skill["helps"]
+	var precious: Array = []
+	for c in _mice():
+		if c.health in [Rules.Health.HOOKED, Rules.Health.DYING] and c.carried_by == null:
+			precious.append(c.position)
+	var objects := me.get_tree().current_scene.get_node_or_null("MatchObjects") as MatchObjects
+	for generator: Dictionary in objects.generators if objects else []:
+		if not generator["done"] and generator["progress"] > 0.3:
+			precious.append(generator["center"])
+	for at: Vector2 in precious:
+		var far := me.position.distance_to(at) / Rules.CELL_SIZE
+		if far > 4.0 and far < 30.0:
+			ways.append([me.position.direction_to(at), lead * (1.0 - far / 40.0)])
 	return ways
 
 
@@ -417,28 +584,56 @@ func _try_pallet(objects: MatchObjects, cat_at: Vector2) -> bool:
 	var across: Vector2 = pallet["across"]
 	var mine := (me.position - center).dot(across) / Rules.CELL_SIZE
 	var theirs := (cat_at - center).dot(across) / Rules.CELL_SIZE
-	var from: float = PALLET_TRIGGER[style]
-	if skill["thinks_ahead"]: # so that it falls right on a cat that runs, and not for one that waits
-		from = 2.8 + maxf(_reader.velocity.dot(cat_at.direction_to(center)) / Rules.CELL_SIZE, 0.0) * Rules.PALLET_DROP_TIME
+	# (So that it falls right on a cat that runs, and not for one that waits.)
+	var from := 2.8 + maxf(_reader.velocity.dot(cat_at.direction_to(center)) / Rules.CELL_SIZE, 0.0) * Rules.PALLET_DROP_TIME
 	if absf(mine) < 0.3 or cat_at.distance_to(center) / Rules.CELL_SIZE > from:
 		return false
 	if signf(mine) == signf(theirs) and absf(theirs) > 0.9:
 		return false # the cat is on this side: dropping it would not stop it
+	if _only_pretends(index, center):
+		return true
 	input.vault_presses += 1
 	reason = "drop pallet"
 	return true
 
 
-## Hides in a locker close by while the cat does not see it: sometimes (by style and luck), and
-## more readily hurt, or once it has got out of the cat's sight.
-func _try_locker(delta: float, world: WorldMap, objects: MatchObjects) -> bool:
-	var unseen := not _cat_seen_within(0.5)
-	if me.in_chase and not unseen or _cat_distance() < 5.0:
+## Against a cat that shies back from pallets: it steps up to it as if to drop it, and when the cat
+## stops for that it runs on, with the pallet still there for later. A cat that comes on anyway gets
+## it on the head. What this cat does it finds out (TrickBook).
+func _only_pretends(index: int, center: Vector2) -> bool:
+	if _pallet_bet.is_empty() or _pallet_bet[0] != index:
+		var how := TrickBook.PLAIN
+		if _cat and randf() < skill["cunning"]:
+			how = _book.pick(_cat.peer_id, ["fake_drop"])
+		_pallet_bet = [index, how, _clock, me.health, false]
+	if _pallet_bet[1] == TrickBook.PLAIN or _clock - _pallet_bet[2] > FAKE_TIME:
 		return false
-	var chance: float = LOCKER_CHANCE[style] + (0.2 if unseen else 0.0) + (0.1 if me.health == Rules.Health.INJURED else 0.0)
-	if _hide_roll > chance or not _to_a_locker(delta, world, objects):
-		return false
+	input.direction = me.position.direction_to(center)
+	input.run = false
+	reason = "pretend to drop the pallet"
 	return true
+
+
+## The cat stands or steps back before the pallet instead of coming: off, while it does.
+func _leaves_it(objects: MatchObjects, cat_at: Vector2) -> void:
+	if _cat == null or not _cat_seen_within(0.2) or _clock < _past_pallets_until:
+		return
+	var index := PalletGame.between(objects, me.position, cat_at, MatchObjects.PalletState.UP)
+	if index < 0 or _pallet_bet.is_empty() or _pallet_bet[0] != index or _pallet_bet[1] == TrickBook.PLAIN or _pallet_bet[4]:
+		return
+	var coming := _reader.velocity.dot(cat_at.direction_to(me.position)) / Rules.CELL_SIZE
+	if coming < 2.0 and cat_at.distance_to(me.position) > 3.0 * Rules.CELL_SIZE:
+		_pallet_bet[4] = true
+		_past_pallets_until = _clock + 1.5
+		_flee_spot = Vector2.INF
+
+
+func _settle_pallet() -> void:
+	if _pallet_bet.is_empty() or _cat == null or _clock - _pallet_bet[2] < 3.0 and me.health == _pallet_bet[3]:
+		return
+	var brought := -1.0 if me.health != _pallet_bet[3] else 0.8 if _pallet_bet[4] else 0.0
+	_book.learn(_cat.peer_id, _pallet_bet[1], brought)
+	_pallet_bet.clear()
 
 
 ## To the nearest locker it can be in before the cat is there; false if there is none.
@@ -457,7 +652,7 @@ func _to_a_locker(delta: float, world: WorldMap, objects: MatchObjects) -> bool:
 	if best < 0:
 		return false
 	if objects.locker_near(me.position) == best:
-		input.run = false # (quietly)
+		input.run = randf() < skill["slips"] # (quietly, or by mistake with a bang)
 		input.vault_presses += 1
 		reason = "hide in locker"
 		_locker_time = 0.0
@@ -479,10 +674,10 @@ func _pick_flee_spot(world: WorldMap, objects: MatchObjects, cat_at: Vector2) ->
 			continue
 		var center: Vector2 = pallet["center"]
 		var standing: bool = pallet["state"] == MatchObjects.PalletState.UP
-		_add_loop_spots(candidates, center, pallet["across"], cat_at, LOOP_BONUS[style] * (1.0 if standing else 0.7))
+		_add_loop_spots(candidates, center, pallet["across"], cat_at, LOOP_BONUS * (1.0 if standing else 0.7))
 	for vault: Dictionary in objects.vaults:
 		_add_loop_spots(candidates, vault["center"], vault["across"],
-			cat_at, LOOP_BONUS[style] * 0.8)
+			cat_at, LOOP_BONUS * 0.8)
 	for k in 12:
 		var direction := Vector2.from_angle(TAU * k / 12.0)
 		candidates.append([me.position + direction * 9.0 * Rules.CELL_SIZE, 0.0])
@@ -549,6 +744,13 @@ static func _openness(nav: NavGrid, cell: Vector2i) -> float:
 func _hide(delta: float) -> void:
 	_locker_time += delta
 	reason = "hiding"
+	if _slam: # it was only for the noise: out again and away
+		_slam = false
+		_locker_time = -3.0
+		input.run = true
+		input.vault_presses += 1
+		_goal = {}
+		return
 	var danger := _cat_seen_within(3.0) and _cat_distance() < 12.0
 	var infection := me.get_tree().current_scene.get_node_or_null("Infection") as Infection
 	var told := infection != null and infection.until_squeak > Rules.SQUEAK_EVERY - 1.0 # every cat has just heard it in here
@@ -592,7 +794,6 @@ func _crawl(delta: float, world: WorldMap) -> void:
 func _choose_goal(world: WorldMap, objects: MatchObjects) -> void:
 	var nav := NavGrid.of(world)
 	var options := _options(world, objects)
-	var weights: Dictionary = WEIGHTS[style]
 	var team := _team_habits()
 	for option: Dictionary in options:
 		var distance := me.position.distance_to(option["spot"]) / Rules.CELL_SIZE
@@ -601,11 +802,12 @@ func _choose_goal(world: WorldMap, objects: MatchObjects) -> void:
 			option["urgency"] *= habit.weigh(self, option)
 		for habit in team:
 			option["urgency"] *= habit.weigh_for_team(self, option)
-		option["score"] = option["urgency"] * _whim(option["key"]) * weights.get(option["kind"], 1.0) / (1.0 + distance / option["scale"])
+		option["urgency"] *= sense.weigh(me, option, mouse(option["target"]) if option["kind"] in ["unhook", "heal"] else null)
+		option["score"] = option["urgency"] * _whim(option["key"]) * WEIGHTS.get(option["kind"], 1.0) / (1.0 + distance / option["scale"])
 		if not _goal.is_empty() and option["key"] == _goal["key"]:
 			option["score"] *= KEEP_BONUS
 		var others := _claimed_by_others(option["key"])
-		if others > 0 and option["kind"] in ["unhook", "heal"]:
+		if others > 0 and (option["kind"] in ["unhook", "heal"] or option["kind"] in MouseHelp.KINDS):
 			option["score"] *= 0.3 # a teammate is on it
 	options.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["score"] > b["score"])
 	# The best few, with the real walking distance.
@@ -621,8 +823,10 @@ func _choose_goal(world: WorldMap, objects: MatchObjects) -> void:
 			best = option
 	if best.is_empty():
 		best = options[0] if not options.is_empty() else {}
+	if best.get("key", "") != _goal.get("key", "") and randf() < skill["hesitates"]:
+		_stand_until = _clock + randf_range(0.3, 0.8)
 	_goal = best
-	if not _goal.is_empty() and _goal["kind"] in ["unhook", "heal", "repair", "chest", "take"]:
+	if not _goal.is_empty() and (_goal["kind"] in ["unhook", "heal", "repair", "chest", "take"] or _goal["kind"] in MouseHelp.KINDS):
 		if not claims.has(_goal["key"]):
 			claims[_goal["key"]] = {}
 		claims[_goal["key"]][me.peer_id] = Time.get_ticks_msec() / 1000.0 + DECIDE_TIME * 3.0
@@ -701,11 +905,13 @@ func _options(world: WorldMap, objects: MatchObjects) -> Array:
 
 	# Out: an open gate, the hatch for the last one.
 	if gate_open:
-		var stay := style == Style.ALTRUIST and not hooked.is_empty() and objects.collapse_left > 25.0
+		# Nobody is left behind whom it can still help; but not for its own life and nothing.
+		var stay := mice.any(func(c: PlayerCharacter) -> bool:
+			return sense.worth_staying(me, c, _cat_seen_within(8.0) and _cat_at.distance_to(c.position) / Rules.CELL_SIZE < CAMP_RANGE))
 		for i in objects.gates.size():
 			if objects.gates[i]["open"]:
 				var cells: Array = objects.gates[i]["cells"]
-				options.append({"kind": "escape", "key": "escape %d" % i, "urgency": 1.5 if stay else 6.0,
+				options.append({"kind": "escape", "key": "escape %d" % i, "urgency": 0.8 if stay else 6.0,
 					"spot": NavGrid.center_of(cells[cells.size() / 2])})
 	if objects.hatch_state == MatchObjects.HatchState.OPEN and mice.all(func(c: PlayerCharacter) -> bool: return not c.is_in_play()):
 		options.append({"kind": "escape", "key": "hatch", "urgency": 8.0, "spot": NavGrid.center_of(objects.hatch_cell)})
@@ -722,7 +928,7 @@ func _options(world: WorldMap, objects: MatchObjects) -> Array:
 		var camped := _cat_seen_within(8.0) and _cat_at.distance_to(c.position) / Rules.CELL_SIZE < CAMP_RANGE
 		var urgency := 2.4 + (1.2 if c.hook_stage == 2 else 0.0)
 		if camped:
-			urgency *= 0.5 if style == Style.ALTRUIST else 0.2
+			urgency *= 0.8 if MatchSense.seconds_to_spare(me, c) < MatchSense.NOW_OR_NEVER else 0.35
 		options.append({"kind": "unhook", "key": "unhook %d" % c.peer_id, "urgency": urgency, "target": c.peer_id,
 			"spot": c.position})
 	for c in mice:
@@ -778,11 +984,11 @@ func _options(world: WorldMap, objects: MatchObjects) -> Array:
 				and (in_trouble == null or me.position.distance_to(c.position) < me.position.distance_to(in_trouble.position)):
 			in_trouble = c
 	if in_trouble:
-		var urgency := 1.6 if in_trouble.health != Rules.Health.HEALTHY or in_trouble.carried_by else 1.1
+		var urgency := 1.6 if in_trouble.health != Rules.Health.HEALTHY or in_trouble.carried_by else 0.5
 		options.append({"kind": "distract", "key": "distract", "urgency": urgency, "spot": in_trouble.position})
-	elif style == Style.CHASER and _cat_seen_within(25.0):
-		options.append({"kind": "distract", "key": "distract", "urgency": 0.9, "spot": _cat_at})
 
+	if not Network.is_infection():
+		options.append_array(_help.options(mice, world, objects))
 	_explore_left -= DECIDE_TIME
 	if _explore_spot == Vector2.INF or _explore_left <= 0.0 or me.position.distance_to(_explore_spot) < 3.0 * Rules.CELL_SIZE:
 		_explore_left = 12.0
@@ -853,6 +1059,8 @@ func _goal_valid(objects: MatchObjects) -> bool:
 				return false
 			return c.health == Rules.Health.HOOKED if _goal["kind"] == "unhook" \
 				else c.health in [Rules.Health.INJURED, Rules.Health.DYING] and c.carried_by == null
+		"flash", "pallet save", "block", "shield", "noise", "shadow":
+			return _help.is_valid(_goal, objects)
 	return true
 
 
@@ -861,12 +1069,17 @@ func _pursue(delta: float, world: WorldMap, objects: MatchObjects) -> void:
 		return
 	var kind: String = _goal["kind"]
 	reason = "%s (%s)" % [kind, _goal["key"]]
-	var sneaking: bool = me.terror > TERROR_TOLERANCE[style] and not _cat_seen_within(2.0)
+	if kind in MouseHelp.KINDS:
+		_help.pursue(_goal, delta, world, objects)
+		return
+	var sneaking: bool = me.terror > TERROR_TOLERANCE and not _cat_seen_within(2.0)
+	if kind == "unhook" and mouse(_goal["target"]) and MatchSense.seconds_to_spare(me, mouse(_goal["target"])) < MatchSense.NOW_OR_NEVER * 0.5:
+		sneaking = false # (no time for that)
 	match kind:
 		"repair":
 			if MatchObjects.near(objects.generators[_goal["target"]], me.position):
-				if sneaking and me.terror > TERROR_TOLERANCE[style] + 0.25:
-					if _hide_roll < LOCKER_CHANCE[style] + 0.25 and _to_a_locker(delta, world, objects):
+				if sneaking and me.terror > TERROR_TOLERANCE + 0.25:
+					if _hide_roll < LOCKER_CHANCE + 0.25 and _to_a_locker(delta, world, objects):
 						return
 					_sneak_away(delta, world) # too close for comfort
 					return
@@ -922,7 +1135,9 @@ func _go(spot: Vector2, delta: float, world: WorldMap) -> void:
 	var steer := follower.steer(me, spot, delta, world)
 	input.direction = steer[0]
 	if steer[1]:
-		input.vault_presses += 1
+		_press_vault()
+	if _clock < _slip_until:
+		input.run = false
 
 
 ## Where to stand to use something covering `cells`: the open neighbour cell

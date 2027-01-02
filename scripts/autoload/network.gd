@@ -52,7 +52,7 @@ const BOT_NAMES := {
 
 ## Who is in the lobby: peer id (a bot: FIRST_BOT_ID and up) -> {"name", "role": Rules.Role,
 ## "ready", "swap" (wants to change sides with someone), "bot", and for bots "level"
-## (BotSkill.Level), "style", "looks" (role -> its fur, Skins)}. Server owned. In Infection Tag
+## (BotSkill.Level), "looks" (role -> its fur, Skins)}. Server owned. In Infection Tag
 ## all are mice here, and "swap" means: would like to begin as the cat.
 var players: Dictionary = {}
 ## peer_id -> Rules.Role, fixed by the server when the match starts.
@@ -68,12 +68,7 @@ var bot_mode := false
 ## A dev test run on a map from the editor instead of a generated one:
 ## {"name": String, "size": Vector2i, "grid": PackedByteArray}; empty for none.
 var custom_map := {} # (MapFile)
-## The bot's style for --bot, from --bot-style=: a mouse's (MouseBrain.Style:
-## balanced, objective, altruist, chaser) or a cat's (CatBrain.Style: balanced,
-## patroller, hunter, camper).
-var bot_mouse_style := 0
-var bot_cat_style := 0
-## How good the bots are (--bot-level=easy|normal|hard).
+## How good the bots are (--bot-level=easy|normal|hard|cheater).
 var bot_level := BotSkill.Level.HARD
 ## What the host set in the lobby for the next match (MatchSetup). Server owned.
 var setup := MatchSetup.defaults()
@@ -424,12 +419,10 @@ func _change_sides(mode: int) -> void:
 		players[id]["swap"] = false
 		if mode == MatchSetup.Mode.INFECTION and players[id]["role"] == Rules.Role.CAT:
 			players[id]["role"] = Rules.Role.MOUSE
-			players[id]["style"] = 0
 	if mode != MatchSetup.Mode.INFECTION and MatchSetup.count(players, Rules.Role.CAT) == 0:
 		for id: int in players:
 			if players[id]["bot"]:
 				players[id]["role"] = Rules.Role.CAT
-				players[id]["style"] = 0
 				players[id]["name"] = _bot_name(Rules.Role.CAT)
 				break
 
@@ -458,12 +451,12 @@ func _forget_cat(id: int) -> void:
 		_sync_setup.rpc(setup)
 
 
-## Host: `key` is "level" (BotSkill.Level) or "style" (MouseBrain.Style, CatBrain.Style).
+## Host: `key` is "level" (BotSkill.Level).
 func change_bot(id: int, key: String, value: int) -> void:
 	if multiplayer.is_server() and not in_match and is_bot(id):
 		players[id][key] = value
 		if key == "level":
-			_new_bot_level = value
+			_new_bot_level = mini(value, BotSkill.Level.HARD) # (a cheat only for the one it was meant for)
 		_send_players()
 
 
@@ -540,9 +533,9 @@ static func _other_side(role: int) -> int:
 
 func _new_entry(player_name: String, role: int, bot := false) -> Dictionary:
 	return {"name": player_name, "role": role, "ready": false, "swap": false,
-		"bot": bot, "level": _new_bot_level, "style": 0,
+		"bot": bot, "level": _new_bot_level,
 		"looks": Skins.rare(players) if bot else Settings.looks.duplicate(),
-		"loadout": Perks.plain() if bot else Settings.loadout.duplicate()}
+		"loadout": Perks.of_a_bot(players) if bot else Settings.loadout.duplicate()}
 
 
 func _put_bot(role: int) -> void:
@@ -695,8 +688,7 @@ func _set_role(role: int) -> void:
 		var entry: Dictionary = players[partner]
 		entry["role"] = mine["role"]
 		entry["swap"] = false
-		if entry["bot"]: # (the styles and the names of cats and mice differ)
-			entry["style"] = 0
+		if entry["bot"]: # (the names of cats and mice differ)
 			entry["name"] = _bot_name(entry["role"])
 	if partner != 0 or room:
 		mine["role"] = role
@@ -775,14 +767,12 @@ func _players_for(peer: int) -> Dictionary:
 
 
 ## What this peer may know of what `id` brings into the match, as {"perk", "item"}: that of its own
-## side, or nothing. A bot has the perk of its style.
+## side, or nothing.
 func loadout_seen(id: int) -> Dictionary:
 	var me: Dictionary = players.get(multiplayer.get_unique_id(), {})
 	if not has_loadouts() or me.is_empty() or players[id]["role"] != me["role"] or not players[id].has("loadout") or players[id]["loadout"].is_empty():
 		return {}
 	var entry: Dictionary = players[id]
-	if entry["bot"]:
-		return {"perk": Perks.LISTS[entry["role"]][entry["style"]], "item": Rules.Item.NONE}
 	if entry["role"] == Rules.Role.CAT:
 		return {"perk": entry["loadout"]["cat"], "item": Rules.Item.NONE}
 	return {"perk": entry["loadout"]["mouse"], "item": entry["loadout"]["item"]}
@@ -977,10 +967,6 @@ func _apply_command_line() -> void:
 	elif args.get("role", "") == "mouse":
 		_preferred_role = Rules.Role.MOUSE
 	bot_mode = args.has("bot")
-	if args.has("bot-style"):
-		var wanted := String(args["bot-style"]).to_lower()
-		bot_mouse_style = maxi(0, MouseBrain.STYLE_NAMES.map(func(n: String) -> String: return n.to_lower()).find(wanted))
-		bot_cat_style = maxi(0, CatBrain.STYLE_NAMES.map(func(n: String) -> String: return n.to_lower()).find(wanted))
 	if args.has("bot-level"):
 		bot_level = BotSkill.by_name(args["bot-level"]) as BotSkill.Level
 	_autostart_players = String(args.get("autostart", "0")).to_int()

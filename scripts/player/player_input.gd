@@ -32,26 +32,14 @@ extends MultiplayerSynchronizer
 ## A bot of the lobby, or in a dev test a character that moves by itself (see
 ## _bot_input()) while not controlled.
 var bot := false
-## How a mouse bot plays (MouseBrain.Style).
-var mouse_style := MouseBrain.Style.BALANCED:
-	set(value):
-		mouse_style = value
-		if mouse_brain:
-			mouse_brain.style = value
-## How a cat bot plays (CatBrain.Style).
-var cat_style := CatBrain.Style.BALANCED:
-	set(value):
-		cat_style = value
-		if cat_brain:
-			cat_brain.style = value
 ## How good the bot is (BotSkill.Level).
 var bot_level := BotSkill.Level.HARD:
 	set(value):
 		bot_level = value
 		if mouse_brain:
-			mouse_brain.skill = BotSkill.TRAITS[value]
+			mouse_brain.skill = BotSkill.traits(value, Rules.Role.MOUSE)
 		if cat_brain:
-			cat_brain.skill = BotSkill.TRAITS[value]
+			cat_brain.skill = BotSkill.traits(value, Rules.Role.CAT)
 ## The bot's mind (a mouse's or a cat's), made when it first plays.
 var mouse_brain: MouseBrain
 var cat_brain: CatBrain
@@ -64,13 +52,8 @@ func _enter_tree() -> void:
 		var entry: Dictionary = Network.players[id]
 		bot = true
 		bot_level = entry["level"]
-		mouse_style = entry["style"]
-		cat_style = entry["style"] if not Network.is_infection() else CatBrain.Style.HUNTER # (no hook or generator to guard)
 		return
 	bot_level = Network.bot_level
-	if Network.bot_mode and not Network.test_mode:
-		mouse_style = Network.bot_mouse_style as MouseBrain.Style
-		cat_style = Network.bot_cat_style as CatBrain.Style
 
 
 ## True if a bot plays this character (on the peer that moves it).
@@ -163,18 +146,18 @@ func _bot_input(delta: float) -> void:
 	var me := get_parent() as PlayerCharacter
 	run = true
 	if me.start_wait > 0.0: # (it would think it is stuck)
-		if BotSkill.TRAITS[bot_level]["thinks_ahead"]:
-			_learn_the_map(me)
+		_learn_the_map(me)
 		return
 	if me.role == Rules.Role.MOUSE:
 		if mouse_brain == null:
-			mouse_brain = MouseBrain.new(me, self, mouse_style)
-			mouse_brain.skill = BotSkill.TRAITS[bot_level]
+			mouse_brain = MouseBrain.new(me, self)
+			mouse_brain.skill = BotSkill.traits(bot_level, Rules.Role.MOUSE)
 		mouse_brain.think(delta)
 		direction = _ways.steer(me, direction, delta)
 		return
 	if cat_brain == null:
-		cat_brain = CatBrain.new(me, self, cat_style)
-		cat_brain.skill = BotSkill.TRAITS[bot_level]
+		cat_brain = CatBrain.new(me, self)
+		cat_brain.skill = BotSkill.traits(bot_level, Rules.Role.CAT)
+		cat_brain.keeps_at_it = Network.is_infection() # (no hook or generator to guard)
 	cat_brain.think(delta)
 	direction = _ways.steer(me, direction, delta)

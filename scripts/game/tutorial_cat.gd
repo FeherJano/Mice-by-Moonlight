@@ -55,7 +55,7 @@ func _hooks() -> Array:
 				if t.pal.ghost or t.pal.health != Rules.Health.DYING:
 					_mouse_near(4.0, Rules.Health.DYING),
 			"done": func() -> bool: return t.me.carrying != null},
-		{"title": "Hooking", "text": "Carry it to a [b]hook[/b], look at the hook and press {vault}. In a match the mouse wiggles on your shoulder, pulls you off your way and gets free in the end, so choose a near one.",
+		{"title": "Hooking", "text": "Carry it to a [b]hook[/b], look at the hook and press {vault}. In a match the mouse wiggles on your shoulder, pulls you off your way and gets free in the end, so choose a near one. Others who stand in your way you can still hit.",
 			"keep": true, "at": _at(HOOK), "start": func() -> void:
 				if t.me.carrying != t.pal:
 					t.me.dev_reset(Rules.Health.HEALTHY)

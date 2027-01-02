@@ -14,14 +14,14 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-LEVELS = ["easy", "normal", "hard"]
+LEVELS = ["easy", "normal", "hard"]  # (and "cheater" for the cat)
 RESULT = re.compile(r"^DUEL (\d+) ([\d.]+) (-?[\d.]+) (.*)$", re.M)
 
 
-def play(godot, cat, mouse, on, first, rounds, limit):
+def play(godot, cat, mouse, on, first, rounds, limit, tune=""):
     out = subprocess.run([godot, "--headless", "--fixed-fps", "60", "--path", GAME, "--", "--test=cat", "--scenario=duel", "--seed=7",
                           "--map=" + on, "--cat-level=" + cat, "--mouse-level=" + mouse, "--first=%d" % first,
-                          "--rounds=%d" % rounds, "--limit=%d" % limit, "--seconds=38"],
+                          "--rounds=%d" % rounds, "--limit=%d" % limit, "--seconds=38"] + (["--tune=" + tune] if tune else []),
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace", timeout=600).stdout
     if "SCRIPT ERROR" in out:
         sys.exit(out[out.index("SCRIPT ERROR"):][:900])
@@ -31,18 +31,19 @@ def play(godot, cat, mouse, on, first, rounds, limit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--cat", nargs="*", choices=LEVELS, default=LEVELS)
+    parser.add_argument("--cat", nargs="*", choices=LEVELS + ["cheater"], default=LEVELS)
     parser.add_argument("--mouse", nargs="*", choices=LEVELS, default=LEVELS)
     parser.add_argument("--maps", nargs="*", default=["-10", "-11", "1"])
     parser.add_argument("--rounds", type=int, default=12)
     parser.add_argument("--limit", type=int, default=60)
     parser.add_argument("--jobs", type=int, default=12)
+    parser.add_argument("--tune", default="", help="other numbers for the bots (BotTuning), as name:1.5,other:2")
     parser.add_argument("--godot", default=os.environ.get("GODOT", r"C:\Program Files\Godot\Godot.exe"))
     options = parser.parse_args()
     part = 12 # chases in one run of the game; it starts no new one after 38 seconds
     found = {}
     with ThreadPoolExecutor(options.jobs) as pool:
-        runs = [pool.submit(play, options.godot, cat, mouse, on, first, min(part, options.rounds - first), options.limit)
+        runs = [pool.submit(play, options.godot, cat, mouse, on, first, min(part, options.rounds - first), options.limit, options.tune)
                 for cat in options.cat for mouse in options.mouse for on in options.maps
                 for first in range(0, options.rounds, part)]
         for run in runs:

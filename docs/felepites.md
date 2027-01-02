@@ -93,11 +93,17 @@ Jó kiindulópont a `scripts/rules.gd` (a játék minden száma), a `scripts/gam
 | `ai_overlay.gd` | dev nézet: a botok útvonala és szándéka |
 | `bot_skill.gd` | a botok nehézségi szintjei (egy sor = egy szint) |
 | `bot_habits.gd` | hogyan használják a botok a perkeket és a tárgyakat (egy osztály = egy perk vagy tárgy) |
-| `cat_brain.gd` | a macska bot: járőrözés, üldözés, nyomkeresés, akasztás, stílusok |
+| `bot_tuning.gd` | a botok hangolt számai (`tools/tune_bots.py` írja) |
+| `trick_book.gd` | melyik csel kin vált be |
+| `cat_plan.gd` | a macska időbeosztása: kit üldözzön, meddig, megéri-e rúgni |
+| `pallet_game.gd` | raklap a macska és az egér között: kerülőút, gyenge-e |
+| `match_sense.gd` | hogyan áll a meccs, és mennyit ér most egy kockázat |
+| `mouse_help.gd` | hogyan segít egy egér bot a bajba jutott társán |
+| `cat_brain.gd` | a macska bot: járőrözés, üldözés, nyomkeresés, akasztás, cselek |
 | `chase_map.gd` | az üldözés térképe: sarkok, ablakok, raklapok, és ki hová ér oda előbb |
 | `chase_reader.gd` | mit csinál a másik: merre tart, áll-e, körbe-körbe fut-e |
 | `eight_ways.gd` | a botok mozgása a billentyűk 8 irányára kerekítve |
-| `mouse_brain.gd` | az egér bot: észlelés, célok, menekülés, stílusok |
+| `mouse_brain.gd` | az egér bot: észlelés, célok, menekülés |
 | `nav_grid.gd` | útkeresés navmesh-en (egér és macska, vault- és raklap-linkek, lépcsők), a rács tartalékként |
 | `path_follower.gd` | egy útvonal követése (kanyarlevágás, Space vault előtt, elakadás) |
 
@@ -255,6 +261,8 @@ A pince alaprajza és felépítése: `scripts/map/basement.gd` (`Basement`).
 |---|---|
 | `ambient_sprites.py` | az élővilág apró képei (a make_sprites.py is futtatja) |
 | `duel.py` | botok üldözéseinek mérése egymás ellen |
+| `bot_match.py` | egész meccsek botokkal: ki nyer, melyik szint erősebb |
+| `tune_bots.py` | jobb számokat keres a botoknak, és beírja a `bot_tuning.gd`-be |
 | `import_sounds.py` | a felvett hangok és a zene kivágása az eredetikből (python, ffmpeg) |
 | `item_sprites.py` | a játékegér, a távcső és a zseblámpa képei |
 | `licenses.gd` | a kiadás LICENSES.txt fájlja |

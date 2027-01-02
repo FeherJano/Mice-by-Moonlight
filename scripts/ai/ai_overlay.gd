@@ -36,10 +36,9 @@ func _draw() -> void:
 				draw_polyline(points, color, 2.0)
 				draw_circle(points[points.size() - 1], 4.0, color)
 		if as_cat and input.cat_brain:
-			draw_string(font, c.position + Vector2(-60, -26), "%s: %s" % [CatBrain.STYLE_NAMES[input.cat_brain.style],
-				input.cat_brain.reason], HORIZONTAL_ALIGNMENT_CENTER, 120, 10, color)
+			draw_string(font, c.position + Vector2(-60, -26), input.cat_brain.reason, HORIZONTAL_ALIGNMENT_CENTER, 120, 10, color)
 		if not as_cat and input.mouse_brain:
-			var label := "%s: %s" % [MouseBrain.STYLE_NAMES[input.mouse_brain.style], input.mouse_brain.reason]
+			var label := input.mouse_brain.reason
 			draw_string(font, c.position + Vector2(-60, -26), label, HORIZONTAL_ALIGNMENT_CENTER, 120, 10, color)
 			if input.mouse_brain._flee_spot != Vector2.INF and input.mouse_brain.reason.begins_with("evade"):
 				draw_arc(input.mouse_brain._flee_spot, 8.0, 0.0, TAU, 16, Color(1, 1, 0.3, 0.9), 2.0)

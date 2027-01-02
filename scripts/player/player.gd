@@ -228,7 +228,8 @@ var _run_direction := Vector2.ZERO
 var _rush := Vector2.ZERO # the way of the last run-up long enough for a fast vault
 var _rush_until := -1.0 # _clock until it still counts, see Rules.VAULT_LATE
 var _fast_vault := false
-var _far := 1.0 # times its view distance: binoculars, see Rules.BINOCULARS_SIGHT
+var _looking := 0.0 # how far it has its binoculars up (0 to 1)
+var _far := 1.0 # times its view distance with them, see Rules.BINOCULARS_SIGHT
 var _clock := 0.0 # seconds since spawn, for the timers below
 var _chase_left := 0.0
 var _window_vaults := {} # vault cell -> vaults in this chase
@@ -362,8 +363,9 @@ func _process(delta: float) -> void:
 			_turn_body(position - _last_drawn_at, delta)
 	_last_drawn_at = position
 	_step_fall(delta)
-	var far := Rules.BINOCULARS_SIGHT[item_quality] if is_looking_far() else 1.0
-	_far = move_toward(_far, far, delta * (Rules.BINOCULARS_SIGHT[item_quality] - 1.0) / Rules.BINOCULARS_RAISE)
+	if is_looking_far():
+		_far = Rules.BINOCULARS_SIGHT[item_quality]
+	_looking = move_toward(_looking, 1.0 if is_looking_far() else 0.0, delta / Rules.BINOCULARS_RAISE)
 	_pose = {} if posture in [Rules.Posture.STUNNED, Rules.Posture.CARRIED] \
 		else ActionMotion.pose(role == Rules.Role.CAT, action_name, action_progress)
 	_settle(delta)
@@ -703,7 +705,7 @@ func _physics_process(delta: float) -> void:
 func _face_way(move: Vector2) -> void:
 	if role != Rules.Role.MOUSE:
 		return
-	if wants_light() and not _input.aim.is_zero_approx():
+	if _walks_with_item() and not _input.aim.is_zero_approx():
 		facing = _input.aim
 	elif not move.is_zero_approx():
 		facing = move.normalized()
@@ -1111,8 +1113,9 @@ func recovering() -> float:
 	return maxf(_hit_cooldown, 0.0) if _hit_cooldown < 10.0 else 0.0
 
 
+## Also with a mouse on its shoulder (a swipe, no lunge), as in DBD: else one could stand in its way for nothing.
 func can_hit() -> bool:
-	return role == Rules.Role.CAT and _hit_cooldown <= 0.0 and carrying == null and _stun_left <= 0.0 \
+	return role == Rules.Role.CAT and _hit_cooldown <= 0.0 and _stun_left <= 0.0 \
 		and _action_left <= 0.0 and posture != Rules.Posture.VAULT
 
 
@@ -1125,7 +1128,7 @@ func _attack(delta: float) -> void:
 		attacking = true
 		_attack_held = true
 	_attack_time += delta
-	_attack_held = _attack_held and _input.attack_held
+	_attack_held = _attack_held and _input.attack_held and carrying == null
 	var spent := _attack_time >= Rules.LUNGE_AFTER + Rules.LUNGE_TIME
 	var lunging := _attack_held and _attack_time >= Rules.LUNGE_AFTER and not spent
 	var going := facing * Rules.CAT_SPEED * Rules.LUNGE_SPEED if lunging \
@@ -1187,9 +1190,14 @@ func played_by_bot() -> bool:
 	return is_bot or _input.bot or _input.cat_brain != null
 
 
+## Its blows are as wide as a person's: everyone's but a bot's, and the cheating bot's too (BotSkill).
+func hits_like_a_person() -> bool:
+	return not played_by_bot() or _input.bot_level == BotSkill.Level.CHEATER
+
+
 ## Cells from this cat's middle to the farthest middle of a mouse it can hit.
 func hit_reach() -> float:
-	return Rules.PLAYER_RADIUS + (Rules.ATTACK_REACH + Rules.PLAYER_RADIUS if played_by_bot() \
+	return Rules.PLAYER_RADIUS + (Rules.ATTACK_REACH + Rules.PLAYER_RADIUS if not hits_like_a_person() \
 		else Rules.PLAYER_ATTACK_REACH + Rules.MOUSE_HIT_RADIUS)
 
 
@@ -1220,7 +1228,7 @@ func _mouse_in_reach() -> PlayerCharacter:
 		if other == self or not other.can_be_hit():
 			continue
 		var offset := other.position - position
-		if not _strikes(offset) and (played_by_bot() or not _grazes(other)):
+		if not _strikes(offset) and (not hits_like_a_person() or not _grazes(other)):
 			continue
 		if best == null or offset.length() < position.distance_to(best.position):
 			best = other
@@ -1435,6 +1443,9 @@ func go_blind(seconds: float) -> void:
 	_blind_left = seconds
 	blind = true
 	dazzle = 0.0
+	if _let_go_of_picked_up():
+		_break_off()
+		posture = Rules.Posture.STAND
 	if carrying:
 		release_carried()
 	Network.log_line("%s is blinded for %.1fs" % [display_name, seconds])
@@ -1571,8 +1582,28 @@ func _break_off() -> void:
 
 ## How far it sees now, in cells.
 func view_range() -> float:
-	var whole := Rules.view_range(role) * _far
+	var whole := Rules.view_range(role) * lerpf(1.0, _far, _looking)
 	return whole if sight >= 1.0 else lerpf(minf(Rules.CAT_NEAR_SIGHT, whole), whole, sight)
+
+
+## Degrees it sees: through binoculars only a narrow strip.
+func view_angle() -> float:
+	return lerpf(Rules.view_angle(role), Rules.BINOCULARS_ANGLE, _looking)
+
+
+## Cells it sees all around, outside of that.
+func near_sight() -> float:
+	return Rules.CAT_NEAR_SIGHT if role == Rules.Role.CAT else Rules.BINOCULARS_NEAR
+
+
+## Where the middle of what it sees is: where it faces, but binoculars point at the cursor whatever it does.
+func look_way() -> Vector2:
+	return _input.aim if _looking > 0.0 and is_looking_far() and not _input.aim.is_zero_approx() else facing
+
+
+## How far its binoculars are up, 0 to 1.
+func looking_far() -> float:
+	return _looking
 
 
 ## Server: a pallet hit this cat on the head, or a mouse broke free: it hardly sees for a while.
@@ -1584,6 +1615,7 @@ func daze() -> void:
 ## Server: stunned (pallet, wiggle). A cat stunned while carrying drops the mouse.
 func stun(seconds: float) -> void:
 	_stun_left = maxf(_stun_left, seconds)
+	_let_go_of_picked_up()
 	_break_off()
 	reset_bloodlust()
 	if _attack_time >= 0.0:
@@ -1594,6 +1626,21 @@ func stun(seconds: float) -> void:
 		release_carried()
 	SoundBoard.event_from(self, "cat_stunned", position)
 	Network.log_line("%s is stunned for %.1fs" % [display_name, seconds])
+
+
+## Server: stunned or blinded in the middle of picking a mouse up: that one is on its feet again,
+## as if it had been on the shoulder already.
+func _let_go_of_picked_up() -> bool:
+	if action_name != "pick up" or carrying or action_progress < Rules.PICKUP_HELD:
+		return false
+	for node in get_parent().get_children():
+		var mouse := node as PlayerCharacter
+		if mouse and mouse.action_name == "being picked up" and mouse.position.distance_to(position) < 2.5 * Rules.CELL_SIZE:
+			mouse._break_off()
+			carrying = mouse
+			release_carried()
+			return true
+	return false
 
 
 ## Server: this cat picks up `mouse`.
@@ -2073,7 +2120,7 @@ func _draw() -> void:
 
 ## Two little tubes before its eyes, with the sky in the glass.
 func _draw_binoculars() -> void:
-	draw_set_transform(Vector2.ZERO, roundf(facing.angle() / (PI / 4.0)) * PI / 4.0)
+	draw_set_transform(Vector2.ZERO, roundf(look_way().angle() / (PI / 4.0)) * PI / 4.0)
 	for side: float in [-3.5, 0.5]:
 		draw_rect(Rect2(7, side, 6, 3), Color(0.1, 0.1, 0.12))
 		draw_rect(Rect2(12, side, 2, 3), Color(0.55, 0.8, 0.95))
@@ -2143,7 +2190,7 @@ func _draw_spray(at: Vector2, age: float, drops: int, turn := 0) -> void:
 ## behind the paw; a lunge has them all the time.
 func _draw_claw_marks() -> void:
 	var reach := hit_reach() * Rules.CELL_SIZE
-	var half := deg_to_rad(Rules.ATTACK_ARC if played_by_bot() else Rules.PLAYER_ATTACK_ARC) / 2.0
+	var half := deg_to_rad(Rules.PLAYER_ATTACK_ARC if hits_like_a_person() else Rules.ATTACK_ARC) / 2.0
 	var until := clampf((_strike - 0.08) / 0.12, 0.0, 1.0)
 	var fade := 1.0 - maxf(_follow, 0.0) / FOLLOW[-1][0]
 	if until <= 0.0:

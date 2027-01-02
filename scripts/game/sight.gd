@@ -22,7 +22,7 @@ static func can_see(viewer: PlayerCharacter, target: PlayerCharacter, world: Wor
 			return false
 	var offset := target_at - origin
 	var distance := offset.length()
-	var near := viewer.role == Rules.Role.CAT and distance <= Rules.CAT_NEAR_SIGHT * Rules.CELL_SIZE
+	var near := distance <= viewer.near_sight() * Rules.CELL_SIZE
 	if distance > viewer.view_range() * Rules.CELL_SIZE or (not near and not in_view_angle(viewer, offset.angle(), look)):
 		return false
 	var height := viewer.height()
@@ -66,6 +66,6 @@ static func in_cone(cone: Vector2, angle: float) -> bool:
 
 ## The viewer's field of view: x its middle, y how far it goes to either side (radians).
 static func view_cone(viewer: PlayerCharacter, look := Vector2.ZERO) -> Vector2:
-	var half_angle := deg_to_rad(Rules.view_angle(viewer.role)) / 2.0
-	var center := (viewer.facing if look.is_zero_approx() else look).angle()
+	var half_angle := deg_to_rad(viewer.view_angle()) / 2.0
+	var center := (viewer.look_way() if look.is_zero_approx() else look).angle()
 	return Vector2(center, half_angle)

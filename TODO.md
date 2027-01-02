@@ -10,7 +10,9 @@
 
 ## Korábbról
 - Chase mód: a két pálya (Lumber Camp, Back Yards) kipróbálása emberrel, finomítás; esetleg több pálya.
-- Botok kipróbálása emberrel (nehézségi szintek: `BotSkill`). Bot az egy bot ellen a hard egér alig bírja tovább, mint az easy; a hard macska viszont kb. feleannyi idő alatt elkapja az egeret.
+- Botok kipróbálása emberrel (nehézségi szintek: `BotSkill`; a mért meccsek: [docs/botok.md](docs/botok.md)). Ha sok meccs után az egyik oldal túl gyakran nyer, a játék szabályain igazítunk, a botok döntéseit nem rontjuk.
+- Bot alfajok: olyan botok, amelyek jobban figyelnek valamire (most egyféle, mindent tudó bot van; a célok súlyai: `MouseBrain.WEIGHTS`, a macskáé: `CatPlan`).
+- A macska botok önhangolása: `python tools/tune_bots.py cat` (az egereké nem talált a véletlennél biztosabban jobbat).
 - Infection Tag kipróbálása emberekkel és az idők hangolása (`Rules.INFECTION_*`): botok között többnyire a macskák győznek, 7 fővel nagyjából 2 és fél perc alatt kapnak el mindenkit.
 - Internetes csatlakozás kipróbálása két különböző otthoni hálózatról (`OnlineFinder`). Szigorú router (szimmetrikus NAT) mögül is mennie kell, ha a másik oldal nem az; két szigorú között csak saját közvetítő szerver vagy az Epic Online Services segítene.
 - A perkek számainak hangolása emberekkel (`Rules.PERK_*`), és a közös javításé (`Rules.REPAIR_TOGETHER`).

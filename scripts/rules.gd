@@ -187,6 +187,7 @@ const SELF_UNHOOK_CHANCE := 0.04
 const SELF_UNHOOK_TRIES := 3
 const SELF_UNHOOK_COST := 20.0 * 0.7 ## Seconds off the hook stage.
 const PICKUP_TIME := 1.5
+const PICKUP_HELD := 0.3 ## Share of it after which a stunned or blinded cat drops the mouse back on its feet.
 ## Skill checks in the second hook stage. The first comes at once; then so many seconds lie
 ## between two of them at the start of the stage, at its end, and at last in overtime. They get
 ## more frequent fast at first, and hardly any more toward the end.
@@ -339,7 +340,7 @@ const LOCKER_GRAB_TIME := 1.4 ## Pulling a mouse out of it onto the shoulder, on
 # the right mouse button: a medkit heals the mouse itself standing still, a toolbox speeds
 # up repairing, a map shows generators, gates, chests and an open hatch far around: above
 # the fog on the screen, with arrows at its edge beyond. A toy mouse runs off (ToyMice),
-# binoculars let a mouse see farther all around, a flashlight blinds the cat (Flashlights).
+# binoculars let a mouse see much farther, but only in a narrow strip, a flashlight blinds the cat (Flashlights).
 # The numbers are our own; the tables go by Quality.
 const CHEST_COUNT := 3
 const CHEST_TIME := 10.0 * 0.7
@@ -353,7 +354,9 @@ const TOOLBOX_TIME: Array[float] = [16.0, 18.0, 21.0, 24.0] ## Seconds of use.
 const MAP_TIME: Array[float] = [3.5, 4.5, 5.5, 7.0] ## Seconds: a few good looks at it.
 const MAP_RADIUS: Array[float] = [100.0, 125.0, 160.0, INF] ## Cells (100: half a large map).
 const TOY_CELLS: Array[float] = [32.0, 40.0, 48.0, 60.0] ## How far it runs.
-const BINOCULARS_SIGHT: Array[float] = [1.35, 1.55, 1.75, 2.0] ## Times MOUSE_VIEW_RADIUS.
+const BINOCULARS_SIGHT: Array[float] = [1.8, 2.2, 2.6, 3.0] ## Times MOUSE_VIEW_RADIUS.
+const BINOCULARS_ANGLE := 40.0 ## Degrees one sees through them.
+const BINOCULARS_NEAR := 3.0 ## Cells one still sees all around meanwhile.
 const BINOCULARS_TIME: Array[float] = [12.0, 15.0, 18.0, 22.0] ## Seconds of looking.
 const BINOCULARS_RAISE := 0.35 ## Seconds until one sees all that far, and back.
 const LIGHT_TIME: Array[float] = [10.0, 11.5, 13.0, 15.0]

@@ -118,6 +118,7 @@ From the first open gate on the [b]collapse[/b] begins: whoever is still on the 
 [b]On the ground[/b] you can only crawl, and after {bleed} in all you bleed out. Hold {interact} to [b]recover[/b]: it gets you nearly there, and a friend then needs only a moment. You can never get up by yourself.
 
 [b]On the cat's shoulder[/b] press {move_left} and {move_right} by turns: you pull the cat off its way, and after {wiggle} you are free, and the cat is stunned as by a pallet.
+A cat that is [b]stunned or blinded[/b] drops the mouse it carries, and one it is just picking up gets away as well: friends with a flashlight or at a pallet can save you.
 
 [b]On the hook:[/b]
   - First hook: wait for your friends. You may try to get off by yourself (hold {interact}), {tries} times, but it works only {chance} times in a hundred, and every try costs {cost}.
@@ -134,7 +135,7 @@ The colour tells the quality: brown, green, blue, and red, the best. The better 
 [b]Toolbox:[/b] repair faster. Hold {use_item} while you repair.
 [b]Map:[/b] shows generators, chests and exits far around, for a few seconds in all.
 [b]Toy mouse:[/b] runs off the way you look and leaves tracks like yours, to lead the cat astray.
-[b]Binoculars:[/b] while you hold {use_item} you see farther all around, with the best ones twice as far. You can only walk meanwhile, but you can look up from a generator.
+[b]Binoculars:[/b] while you hold {use_item} you see much farther, with the best ones three times as far, but only in a narrow strip toward the pointer. The farther the pointer is from you, the farther out you look; the wheel shows more of the strip at once. You can only walk meanwhile, but you can look up from a generator.
 [b]Flashlight:[/b] keep the light on the bright spot on the cat's face, and it is blind for {blind}.
 
 What is left in it stays: half a medkit that you put down is half a medkit for whoever takes it.""",

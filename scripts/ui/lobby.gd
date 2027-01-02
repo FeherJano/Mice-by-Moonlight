@@ -305,21 +305,19 @@ func _add_cat_button(row: HBoxContainer, id: int, entry: Dictionary, first: bool
 
 
 func _fill_bot_row(row: HBoxContainer, id: int, entry: Dictionary) -> void:
-	var styles: Array = CatBrain.STYLE_NAMES if entry["role"] == Rules.Role.CAT else MouseBrain.STYLE_NAMES
+	var levels := BotSkill.names_for(entry["role"])
 	if not multiplayer.is_server():
-		_hint(row, "bot, %s, %s" % [BotSkill.NAMES[entry["level"]].to_lower(), styles[entry["style"]].to_lower()])
+		_hint(row, "bot, %s" % levels[mini(entry["level"], levels.size() - 1)].to_lower())
 		return
 	_hint(row, "bot")
-	for choice: Array in [["level", BotSkill.NAMES, "How good it is.", 105, Tips.LEVELS.values()],
-			["style", styles, "Its strategy.", 130, (Tips.CAT_STYLES if entry["role"] == Rules.Role.CAT else Tips.MOUSE_STYLES).values()]]:
-		var option := OptionButton.new()
-		for text: String in choice[1]:
-			option.add_item(text)
-		option.select(entry[choice[0]])
-		Tips.explain(option, choice[4], choice[2])
-		option.custom_minimum_size.x = choice[3]
-		option.item_selected.connect(func(index: int) -> void: Network.change_bot(id, choice[0], index))
-		row.add_child(option)
+	var option := OptionButton.new()
+	for text: String in levels:
+		option.add_item(text)
+	option.select(mini(entry["level"], levels.size() - 1)) # (a cheating cat that changed sides is a hard mouse)
+	Tips.explain(option, Tips.LEVELS.values(), "How good it is.")
+	option.custom_minimum_size.x = 120
+	option.item_selected.connect(func(index: int) -> void: Network.change_bot(id, "level", index))
+	row.add_child(option)
 	var out := Button.new()
 	out.text = "X"
 	out.tooltip_text = "Remove this bot"

@@ -102,7 +102,7 @@ func _process(delta: float) -> void:
 	# (just come up the stairs, or the whole map is on the screen: around the character)
 	var middle := NavGrid.cell_of(shown.get_center())
 	var mine := NavGrid.cell_of(me.position)
-	if absi(middle.x - mine.x) > _filmed.x / 2 or absi(middle.y - mine.y) > _filmed.y / 2:
+	if absi(middle.x - mine.x) > _filmed.x / 2 + _spied(me) or absi(middle.y - mine.y) > _filmed.y / 2 + _spied(me):
 		middle = mine
 	var first := (middle - _filmed / 2).clamp(_area.position, _area.end - _filmed)
 	_sprite.position = (Vector2(first) + Vector2(_filmed) / 2.0) * Rules.CELL_SIZE
@@ -185,3 +185,8 @@ func _draw_passing() -> void:
 		var way := Vector2.from_angle(k * 2.39996)
 		var far := 26.0 + 90.0 * fposmod(k * 0.381 + down * 1.6, 1.0)
 		_passing.draw_line(way * far, way * (far + 8.0 + 26.0 * down), Color(0.86, 0.9, 1.0, 0.3 * sin(PI * clampf(down * 1.1, 0.0, 1.0))), 1.0)
+
+
+## Cells the camera may be away from `me`: it looks through its binoculars.
+static func _spied(me: PlayerCharacter) -> int:
+	return ceili(me.view_range()) if me.looking_far() > 0.0 else 0
